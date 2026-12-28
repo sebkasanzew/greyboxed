@@ -6,12 +6,14 @@ import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { validateBytes } from "gltf-validator";
 import { MeshoptDecoder } from "meshoptimizer";
+import { sha256Hex } from "./assets-preview.ts";
 import { type ArtBible, getLodBudget, loadArtBible, parseAssetPathInfo } from "./lib/art-bible.ts";
 import { findGlbFiles } from "./lib/find-glb.ts";
 import { inspectDocument } from "./lib/gltf-geometry.ts";
 import { isRecord, parseJsonUnknown, readRecord, readString } from "./lib/json-guards.ts";
 
 const ASSETS_DIR = path.resolve("packages/app/public/assets");
+const RAW_DIR = path.resolve("assets/raw");
 
 interface ManifestLookup {
   readonly levelUrls: ReadonlySet<string>;
@@ -132,9 +134,44 @@ async function validateSingleAsset(
   return errors;
 }
 
+async function validateRawPreviews(rawDir: string): Promise<readonly string[]> {
+  const rawFiles = await findGlbFiles(rawDir);
+  const lod0Files = rawFiles.filter(
+    (file) => parseAssetPathInfo(path.relative(rawDir, file)).isLod0,
+  );
+  const checks = await Promise.all(
+    lod0Files.map(async (glbPath): Promise<string[]> => {
+      const rel = path.relative(rawDir, glbPath);
+      const dir = path.dirname(glbPath);
+      const pngPath = path.join(dir, "preview.png");
+      const receiptPath = path.join(dir, "preview.receipt.json");
+      const errs: string[] = [];
+      if (!existsSync(pngPath)) {
+        errs.push(
+          `[preview:missing] ${rel}: missing sibling preview.png (run pnpm assets:preview assets/raw/${rel})`,
+        );
+      }
+      const receipt = await readOptionalJson(receiptPath);
+      if (!isRecord(receipt)) {
+        errs.push(`[preview:missingReceipt] ${rel}: missing sibling preview.receipt.json`);
+        return errs;
+      }
+      const actualHash = sha256Hex(await readFile(glbPath));
+      if (readString(receipt, "sourceSha256") !== actualHash) {
+        errs.push(
+          `[preview:stale] ${rel}: preview.receipt.json hash out of sync (re-run pnpm assets:preview assets/raw/${rel})`,
+        );
+      }
+      return errs;
+    }),
+  );
+  return checks.flat();
+}
+
 export async function validatePublishedAssets(
   assetsDir = ASSETS_DIR,
   artBible?: ArtBible,
+  rawDir?: string,
 ): Promise<boolean> {
   const files = await findGlbFiles(assetsDir);
   if (files.length === 0) {
@@ -149,12 +186,15 @@ export async function validatePublishedAssets(
   const bible = artBible ?? (await loadArtBible());
   const manifests = await loadManifestLookup(assetsDir);
 
-  const results = await Promise.all(
-    files.map(async (filePath) => ({
-      filePath,
-      errors: await validateSingleAsset(filePath, assetsDir, io, bible, manifests),
-    })),
-  );
+  const [results, previewErrors] = await Promise.all([
+    Promise.all(
+      files.map(async (filePath) => ({
+        filePath,
+        errors: await validateSingleAsset(filePath, assetsDir, io, bible, manifests),
+      })),
+    ),
+    rawDir !== undefined ? validateRawPreviews(rawDir) : Promise.resolve([]),
+  ]);
 
   let allOk = true;
   for (const { filePath, errors } of results) {
@@ -164,6 +204,10 @@ export async function validatePublishedAssets(
       for (const err of errors) process.stderr.write(`  ${err}\n`);
     }
   }
+  if (previewErrors.length > 0) {
+    allOk = false;
+    for (const err of previewErrors) process.stderr.write(`assets:validate: FAIL ${err}\n`);
+  }
 
   if (allOk) process.stdout.write(`assets:validate: validated ${files.length} file(s) (ok)\n`);
   return allOk;
@@ -172,6 +216,6 @@ export async function validatePublishedAssets(
 const isEntrypoint =
   process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
-  const ok = await validatePublishedAssets();
+  const ok = await validatePublishedAssets(ASSETS_DIR, undefined, RAW_DIR);
   if (!ok) process.exitCode = 1;
 }

@@ -180,7 +180,11 @@ export function parseAssetPathInfo(relativePath: string): AssetPathInfo {
   const lodMatch = /\.lod([12])\.glb$/i.exec(relativePosix);
   const lod: LodKey = lodMatch?.[1] === "1" ? "lod1" : lodMatch?.[1] === "2" ? "lod2" : "lod0";
   const withoutExt = relativePosix.replace(/(\.lod[12])?\.glb$/i, "");
-  const assetId = withoutExt.replace(/^(levels|props)\//, "").replace(/[^a-zA-Z0-9_-]/g, "-");
+  const rawId =
+    segments.length >= 3 && (segments[0] === "levels" || segments[0] === "props")
+      ? (segments[1] ?? withoutExt)
+      : withoutExt.replace(/^(levels|props)\//, "");
+  const assetId = rawId.replace(/[^a-zA-Z0-9_-]/g, "-");
   return { role, assetId, lod, isLod0: lod === "lod0", relativePosix };
 }
 

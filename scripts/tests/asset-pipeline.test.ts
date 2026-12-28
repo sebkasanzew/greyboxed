@@ -7,6 +7,7 @@ import { PropAssetManifestSchema } from "../../packages/contracts/src/assets.ts"
 import { runAssetBrief } from "../assets-generate.ts";
 import { normalizeGlbFile } from "../assets-normalize.ts";
 import { optimizeAssets } from "../assets-optimize.ts";
+import { sha256Hex } from "../assets-preview.ts";
 import { validatePublishedAssets } from "../assets-validate.ts";
 import { getLodBudget, loadArtBible, parseAssetPathInfo } from "../lib/art-bible.ts";
 import { createBoxColliderMesh, inspectDocument } from "../lib/gltf-geometry.ts";
@@ -37,20 +38,20 @@ describe("art-bible and path classification", () => {
     );
   });
 
-  it("parses role, assetId, and LOD from relative paths", () => {
-    expect(parseAssetPathInfo("props/crate.glb")).toMatchObject({
+  it("parses role, assetId, and LOD from per-asset folder paths", () => {
+    expect(parseAssetPathInfo("props/crate/crate.glb")).toMatchObject({
       role: "prop",
       assetId: "crate",
       lod: "lod0",
       isLod0: true,
     });
-    expect(parseAssetPathInfo("props/crate.lod1.glb")).toMatchObject({
+    expect(parseAssetPathInfo("props/crate/crate.lod1.glb")).toMatchObject({
       role: "prop",
       assetId: "crate",
       lod: "lod1",
       isLod0: false,
     });
-    expect(parseAssetPathInfo("levels/arena.lod2.glb")).toMatchObject({
+    expect(parseAssetPathInfo("levels/arena/arena.lod2.glb")).toMatchObject({
       role: "level",
       assetId: "arena",
       lod: "lod2",
@@ -66,7 +67,7 @@ describe("normalize, optimize, and validate pipeline", () => {
       const inputPath = path.join(tmp, "input.glb");
       const rawDir = path.join(tmp, "raw");
       const outDir = path.join(tmp, "public-assets");
-      const normalizedPath = path.join(rawDir, "props", "test_box.glb");
+      const normalizedPath = path.join(rawDir, "props", "test_box", "test_box.glb");
 
       await writeFile(inputPath, await createSampleGlbBytes(3.0, 4.0));
       const norm = await normalizeGlbFile({
@@ -100,10 +101,19 @@ describe("normalize, optimize, and validate pipeline", () => {
       ) as unknown;
       const parsedManifest = PropAssetManifestSchema.parse(propManifestRaw);
       expect(parsedManifest.props["test_box"]?.collider?.shape).toBe("box");
-      expect(parsedManifest.props["test_box"]?.lods?.lod1).toBe("/assets/props/test_box.lod1.glb");
+      expect(parsedManifest.props["test_box"]?.lods?.lod1).toBe(
+        "/assets/props/test_box/test_box.lod1.glb",
+      );
 
-      const valid = await validatePublishedAssets(outDir);
-      expect(valid).toBe(true);
+      expect(await validatePublishedAssets(outDir, undefined, rawDir)).toBe(false);
+
+      const propDir = path.dirname(normalizedPath);
+      await writeFile(path.join(propDir, "preview.png"), new Uint8Array([137, 80, 78, 71]));
+      await writeFile(
+        path.join(propDir, "preview.receipt.json"),
+        JSON.stringify({ sourceSha256: sha256Hex(await readFile(normalizedPath)) }),
+      );
+      expect(await validatePublishedAssets(outDir, undefined, rawDir)).toBe(true);
     } finally {
       await rm(tmp, { recursive: true, force: true });
     }
@@ -155,8 +165,9 @@ describe("Lane B generative asset brief workflow", () => {
         stage: "mesh",
         rawDir,
         model3dProvider: mock3d,
+        skipPreview: true,
       });
-      expect(meshRes.outputPath).toBe(path.join(rawDir, "props", "mossy_rock.glb"));
+      expect(meshRes.outputPath).toBe(path.join(rawDir, "props", "mossy_rock", "mossy_rock.glb"));
       const normDoc = await new NodeIO().read(meshRes.outputPath ?? "");
       const metrics = inspectDocument(normDoc);
       expect(metrics.bounds?.size.y).toBeCloseTo(1.2, 3);

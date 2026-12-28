@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeGlbFile } from "./assets-normalize.ts";
+import { previewGlbAsset } from "./assets-preview.ts";
 import {
   type AssetRole,
   type AssetSidecarMetadata,
@@ -22,9 +23,7 @@ function runSculta(scultaPath: string, outPath: string): Promise<void> {
     const child = spawn(
       bin,
       ["eval", "--strict", "--scene", "--pivot", "base", "--out", outPath, scultaPath],
-      {
-        stdio: ["ignore", "pipe", "pipe"],
-      },
+      { stdio: ["ignore", "pipe", "pipe"] },
     );
     let stderr = "";
     child.stderr.on("data", (chunk: Buffer) => {
@@ -42,20 +41,31 @@ function runSculta(scultaPath: string, outPath: string): Promise<void> {
 }
 
 async function readOptionalSidecar(scultaPath: string): Promise<AssetSidecarMetadata | undefined> {
-  const metaPath = scultaPath.replace(/\.sculta$/i, ".meta.json");
-  if (!existsSync(metaPath)) return undefined;
-  return parseSidecarMetadata(await readFile(metaPath, "utf8"));
+  const folderMeta = path.join(path.dirname(scultaPath), "meta.json");
+  const namedMeta = scultaPath.replace(/\.sculta$/i, ".meta.json");
+  const target = existsSync(folderMeta)
+    ? folderMeta
+    : existsSync(namedMeta)
+      ? namedMeta
+      : undefined;
+  if (!target) return undefined;
+  return parseSidecarMetadata(await readFile(target, "utf8"));
 }
 
-function inferRole(relativePosix: string): AssetRole {
-  return relativePosix.startsWith("levels/") ? "level" : "prop";
+function resolveRawOutput(posixRel: string): { readonly role: AssetRole; readonly outRel: string } {
+  const role: AssetRole = posixRel.startsWith("levels/") ? "level" : "prop";
+  const segments = posixRel.split("/");
+  if (segments.length >= 3) {
+    return { role, outRel: posixRel.replace(/\.sculta$/i, ".glb") };
+  }
+  const stem = path.basename(posixRel, ".sculta");
+  const roleFolder = role === "level" ? "levels" : "props";
+  return { role, outRel: `${roleFolder}/${stem}/${stem}.glb` };
 }
 
-export async function buildScultaAsset(scultaPath: string): Promise<void> {
-  const relative = path.relative(SRC_DIR, scultaPath);
-  const posixRel = relative.split(path.sep).join("/");
-  const role = inferRole(posixRel);
-  const outRel = posixRel.replace(/\.sculta$/i, ".glb");
+export async function buildScultaAsset(scultaPath: string, skipPreview = false): Promise<void> {
+  const posixRel = path.relative(SRC_DIR, scultaPath).split(path.sep).join("/");
+  const { role, outRel } = resolveRawOutput(posixRel);
   const outputPath = path.join(RAW_DIR, outRel);
 
   const tmpDir = await mkdtemp(path.join(os.tmpdir(), "greyboxed-sculta-"));
@@ -74,13 +84,21 @@ export async function buildScultaAsset(scultaPath: string): Promise<void> {
     process.stdout.write(
       `assets:build: ${posixRel} -> assets/raw/${outRel} (visualTris=${result.visualTriangles}, colliderTris=${result.colliderTriangles}, lods=${result.lodPaths.length})\n`,
     );
+    if (!skipPreview) {
+      const receipt = await previewGlbAsset(outputPath);
+      process.stdout.write(
+        `assets:preview: ${receipt.previewPng} (coverage=${(receipt.nonBlankPixelCoverage * 100).toFixed(1)}%)\n`,
+      );
+    }
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
   }
 }
 
 async function main(): Promise<void> {
-  const filterArg = process.argv[2];
+  const args = process.argv.slice(2);
+  const skipPreview = args.includes("--no-preview");
+  const filterArg = args.find((arg) => !arg.startsWith("-"));
   const allSources = await findFilesByExtension(SRC_DIR, ".sculta");
   const targets = filterArg ? allSources.filter((file) => file.includes(filterArg)) : allSources;
 
@@ -89,7 +107,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  await Promise.all(targets.map((scultaPath) => buildScultaAsset(scultaPath)));
+  await Promise.all(targets.map((scultaPath) => buildScultaAsset(scultaPath, skipPreview)));
 }
 
 const isEntrypoint =
