@@ -1,4 +1,4 @@
-import { seconds, tick } from "@greyboxed/contracts";
+import { MAX_LOOK_PITCH_RADIANS, radians, seconds, tick } from "@greyboxed/contracts";
 import { describe, expect, it } from "vitest";
 import {
   createInputFrame,
@@ -9,27 +9,57 @@ import {
 } from "../src";
 
 describe("sanitizeIntent and InputFrameQueue", () => {
-  it("clamps finite axes, zeroes non-finite values, and exposes neutral EMPTY_INTENT", () => {
-    expect(EMPTY_INTENT).toEqual({ moveX: 0, moveZ: 0, jump: false, reset: false });
-    expect(sanitizeIntent({ moveX: 2.5, moveZ: -3, jump: true, reset: false })).toEqual({
-      moveX: 1,
-      moveZ: -1,
+  it("clamps axes and pitch, wraps lookYaw into [-PI, PI], zeroes non-finite values, and exposes EMPTY_INTENT", () => {
+    expect(EMPTY_INTENT).toEqual({
+      moveX: 0,
+      moveZ: 0,
+      lookYaw: radians(0),
+      lookPitch: radians(0),
+      jump: false,
+      reset: false,
+    });
+
+    const clamped = sanitizeIntent({
+      moveX: 2.5,
+      moveZ: -3,
+      lookYaw: Math.PI * 2.5,
+      lookPitch: 5,
       jump: true,
       reset: false,
     });
-    expect(
-      sanitizeIntent({
-        moveX: Number.NaN,
-        moveZ: Number.POSITIVE_INFINITY,
-        jump: false,
-        reset: true,
-      }),
-    ).toEqual({ moveX: 0, moveZ: 0, jump: false, reset: true });
-    expect(sanitizeIntent({ moveX: 0.25, moveZ: -0.75, jump: false, reset: false })).toEqual({
+    expect(clamped.moveX).toBe(1);
+    expect(clamped.moveZ).toBe(-1);
+    expect(clamped.lookYaw).toBeCloseTo(Math.PI * 0.5, 6);
+    expect(clamped.lookPitch).toBe(MAX_LOOK_PITCH_RADIANS);
+
+    const negPitch = sanitizeIntent({
       moveX: 0.25,
       moveZ: -0.75,
+      lookYaw: -Math.PI * 2.5,
+      lookPitch: -5,
       jump: false,
       reset: false,
+    });
+    expect(negPitch.moveX).toBe(0.25);
+    expect(negPitch.moveZ).toBe(-0.75);
+    expect(negPitch.lookYaw).toBeCloseTo(-Math.PI * 0.5, 6);
+    expect(negPitch.lookPitch).toBe(0 - MAX_LOOK_PITCH_RADIANS);
+
+    const nonFinite = sanitizeIntent({
+      moveX: Number.NaN,
+      moveZ: Number.POSITIVE_INFINITY,
+      lookYaw: Number.NaN,
+      lookPitch: Number.NEGATIVE_INFINITY,
+      jump: false,
+      reset: true,
+    });
+    expect(nonFinite).toEqual({
+      moveX: 0,
+      moveZ: 0,
+      lookYaw: radians(0),
+      lookPitch: radians(0),
+      jump: false,
+      reset: true,
     });
   });
 
@@ -44,20 +74,24 @@ describe("sanitizeIntent and InputFrameQueue", () => {
     queue.submit(createInputFrame(tick(1), { moveX: 0, moveZ: 1, jump: false, reset: false }));
     expect(queue.size).toBe(2);
 
-    // Consuming tick 0 should still leave tick 1 intact (duplicate tick 0 did not evict tick 1)
     expect(queue.consumeForTick(tick(0))).toEqual({
       tick: tick(0),
-      intent: { moveX: -1, moveZ: 0, jump: true, reset: false },
+      intent: {
+        moveX: -1,
+        moveZ: 0,
+        lookYaw: radians(0),
+        lookPitch: radians(0),
+        jump: true,
+        reset: false,
+      },
     });
     expect(queue.size).toBe(1);
 
-    // Submitting 2 more frames (2 and 3) evicts tick 1
     queue.submit(createInputFrame(tick(2), { moveX: 0, moveZ: -1, jump: false, reset: false }));
     queue.submit(createInputFrame(tick(3), { moveX: 1, moveZ: 1, jump: false, reset: false }));
     expect(queue.size).toBe(2);
     expect(queue.consumeForTick(tick(1)).intent).toEqual(EMPTY_INTENT);
 
-    // Consuming tick 3 drops stale tick 2
     expect(queue.consumeForTick(tick(3)).intent.moveX).toBe(1);
     expect(queue.size).toBe(0);
 
@@ -91,12 +125,10 @@ describe("FixedTimestepAccumulator", () => {
     expect(half.ticks).toBe(0);
     expect(half.alpha).toBeCloseTo(0.5, 10);
 
-    // Within epsilon below 0.02 triggers 1 tick and clamps negative remainder to 0
     const epsStep = acc.accumulate(0.01 - 5e-13);
     expect(epsStep.ticks).toBe(1);
     expect(epsStep.alpha).toBe(0);
 
-    // Clamped to maxFrameDelta = 0.06 -> 3 ticks
     const clamped = acc.accumulate(1.0);
     expect(clamped.ticks).toBe(3);
     expect(clamped.alpha).toBeCloseTo(0, 10);

@@ -1,0 +1,65 @@
+import { defineConfig } from "fallow/config";
+
+export default defineConfig({
+  entry: ["packages/app/src/bridge/simulation.worker.ts"],
+  supportEntry: [
+    "fallow.config.ts",
+    "scripts/*.mjs",
+    "playwright.config.ts",
+    "vitest.config.ts",
+    "stryker.config.mjs",
+    "packages/app/vite.config.ts",
+  ],
+  ignorePatterns: [".stryker-tmp/**"],
+  duplication: {
+    enabled: true,
+    minTokens: 50,
+    minLines: 5,
+    minOccurrences: 2,
+  },
+  health: {
+    maxFileLines: 250,
+  },
+  bannedDependencies: {
+    three: {
+      reason: "Only render-three may depend on three.js.",
+      allowWorkspaces: ["@greyboxed/render-three"],
+    },
+    "@dimforge/rapier3d-deterministic-compat": {
+      reason: "Only sim may depend on Rapier.",
+      allowWorkspaces: ["@greyboxed/sim"],
+    },
+  },
+  boundaries: {
+    zones: [
+      {
+        name: "contracts",
+        patterns: ["packages/contracts/src/**"],
+        publicFiles: ["packages/contracts/src/index.ts"],
+      },
+      {
+        name: "sim",
+        patterns: ["packages/sim/src/**"],
+        publicFiles: ["packages/sim/src/index.ts"],
+      },
+      {
+        name: "render-three",
+        patterns: ["packages/render-three/src/**"],
+        publicFiles: ["packages/render-three/src/index.ts"],
+      },
+      {
+        name: "app",
+        patterns: ["packages/app/src/**"],
+      },
+    ],
+    rules: [
+      { from: "contracts", allow: [] },
+      { from: "sim", allow: ["contracts"] },
+      { from: "render-three", allow: ["contracts"] },
+      {
+        from: "app",
+        allow: ["contracts", "sim", "render-three"],
+      },
+    ],
+  },
+});

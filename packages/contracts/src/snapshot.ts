@@ -1,25 +1,62 @@
-import type { EntityId, Meters, Quat, Seed, Tick, Vec3Meters, Vec3MetersPerSecond } from "./units";
+import type { VisualSpec } from "./level";
+import type {
+  EntityId,
+  MetersPerSecond,
+  Quat,
+  Radians,
+  Seconds,
+  Seed,
+  Tick,
+  Vec3Meters,
+  Vec3MetersPerSecond,
+} from "./units";
 
-export interface PlayerEntitySnapshot {
+export interface PlayerEntityState {
   readonly kind: "player";
-  readonly id: EntityId;
-  readonly position: Vec3Meters;
-  readonly velocity: Vec3MetersPerSecond;
-  readonly rotation: Quat;
-  readonly halfExtent: Meters;
   readonly grounded: boolean;
+  readonly lookYaw: Radians;
+  readonly lookPitch: Radians;
 }
 
-export interface PropEntitySnapshot {
+export interface PropEntityState {
   readonly kind: "prop";
+}
+
+export type EntityState = PlayerEntityState | PropEntityState;
+
+export interface EntitySnapshot {
   readonly id: EntityId;
   readonly position: Vec3Meters;
   readonly velocity: Vec3MetersPerSecond;
   readonly rotation: Quat;
-  readonly halfExtent: Meters;
+  readonly visual: VisualSpec;
+  readonly state: EntityState;
 }
 
-export type EntitySnapshot = PlayerEntitySnapshot | PropEntitySnapshot;
+export type PlayerEntitySnapshot = EntitySnapshot & { readonly state: PlayerEntityState };
+
+export type SimulationEvent =
+  | {
+      readonly tick: Tick;
+      readonly type: "jumped";
+      readonly entityId: EntityId;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "landed";
+      readonly entityId: EntityId;
+      readonly impactSpeed: MetersPerSecond;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "collided";
+      readonly entityA: EntityId;
+      readonly entityB: EntityId;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "world_reset";
+    };
 
 export interface SimulationSnapshot {
   readonly tick: Tick;
@@ -27,34 +64,35 @@ export interface SimulationSnapshot {
   readonly entities: readonly EntitySnapshot[];
 }
 
+export interface SimulationStepOutput {
+  readonly snapshot: SimulationSnapshot;
+  readonly events: readonly SimulationEvent[];
+}
+
 export interface SnapshotPair {
   readonly previous: SimulationSnapshot;
   readonly current: SimulationSnapshot;
 }
 
-export interface PlayerRenderEntity {
-  readonly kind: "player";
-  readonly id: EntityId;
-  readonly position: Vec3Meters;
-  readonly velocity: Vec3MetersPerSecond;
-  readonly rotation: Quat;
-  readonly halfExtent: Meters;
-  readonly grounded: boolean;
-}
-
-export interface PropRenderEntity {
-  readonly kind: "prop";
-  readonly id: EntityId;
-  readonly position: Vec3Meters;
-  readonly velocity: Vec3MetersPerSecond;
-  readonly rotation: Quat;
-  readonly halfExtent: Meters;
-}
-
-export type RenderEntityState = PlayerRenderEntity | PropRenderEntity;
-
 export interface RenderFrame {
   readonly tick: Tick;
   readonly alpha: number;
-  readonly entities: readonly RenderEntityState[];
+  readonly dtSeconds: Seconds;
+  readonly entities: readonly EntitySnapshot[];
+  readonly events: readonly SimulationEvent[];
+}
+
+export function isPlayerEntity(entity: EntitySnapshot): entity is PlayerEntitySnapshot {
+  return entity.state.kind === "player";
+}
+
+export function selectPrimaryPlayer(
+  entities: readonly EntitySnapshot[],
+): PlayerEntitySnapshot | undefined {
+  for (const entity of entities) {
+    if (isPlayerEntity(entity)) {
+      return entity;
+    }
+  }
+  return undefined;
 }

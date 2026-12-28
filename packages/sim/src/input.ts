@@ -1,8 +1,18 @@
-import type { InputFrame, PlayerIntent, Tick } from "@greyboxed/contracts";
+import {
+  type InputFrame,
+  MAX_LOOK_PITCH_RADIANS,
+  type PlayerIntent,
+  type PlayerIntentInput,
+  type Radians,
+  radians,
+  type Tick,
+} from "@greyboxed/contracts";
 
 export const EMPTY_INTENT: PlayerIntent = {
   moveX: 0,
   moveZ: 0,
+  lookYaw: radians(0),
+  lookPitch: radians(0),
   jump: false,
   reset: false,
 };
@@ -20,16 +30,41 @@ function sanitizeAxis(value: number): number {
   return value;
 }
 
-export function sanitizeIntent(intent: PlayerIntent): PlayerIntent {
+function sanitizeAngle(value: number | undefined): Radians {
+  if (value === undefined || !Number.isFinite(value)) {
+    return radians(0);
+  }
+  const twoPi = Math.PI * 2;
+  const wrapped = ((((value + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
+  return radians(wrapped);
+}
+
+function sanitizePitch(value: number | undefined): Radians {
+  if (value === undefined || !Number.isFinite(value)) {
+    return radians(0);
+  }
+  if (value > MAX_LOOK_PITCH_RADIANS) {
+    return MAX_LOOK_PITCH_RADIANS;
+  }
+  const minPitch = 0 - MAX_LOOK_PITCH_RADIANS;
+  if (value < minPitch) {
+    return radians(minPitch);
+  }
+  return radians(value);
+}
+
+export function sanitizeIntent(intent: PlayerIntentInput): PlayerIntent {
   return {
     moveX: sanitizeAxis(intent.moveX),
     moveZ: sanitizeAxis(intent.moveZ),
+    lookYaw: sanitizeAngle(intent.lookYaw),
+    lookPitch: sanitizePitch(intent.lookPitch),
     jump: intent.jump,
     reset: intent.reset,
   };
 }
 
-export function createInputFrame(targetTick: Tick, intent: PlayerIntent): InputFrame {
+export function createInputFrame(targetTick: Tick, intent: PlayerIntentInput): InputFrame {
   return {
     tick: targetTick,
     intent: sanitizeIntent(intent),

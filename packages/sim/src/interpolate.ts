@@ -1,11 +1,12 @@
 import {
   type EntityId,
   type EntitySnapshot,
+  FIXED_TIMESTEP_SECONDS,
   IDENTITY_QUAT,
-  type PlayerRenderEntity,
   type Quat,
-  type RenderEntityState,
   type RenderFrame,
+  type Seconds,
+  type SimulationEvent,
   type SnapshotPair,
   type Vec3Meters,
   type Vec3MetersPerSecond,
@@ -100,41 +101,25 @@ function interpolateEntity(
   previous: EntitySnapshot | undefined,
   current: EntitySnapshot,
   alpha: number,
-): RenderEntityState {
-  const canInterpolate = previous !== undefined && previous.kind === current.kind;
-  const position = canInterpolate
-    ? lerpVec3Meters(previous.position, current.position, alpha)
-    : current.position;
-  const velocity = canInterpolate
-    ? lerpVec3Velocity(previous.velocity, current.velocity, alpha)
-    : current.velocity;
-  const rotation = canInterpolate
-    ? slerpQuat(previous.rotation, current.rotation, alpha)
-    : current.rotation;
-
-  if (current.kind === "player") {
-    return {
-      kind: "player",
-      id: current.id,
-      position,
-      velocity,
-      rotation,
-      halfExtent: current.halfExtent,
-      grounded: current.grounded,
-    };
+): EntitySnapshot {
+  const canInterpolate = previous !== undefined && previous.state.kind === current.state.kind;
+  if (!canInterpolate) {
+    return current;
   }
-
   return {
-    kind: "prop",
-    id: current.id,
-    position,
-    velocity,
-    rotation,
-    halfExtent: current.halfExtent,
+    ...current,
+    position: lerpVec3Meters(previous.position, current.position, alpha),
+    velocity: lerpVec3Velocity(previous.velocity, current.velocity, alpha),
+    rotation: slerpQuat(previous.rotation, current.rotation, alpha),
   };
 }
 
-export function interpolateSnapshots(pair: SnapshotPair, rawAlpha: number): RenderFrame {
+export function interpolateSnapshots(
+  pair: SnapshotPair,
+  rawAlpha: number,
+  dtSeconds: Seconds = FIXED_TIMESTEP_SECONDS,
+  events: readonly SimulationEvent[] = [],
+): RenderFrame {
   const alpha = clampAlpha(rawAlpha);
   const shouldSnap = pair.current.tick <= pair.previous.tick;
 
@@ -153,15 +138,8 @@ export function interpolateSnapshots(pair: SnapshotPair, rawAlpha: number): Rend
   return {
     tick: pair.current.tick,
     alpha: effectiveAlpha,
+    dtSeconds,
     entities,
+    events,
   };
-}
-
-export function selectPrimaryPlayer(frame: RenderFrame): PlayerRenderEntity | undefined {
-  for (const entity of frame.entities) {
-    if (entity.kind === "player") {
-      return entity;
-    }
-  }
-  return undefined;
 }

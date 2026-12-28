@@ -1,11 +1,11 @@
 # greyboxed
 
-Agent-first template for 3D browser games: a deterministic **Simulation** is driven tick by tick and observed by a separate view layer.
+Agent-first template for 3D browser games: a deterministic **Simulation** is driven tick by tick and observed by a separate view module.
 
 ## Simulation
 
 **Simulation**:
-The authoritative, deterministic game state and the rules that advance it, one **Tick** at a time.
+The authoritative, deterministic 3D game state and the rules that advance it, one **Tick** at a time.
 _Avoid_: Game logic, engine, world (as a synonym)
 
 **Tick**:
@@ -13,31 +13,35 @@ One fixed-length step of the **Simulation**; the unit in which simulated time is
 _Avoid_: Frame, update, step (as a noun)
 
 **Level**:
-The static description of a playable space (ground, bounds, gravity, spawn point), known before the first **Tick** and unchanged while it runs.
+The static spatial description of a playable 3D space (collision geometry, visual scenery, gravity, spawn points), known before the first **Tick** and unchanged while it runs.
 _Avoid_: Arena, map, stage
 
 **Entity**:
-A distinct thing inside the **Simulation** with its own identity and a kind (for example the player), whose state changes from **Tick** to **Tick**.
+A distinct dynamic thing inside the **Simulation** with its own identity, 3D spatial transform, visual representation, and kind-specific state that changes from **Tick** to **Tick**.
 _Avoid_: Object, actor, game object
 
 **Snapshot**:
 A read-only picture of the dynamic state of all **Entities** at the end of one **Tick**; never contains **Level** data.
 _Avoid_: State dump, frame data
 
+**Simulation Event**:
+A discrete, **Tick**-stamped occurrence produced during a **Tick** (such as a jump, landing, collision, or reset) that cannot be inferred reliably by comparing two **Snapshots**.
+_Avoid_: Signal, notification, callback, message
+
 **Input Frame**:
-The player intent for exactly one **Tick**, stamped with that **Tick**; the only way the outside world influences the **Simulation**.
+The player intent (movement axes, 3D look orientation, and latched actions) for exactly one **Tick**, stamped with that **Tick**; the only way the outside world influences the **Simulation**.
 _Avoid_: Input event, keypress, command
 
 **Replay**:
-A recorded seed, **Level**, physics engine identity and sequence of **Input Frames** that reproduces a run exactly; invalid for any other physics engine or version.
+A recorded seed, **Level** identity, physics runtime identity, and sequence of **Input Frames** that reproduces a run exactly; invalid when the **Level** or physics runtime version differs.
 _Avoid_: Recording, demo, save
 
-## Boundaries
+## Seams
 
 **Simulation Bridge**:
-The only channel between the view layer and the **Simulation**: inputs go in, **Snapshots** come out, regardless of where the **Simulation** runs.
+The channel between the view and the **Simulation**: paces **Ticks** from an **Input Source**, buffers **Input Frames**, and delivers time-aligned interpolated **Snapshots** and **Simulation Events**, regardless of whether the **Simulation** runs locally or in a Web Worker.
 _Avoid_: Adapter, connector, proxy
 
 **Input Source**:
-Anything that produces **Input Frames** for the **Simulation Bridge**: a keyboard, a gamepad, or a **Replay**.
+Anything that latches discrete actions and samples 3D player intent to produce **Input Frames** for the **Simulation Bridge**: keyboard and pointer controls, a gamepad, or a **Replay**.
 _Avoid_: Controller, input handler

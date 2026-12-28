@@ -90,4 +90,14 @@ export function vec3MetersPerSecond(x: number, y: number, z: number): Vec3Meters
   };
 }
 
+export function yawToQuat(yaw: Radians): Quat {
+  const half = yaw * 0.5;
+  return {
+    x: 0,
+    y: Math.sin(half),
+    z: 0,
+    w: Math.cos(half),
+  };
+}
+
 export const IDENTITY_QUAT: Quat = { x: 0, y: 0, z: 0, w: 1 };

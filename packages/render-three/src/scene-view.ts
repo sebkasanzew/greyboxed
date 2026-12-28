@@ -1,60 +1,48 @@
 import {
   type EntityId,
-  GROUND_THICKNESS,
   type LevelConfig,
-  type RenderEntityState,
   type RenderFrame,
+  type SimulationEvent,
+  selectPrimaryPlayer,
 } from "@greyboxed/contracts";
-import { selectPrimaryPlayer } from "@greyboxed/view-model";
 import {
-  BoxGeometry,
   Color,
   DirectionalLight,
   GridHelper,
   HemisphereLight,
-  Mesh,
-  MeshStandardMaterial,
   PerspectiveCamera,
   Scene,
   Vector3,
 } from "three";
+import { GLTFAssetLoader, type GlbSceneLoader } from "./asset-loader";
+import { createVisual, type ManagedVisual } from "./visual-factory";
 
-const CAMERA_OFFSET = new Vector3(0, 6.5, 10);
+const CAMERA_DISTANCE = 10;
+const CAMERA_BASE_HEIGHT = 6.5;
+const CAMERA_PITCH_HEIGHT_SCALE = 3;
 const CAMERA_LOOK_OFFSET = new Vector3(0, 0.5, 0);
-const CAMERA_LERP_FACTOR = 0.14;
-
-type EntityMesh = Mesh<BoxGeometry, MeshStandardMaterial>;
-
-function createEntityMesh(entity: RenderEntityState): EntityMesh {
-  const size = entity.halfExtent * 2;
-  const geometry = new BoxGeometry(size, size, size);
-  const color = entity.kind === "player" ? 0x38bdf8 : 0xf59e0b;
-  const material = new MeshStandardMaterial({
-    color,
-    roughness: 0.4,
-    metalness: 0.15,
-  });
-  const mesh = new Mesh(geometry, material);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return mesh;
-}
+const CAMERA_DAMPING_RATE = 9;
+const EVENT_HIGHLIGHT_SECONDS = 0.16;
 
 export class ThreeSceneView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
-  private readonly groundMesh: EntityMesh;
+  private readonly assetLoader: GlbSceneLoader;
+  private readonly staticVisuals: ManagedVisual[] = [];
   private readonly gridHelper: GridHelper;
-  private readonly entityMeshes = new Map<EntityId, EntityMesh>();
+  private readonly entityVisuals = new Map<EntityId, ManagedVisual>();
+  private readonly highlightTimers = new Map<EntityId, number>();
   private readonly desiredCameraPos = new Vector3();
   private readonly lookTarget = new Vector3();
+  private cameraInitialized = false;
 
-  constructor(level: LevelConfig) {
+  constructor(level: LevelConfig, assetLoader: GlbSceneLoader = new GLTFAssetLoader()) {
+    this.assetLoader = assetLoader;
     this.scene = new Scene();
     this.scene.background = new Color(0x0f172a);
 
     this.camera = new PerspectiveCamera(55, 16 / 9, 0.1, 200);
-    this.camera.position.copy(CAMERA_OFFSET);
+    this.camera.position.set(0, CAMERA_BASE_HEIGHT, CAMERA_DISTANCE);
 
     const hemiLight = new HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
     this.scene.add(hemiLight);
@@ -72,60 +60,72 @@ export class ThreeSceneView {
     keyLight.shadow.camera.bottom = -shadowBound;
     this.scene.add(keyLight);
 
-    const groundSize = level.groundHalfExtent * 2;
-    const groundGeometry = new BoxGeometry(groundSize, GROUND_THICKNESS, groundSize);
-    const groundMaterial = new MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.9,
-      metalness: 0.05,
-    });
-    this.groundMesh = new Mesh(groundGeometry, groundMaterial);
-    this.groundMesh.position.y = -(GROUND_THICKNESS / 2);
-    this.groundMesh.receiveShadow = true;
-    this.scene.add(this.groundMesh);
+    for (const staticObj of level.staticObjects) {
+      const visual = createVisual(staticObj.visual, this.assetLoader);
+      visual.root.position.set(staticObj.position.x, staticObj.position.y, staticObj.position.z);
+      visual.root.quaternion.set(
+        staticObj.rotation.x,
+        staticObj.rotation.y,
+        staticObj.rotation.z,
+        staticObj.rotation.w,
+      );
+      this.scene.add(visual.root);
+      this.staticVisuals.push(visual);
+    }
 
-    this.gridHelper = new GridHelper(groundSize, groundSize, 0x38bdf8, 0x334155);
+    const groundSpan = level.groundHalfExtent * 2;
+    this.gridHelper = new GridHelper(groundSpan, groundSpan, 0x38bdf8, 0x334155);
     this.gridHelper.position.y = 0.01;
     this.scene.add(this.gridHelper);
   }
 
   applyFrame(frame: RenderFrame): void {
+    this.processEvents(frame.events);
     const seen = new Set<EntityId>();
 
     for (const entity of frame.entities) {
       seen.add(entity.id);
-      let mesh = this.entityMeshes.get(entity.id);
-      if (mesh === undefined) {
-        mesh = createEntityMesh(entity);
-        this.entityMeshes.set(entity.id, mesh);
-        this.scene.add(mesh);
+      let visual = this.entityVisuals.get(entity.id);
+      if (visual === undefined) {
+        visual = createVisual(entity.visual, this.assetLoader);
+        this.entityVisuals.set(entity.id, visual);
+        this.scene.add(visual.root);
       }
-      mesh.position.set(entity.position.x, entity.position.y, entity.position.z);
-      mesh.quaternion.set(
+      visual.root.position.set(entity.position.x, entity.position.y, entity.position.z);
+      visual.root.quaternion.set(
         entity.rotation.x,
         entity.rotation.y,
         entity.rotation.z,
         entity.rotation.w,
       );
+      this.updateEntityHighlight(entity.id, visual, frame.dtSeconds);
     }
 
-    for (const [id, mesh] of this.entityMeshes) {
+    for (const [id, visual] of this.entityVisuals) {
       if (!seen.has(id)) {
-        this.scene.remove(mesh);
-        mesh.geometry.dispose();
-        mesh.material.dispose();
-        this.entityMeshes.delete(id);
+        this.scene.remove(visual.root);
+        visual.dispose();
+        this.entityVisuals.delete(id);
+        this.highlightTimers.delete(id);
       }
     }
 
-    const player = selectPrimaryPlayer(frame);
+    const player = selectPrimaryPlayer(frame.entities);
     if (player !== undefined) {
+      const yaw = player.state.lookYaw;
+      const pitch = player.state.lookPitch;
       this.desiredCameraPos.set(
-        player.position.x + CAMERA_OFFSET.x,
-        player.position.y + CAMERA_OFFSET.y,
-        player.position.z + CAMERA_OFFSET.z,
+        player.position.x + Math.sin(yaw) * CAMERA_DISTANCE,
+        player.position.y + CAMERA_BASE_HEIGHT - Math.sin(pitch) * CAMERA_PITCH_HEIGHT_SCALE,
+        player.position.z + Math.cos(yaw) * CAMERA_DISTANCE,
       );
-      this.camera.position.lerp(this.desiredCameraPos, CAMERA_LERP_FACTOR);
+
+      const smoothing =
+        !this.cameraInitialized || frame.dtSeconds <= 0
+          ? 1
+          : 1 - Math.exp(-CAMERA_DAMPING_RATE * frame.dtSeconds);
+      this.camera.position.lerp(this.desiredCameraPos, smoothing);
+      this.cameraInitialized = true;
 
       this.lookTarget.set(
         player.position.x + CAMERA_LOOK_OFFSET.x,
@@ -145,14 +145,46 @@ export class ThreeSceneView {
   }
 
   dispose(): void {
-    for (const mesh of this.entityMeshes.values()) {
-      this.scene.remove(mesh);
-      mesh.geometry.dispose();
-      mesh.material.dispose();
+    for (const visual of this.entityVisuals.values()) {
+      this.scene.remove(visual.root);
+      visual.dispose();
     }
-    this.entityMeshes.clear();
-    this.groundMesh.geometry.dispose();
-    this.groundMesh.material.dispose();
+    this.entityVisuals.clear();
+    this.highlightTimers.clear();
+    for (const staticVisual of this.staticVisuals) {
+      this.scene.remove(staticVisual.root);
+      staticVisual.dispose();
+    }
+    this.staticVisuals.length = 0;
     this.gridHelper.dispose();
+  }
+
+  private processEvents(events: readonly SimulationEvent[]): void {
+    for (const event of events) {
+      if (event.type === "world_reset") {
+        this.cameraInitialized = false;
+        this.highlightTimers.clear();
+      } else if (event.type === "jumped" || event.type === "landed") {
+        this.highlightTimers.set(event.entityId, EVENT_HIGHLIGHT_SECONDS);
+      } else if (event.type === "collided") {
+        this.highlightTimers.set(event.entityA, EVENT_HIGHLIGHT_SECONDS);
+        this.highlightTimers.set(event.entityB, EVENT_HIGHLIGHT_SECONDS);
+      }
+    }
+  }
+
+  private updateEntityHighlight(id: EntityId, visual: ManagedVisual, dtSeconds: number): void {
+    const remaining = this.highlightTimers.get(id) ?? 0;
+    const next = Math.max(0, remaining - Math.max(0, dtSeconds));
+    if (next > 0) {
+      this.highlightTimers.set(id, next);
+    } else {
+      this.highlightTimers.delete(id);
+    }
+    if (visual.highlightMaterial !== undefined) {
+      const intensity = next > 0 ? (next / EVENT_HIGHLIGHT_SECONDS) * 0.45 : 0;
+      visual.highlightMaterial.emissive.setHex(0xffffff);
+      visual.highlightMaterial.emissiveIntensity = intensity;
+    }
   }
 }

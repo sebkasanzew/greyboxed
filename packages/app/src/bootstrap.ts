@@ -1,18 +1,11 @@
-import {
-  createLogger,
-  FIXED_TIMESTEP_SECONDS,
-  parseClientEnv,
-  type SnapshotPair,
-  tick,
-} from "@greyboxed/contracts";
-import { FixedTimestepAccumulator } from "@greyboxed/sim";
-import { interpolateSnapshots } from "@greyboxed/view-model";
+import { createLogger, INITIAL_TICK, parseClientEnv, type Replay } from "@greyboxed/contracts";
 import { createSimulationBridge } from "./bridge";
 import { DebugHud } from "./hud";
 import { KeyboardInputSource } from "./keyboard-input";
 import { TickRateMeter } from "./tick-rate-meter";
 
 interface GameHandle {
+  exportReplay(): Promise<Replay>;
   dispose(): void;
 }
 
@@ -37,13 +30,6 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
   });
   const input = new KeyboardInputSource(win);
   const hud = new DebugHud(root);
-  const accumulator = new FixedTimestepAccumulator(FIXED_TIMESTEP_SECONDS);
-
-  let snapshots: SnapshotPair | undefined;
-  const unsubscribe = bridge.onSnapshots((pair) => {
-    snapshots = pair;
-  });
-  let nextTick = snapshots?.current.tick ?? tick(0);
 
   const syncSize = (): void => {
     view.resize(Math.max(root.clientWidth, 1), Math.max(root.clientHeight, 1));
@@ -55,6 +41,7 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
   logger.info(`started: backend=${view.backend} runtime=${bridge.runtime}`);
 
   let lastTimeMs = performance.now();
+  let lastTick = INITIAL_TICK;
   const meter = new TickRateMeter(lastTimeMs);
   let rafId = 0;
   let disposed = false;
@@ -63,30 +50,29 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     if (disposed) {
       return;
     }
-    const { ticks, alpha } = accumulator.accumulate((nowMs - lastTimeMs) / 1000);
+    const deltaSeconds = (nowMs - lastTimeMs) / 1000;
     lastTimeMs = nowMs;
 
-    for (let i = 0; i < ticks; i += 1) {
-      bridge.submitInput(input.sampleFrame(nextTick));
-      nextTick = tick(nextTick + 1);
-    }
-    meter.record(ticks, nowMs);
+    const renderFrame = bridge.advanceFrame(deltaSeconds, input);
+    const elapsedTicks = Math.max(0, renderFrame.tick - lastTick);
+    lastTick = renderFrame.tick;
+    meter.record(elapsedTicks, nowMs);
 
-    if (snapshots !== undefined) {
-      const renderFrame = interpolateSnapshots(snapshots, alpha);
-      view.applyFrame(renderFrame);
-      hud.update({
-        backend: view.backend,
-        runtime: bridge.runtime,
-        ticksPerSecond: meter.ticksPerSecond,
-        frame: renderFrame,
-      });
-    }
+    view.applyFrame(renderFrame);
+    hud.update({
+      backend: view.backend,
+      runtime: bridge.runtime,
+      ticksPerSecond: meter.ticksPerSecond,
+      frame: renderFrame,
+    });
     rafId = win.requestAnimationFrame(frame);
   };
   rafId = win.requestAnimationFrame(frame);
 
   return {
+    exportReplay(): Promise<Replay> {
+      return bridge.exportReplay();
+    },
     dispose(): void {
       if (disposed) {
         return;
@@ -94,7 +80,6 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
       disposed = true;
       win.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
-      unsubscribe();
       input.dispose();
       hud.dispose();
       view.dispose();

@@ -1,7 +1,7 @@
 import { init } from "@dimforge/rapier3d-deterministic-compat";
-import type { PhysicsAdapterIdentity } from "@greyboxed/contracts";
+import type { PhysicsRuntimeIdentity } from "@greyboxed/contracts";
 
-export const RAPIER_ADAPTER_IDENTITY: PhysicsAdapterIdentity = {
+export const RAPIER_PHYSICS_RUNTIME: PhysicsRuntimeIdentity = {
   id: "rapier3d-deterministic",
   version: "0.21.0",
 };

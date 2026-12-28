@@ -7,10 +7,8 @@ export default {
   },
   mutate: [
     "packages/sim/src/**/*.ts",
-    "packages/physics-rapier/src/**/*.ts",
-    "packages/view-model/src/**/*.ts",
     "!packages/*/src/index.ts",
-    "!packages/physics-rapier/src/rapier-runtime.ts",
+    "!packages/sim/src/rapier-runtime.ts",
   ],
   coverageAnalysis: "perTest",
   ignorePatterns: [".agents", ".claude", ".fallow", "assets", "docs"],
