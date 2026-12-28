@@ -3,13 +3,25 @@ import path from "node:path";
 
 const ASSETS_DIR = path.resolve("packages/app/dist/assets");
 
-const BUDGETS_KB = [
+interface ChunkBudget {
+  readonly name: string;
+  readonly match: RegExp;
+  readonly maxKb: number;
+}
+
+const BUDGETS_KB: readonly ChunkBudget[] = [
   { name: "rapier-runtime", match: /^(local-bridge|simulation\.worker)-.*\.js$/, maxKb: 5500 },
   { name: "three-engine", match: /^three\..*\.js$/, maxKb: 800 },
   { name: "app-chunk", match: /\.js$/, maxKb: 500 },
 ];
 
-function checkChunk({ filename, sizeKb }) {
+function checkChunk({
+  filename,
+  sizeKb,
+}: {
+  readonly filename: string;
+  readonly sizeKb: number;
+}): boolean {
   const budget = BUDGETS_KB.find((entry) => entry.match.test(filename));
   if (budget && sizeKb > budget.maxKb) {
     process.stderr.write(
@@ -20,7 +32,7 @@ function checkChunk({ filename, sizeKb }) {
   return true;
 }
 
-async function main() {
+async function main(): Promise<void> {
   const jsFiles = (await readdir(ASSETS_DIR)).filter((name) => name.endsWith(".js")).toSorted();
   if (jsFiles.length === 0) {
     throw new Error(`No built JS chunks found in ${ASSETS_DIR}`);

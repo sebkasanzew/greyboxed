@@ -45,3 +45,29 @@ _Avoid_: Adapter, connector, proxy
 **Input Source**:
 Anything that latches discrete actions and samples 3D player intent to produce **Input Frames** for the **Simulation Bridge**: keyboard and pointer controls, a gamepad, or a **Replay**.
 _Avoid_: Controller, input handler
+
+## Assets
+
+**Art Bible**:
+The project-wide visual and technical specification defining style rules, real-world scale conventions, and geometry or texture budgets enforced on every **Published Asset**.
+_Avoid_: Style guide, asset config
+
+**Asset Source**:
+An editable authoring input — either a procedural geometry script or a declarative **Asset Brief** — from which a **Normalized Asset** is produced.
+_Avoid_: Source model, raw file
+
+**Asset Brief**:
+A declarative specification for a generated 3D asset (visual prompt, target real-world dimensions, collision mode, and generation settings) used to produce a concept image and 3D mesh.
+_Avoid_: Manifest, asset spec, prompt file
+
+**Normalized Asset**:
+An uncompressed 3D model standardized to the project's coordinate system, real-world scale, and ground pivot that still carries collision and spawn helper nodes for inspection and optimization.
+_Avoid_: Raw asset, intermediate model
+
+**Published Asset**:
+A runtime-ready, compressed 3D model with collision-only helper geometry stripped, validated against the **Art Bible**, and paired with extracted collision metadata for a **Level** or reusable prop.
+_Avoid_: Optimized model, bundle asset, final mesh
+
+**Preview Receipt**:
+A structured telemetry report emitted alongside a multi-angle visual contact sheet recording a model's dimensions, pivot offset, triangle and draw-call counts, helper nodes, and pixel coverage.
+_Avoid_: Inspection report, telemetry dump

@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "props": {
+    "crate": {
+      "id": "crate",
+      "url": "/assets/props/crate.glb",
+      "bounds": {
+        "size": {
+          "x": 1.0399999618530273,
+          "y": 0.9999999925494194,
+          "z": 1.0399999618530273
+        },
+        "minY": 3.725290298461914e-9
+      },
+      "collider": {
+        "shape": "box",
+        "halfExtents": {
+          "x": 0.5199999848008154,
+          "y": 0.5,
+          "z": 0.5199999848008154
+        }
+      },
+      "lods": {
+        "lod1": "/assets/props/crate.lod1.glb"
+      }
+    }
+  }
+}

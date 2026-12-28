@@ -12,17 +12,23 @@ for (const name of readdirSync("packages")) {
   }
 }
 
-function check(project) {
+interface CheckResult {
+  readonly project: string;
+  readonly code: number | null;
+  readonly output: string;
+}
+
+function check(project: string): Promise<CheckResult> {
   return new Promise((resolve) => {
     const child = spawn("tsc", ["-p", project, "--noEmit", "--pretty", "false"], {
       stdio: ["ignore", "pipe", "pipe"],
     });
     let output = "";
-    child.stdout.on("data", (chunk) => {
-      output += chunk;
+    child.stdout.on("data", (chunk: Buffer) => {
+      output += chunk.toString("utf8");
     });
-    child.stderr.on("data", (chunk) => {
-      output += chunk;
+    child.stderr.on("data", (chunk: Buffer) => {
+      output += chunk.toString("utf8");
     });
     child.on("close", (code) => resolve({ project, code, output }));
   });

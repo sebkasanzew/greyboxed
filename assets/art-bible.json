@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "coordinateSystem": {
+    "up": "Y",
+    "forward": "-Z",
+    "handedness": "right",
+    "units": "meters",
+    "pivot": "bottom-center"
+  },
+  "style": {
+    "promptPrefix": "clean stylized low-to-mid poly 3D game asset, crisp readable silhouette, matte PBR materials, neutral studio lighting, plain light gray background, centered full-object 3/4 view",
+    "negativePrompt": "blurry, text, watermark, floor shadow clutter, multiple objects, cropped, photorealistic noise",
+    "paletteHex": ["#1e293b", "#334155", "#f59e0b", "#38bdf8", "#cbd5e1"]
+  },
+  "pivotMinYToleranceMeters": 0.01,
+  "requireCollider": true,
+  "budgets": {
+    "prop": {
+      "maxTextureSize": 1024,
+      "maxColliderTriangles": 500,
+      "lods": {
+        "lod0": { "maxTriangles": 10000, "maxDrawCalls": 4 },
+        "lod1": { "maxTriangles": 3000, "maxDrawCalls": 2 },
+        "lod2": { "maxTriangles": 1000, "maxDrawCalls": 1 }
+      }
+    },
+    "level": {
+      "maxTextureSize": 2048,
+      "maxColliderTriangles": 5000,
+      "lods": {
+        "lod0": { "maxTriangles": 100000, "maxDrawCalls": 32 },
+        "lod1": { "maxTriangles": 35000, "maxDrawCalls": 16 },
+        "lod2": { "maxTriangles": 12000, "maxDrawCalls": 8 }
+      }
+    }
+  }
+}

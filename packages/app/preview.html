@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed asset preview</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 1024px;
+        height: 1024px;
+        overflow: hidden;
+        background: #1e293b;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      #preview-wrap {
+        position: relative;
+        width: 1024px;
+        height: 1024px;
+      }
+      canvas {
+        display: block;
+        width: 1024px;
+        height: 1024px;
+      }
+      .label {
+        position: absolute;
+        padding: 4px 8px;
+        font-size: 13px;
+        color: #f8fafc;
+        background: rgb(15 23 42 / 75%);
+        border-radius: 4px;
+        pointer-events: none;
+      }
+      .l-front { top: 8px; left: 8px; }
+      .l-right { top: 8px; left: 520px; }
+      .l-top { top: 520px; left: 8px; }
+      .l-iso { top: 520px; left: 520px; }
+    </style>
+  </head>
+  <body>
+    <div id="preview-wrap">
+      <canvas id="preview-canvas" width="1024" height="1024"></canvas>
+      <div class="label l-front">FRONT (+Z)</div>
+      <div class="label l-right">RIGHT (+X)</div>
+      <div class="label l-top">TOP (+Y)</div>
+      <div class="label l-iso">3/4 PERSPECTIVE</div>
+    </div>
+    <script type="module" src="/src/preview-main.ts"></script>
+  </body>
+</html>

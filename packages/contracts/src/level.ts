@@ -42,7 +42,7 @@ export const QuatSchema = z.object({
 
 const ColorHexSchema = z.number().int().min(0).max(0xff_ff_ff);
 
-const GlbUrlSchema = z
+export const GlbUrlSchema = z
   .string()
   .trim()
   .min(1)
