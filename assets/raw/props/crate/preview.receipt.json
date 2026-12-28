@@ -1,0 +1,20 @@
+{
+  "assetPath": "assets/raw/props/crate/crate.glb",
+  "sourceSha256": "ccb49c9967e02f9c1931b81e47e1c042171f39ec8258ee52a7bff8ffbc5e2794",
+  "previewPng": "assets/raw/props/crate/preview.png",
+  "boundsMeters": {
+    "width": 1.04,
+    "height": 1,
+    "depth": 1.04
+  },
+  "pivotMinYMeters": 0,
+  "visualTriangles": 68,
+  "colliderTriangles": 12,
+  "drawCalls": 3,
+  "materialCount": 2,
+  "textureCount": 0,
+  "maxTextureSize": 0,
+  "colliderNodes": ["collider"],
+  "spawnNodes": [],
+  "nonBlankPixelCoverage": 0.3995
+}

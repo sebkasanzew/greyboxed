@@ -26,7 +26,7 @@ export interface Model3DProvider {
   generateGlbFromImage(request: Model3DGenerationRequest): Promise<Uint8Array>;
 }
 
-export interface ProviderEnvConfig {
+interface ProviderEnvConfig {
   readonly falKey?: string;
   readonly imageBaseUrl?: string;
   readonly imageApiKey?: string;
@@ -143,6 +143,19 @@ function createOpenAiImageProvider(config: ProviderEnvConfig): ImageProvider {
       }
       return decodeOpenAiImagePayload(await response.json());
     },
+  };
+}
+
+export function readProviderEnvConfig(): ProviderEnvConfig {
+  const e = process.env;
+  return {
+    ...(e["FAL_KEY"] ? { falKey: e["FAL_KEY"] } : {}),
+    ...(e["ASSET_IMAGE_BASE_URL"] ? { imageBaseUrl: e["ASSET_IMAGE_BASE_URL"] } : {}),
+    ...(e["ASSET_IMAGE_API_KEY"] ? { imageApiKey: e["ASSET_IMAGE_API_KEY"] } : {}),
+    ...(e["ASSET_IMAGE_MODEL"] ? { imageModel: e["ASSET_IMAGE_MODEL"] } : {}),
+    ...(e["ASSET_3D_BASE_URL"] ? { model3dBaseUrl: e["ASSET_3D_BASE_URL"] } : {}),
+    ...(e["ASSET_3D_API_KEY"] ? { model3dApiKey: e["ASSET_3D_API_KEY"] } : {}),
+    ...(e["ASSET_3D_MODEL"] ? { model3dModel: e["ASSET_3D_MODEL"] } : {}),
   };
 }
 

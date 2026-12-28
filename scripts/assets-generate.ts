@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeGlbFile } from "./assets-normalize.ts";
+import { previewGlbAsset } from "./assets-preview.ts";
 import {
   type ArtBible,
   type AssetRole,
@@ -18,7 +19,7 @@ import {
   type ImageProviderKind,
   type Model3DProvider,
   type Model3DProviderKind,
-  type ProviderEnvConfig,
+  readProviderEnvConfig,
 } from "./lib/asset-providers.ts";
 import { isRecord, parseJsonUnknown, readString } from "./lib/json-guards.ts";
 
@@ -42,6 +43,7 @@ export interface RunBriefOptions {
   readonly artBible?: ArtBible;
   readonly imageProvider?: ImageProvider;
   readonly model3dProvider?: Model3DProvider;
+  readonly skipPreview?: boolean;
 }
 
 export interface RunBriefResult {
@@ -52,19 +54,6 @@ export interface RunBriefResult {
 
 const BRIEFS_DIR = path.resolve("assets/src/briefs");
 const RAW_DIR = path.resolve("assets/raw");
-
-function readEnvConfig(): ProviderEnvConfig {
-  const e = process.env;
-  return {
-    ...(e["FAL_KEY"] ? { falKey: e["FAL_KEY"] } : {}),
-    ...(e["ASSET_IMAGE_BASE_URL"] ? { imageBaseUrl: e["ASSET_IMAGE_BASE_URL"] } : {}),
-    ...(e["ASSET_IMAGE_API_KEY"] ? { imageApiKey: e["ASSET_IMAGE_API_KEY"] } : {}),
-    ...(e["ASSET_IMAGE_MODEL"] ? { imageModel: e["ASSET_IMAGE_MODEL"] } : {}),
-    ...(e["ASSET_3D_BASE_URL"] ? { model3dBaseUrl: e["ASSET_3D_BASE_URL"] } : {}),
-    ...(e["ASSET_3D_API_KEY"] ? { model3dApiKey: e["ASSET_3D_API_KEY"] } : {}),
-    ...(e["ASSET_3D_MODEL"] ? { model3dModel: e["ASSET_3D_MODEL"] } : {}),
-  };
-}
 
 function asImageKind(val: unknown): ImageProviderKind | undefined {
   return val === "fal" || val === "openai-compatible" || val === "local-http" ? val : undefined;
@@ -147,6 +136,7 @@ async function runMeshStage(
   const outputPath = path.join(
     rawDir,
     brief.role === "level" ? "levels" : "props",
+    brief.id,
     `${brief.id}.glb`,
   );
   try {
@@ -164,11 +154,17 @@ async function runMeshStage(
   }
 }
 
+function resolveConceptPath(briefPath: string): string {
+  return path.basename(briefPath).toLowerCase() === "brief.json"
+    ? path.join(path.dirname(briefPath), "concept.png")
+    : briefPath.replace(/\.json$/i, ".concept.png");
+}
+
 export async function runAssetBrief(options: RunBriefOptions): Promise<RunBriefResult> {
   const brief = parseAssetBrief(await readFile(options.briefPath, "utf8"), options.briefPath);
   const bible = options.artBible ?? (await loadArtBible());
-  const envConfig = readEnvConfig();
-  const conceptPath = options.briefPath.replace(/\.json$/i, ".concept.png");
+  const envConfig = readProviderEnvConfig();
+  const conceptPath = resolveConceptPath(options.briefPath);
 
   if (options.stage === "concept" || options.stage === "auto") {
     const imgKind =
@@ -187,6 +183,7 @@ export async function runAssetBrief(options: RunBriefOptions): Promise<RunBriefR
     options.rawDir ?? RAW_DIR,
     model3dProvider,
   );
+  if (!options.skipPreview) await previewGlbAsset(outputPath);
   return { stageExecuted: options.stage, conceptPath, outputPath };
 }
 
@@ -200,29 +197,40 @@ function resolveExplicitStage(
     : undefined;
 }
 
+function resolveBriefFile(target: string): string {
+  if (target.endsWith(".json")) return path.resolve(target);
+  const folderBrief = path.join(BRIEFS_DIR, target, "brief.json");
+  return existsSync(folderBrief) ? folderBrief : path.join(BRIEFS_DIR, `${target}.json`);
+}
+
 function parseCliArgs(argv: readonly string[]): {
   readonly briefPath: string;
   readonly stage: GenerateStage;
+  readonly skipPreview: boolean;
 } {
   const stageFlagIdx = argv.indexOf("--stage");
   const stageArg = stageFlagIdx >= 0 ? argv[stageFlagIdx + 1] : undefined;
   const target = argv.find((arg, idx) => !arg.startsWith("-") && idx !== stageFlagIdx + 1);
   if (!target) {
-    throw new Error("Usage: assets:generate [--stage concept|mesh | --auto] <brief-id-or-path>");
+    throw new Error(
+      "Usage: assets:generate [--stage concept|mesh | --auto] [--no-preview] <brief>",
+    );
   }
-  const briefPath = target.endsWith(".json")
-    ? path.resolve(target)
-    : path.join(BRIEFS_DIR, `${target}.json`);
-  const conceptPath = briefPath.replace(/\.json$/i, ".concept.png");
+  const briefPath = resolveBriefFile(target);
+  const conceptPath = resolveConceptPath(briefPath);
   const explicit = resolveExplicitStage(argv, stageArg);
-  return { briefPath, stage: explicit ?? (existsSync(conceptPath) ? "mesh" : "concept") };
+  return {
+    briefPath,
+    stage: explicit ?? (existsSync(conceptPath) ? "mesh" : "concept"),
+    skipPreview: argv.includes("--no-preview"),
+  };
 }
 
 const isEntrypoint =
   process.argv[1] !== undefined && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isEntrypoint) {
-  const { briefPath, stage } = parseCliArgs(process.argv.slice(2));
-  const result = await runAssetBrief({ briefPath, stage });
+  const { briefPath, stage, skipPreview } = parseCliArgs(process.argv.slice(2));
+  const result = await runAssetBrief({ briefPath, stage, skipPreview });
   const msg =
     result.stageExecuted === "concept"
       ? `concept written to ${path.relative(process.cwd(), result.conceptPath)}. Inspect and approve, then re-run with --stage mesh.`

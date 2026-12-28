@@ -15,4 +15,5 @@ We produce game-ready `.glb` assets in-repo through two complementary authoring 
 ## Consequences
 
 - All pipeline scripts under `scripts/` use TypeScript (`.ts`) checked by `pnpm check:fast`, while `three` remains confined to `@greyboxed/render-three`.
-- `assets/src/`, approved 2D concept PNGs, `assets/raw/*.glb`, and `packages/app/public/assets/*.glb` are committed for deterministic offline builds; `assets/.previews/` and unapproved drafts are gitignored.
+- Each asset lives in its own folder (`assets/src/{levels,props}/<id>/`, `assets/src/briefs/<id>/`, `assets/raw/{levels,props}/<id>/`, `packages/app/public/assets/{levels,props}/<id>/`).
+- `assets:build` and `assets:generate` automatically emit `preview.png` and `preview.receipt.json` (with the `lod0` `.glb` SHA-256) alongside each **Normalized Asset** in `assets/raw/` so reviewers can inspect assets directly in git or GitHub; `assets:validate` fails if a preview is missing or out of sync. `assets/.previews/` remains gitignored for ad-hoc previews outside `assets/raw/`.

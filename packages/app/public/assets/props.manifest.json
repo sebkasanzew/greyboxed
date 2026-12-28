@@ -3,7 +3,7 @@
   "props": {
     "crate": {
       "id": "crate",
-      "url": "/assets/props/crate.glb",
+      "url": "/assets/props/crate/crate.glb",
       "bounds": {
         "size": {
           "x": 1.0399999618530273,
@@ -21,7 +21,7 @@
         }
       },
       "lods": {
-        "lod1": "/assets/props/crate.lod1.glb"
+        "lod1": "/assets/props/crate/crate.lod1.glb"
       }
     }
   }
