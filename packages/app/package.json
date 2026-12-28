@@ -10,10 +10,8 @@
   },
   "dependencies": {
     "@greyboxed/contracts": "workspace:*",
-    "@greyboxed/physics-rapier": "workspace:*",
     "@greyboxed/render-three": "workspace:*",
-    "@greyboxed/sim": "workspace:*",
-    "@greyboxed/view-model": "workspace:*"
+    "@greyboxed/sim": "workspace:*"
   },
   "devDependencies": {
     "vite": "^8.4.6"

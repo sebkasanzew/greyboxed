@@ -1,67 +1,99 @@
 import type {
-  BridgeCommandMessage,
-  BridgeEventMessage,
-  InputFrame,
+  InputSource,
   LevelConfig,
+  RenderFrame,
+  Replay,
   SimulationBridge,
   SimulationBridgeOptions,
-  SnapshotListener,
-  SnapshotPair,
+  SimulationSnapshot,
 } from "@greyboxed/contracts";
+import { SimulationFramePacer } from "@greyboxed/sim";
+import type { WorkerCommandMessage, WorkerEventMessage } from "./protocol";
+
+interface PendingReplayRequest {
+  resolve(replay: Replay): void;
+  reject(error: Error): void;
+}
 
 class WorkerSimulationBridge implements SimulationBridge {
   readonly runtime = "worker";
   readonly level: LevelConfig;
   private readonly worker: Worker;
-  private readonly listeners = new Set<SnapshotListener>();
-  private latest: SnapshotPair;
+  private readonly pacer: SimulationFramePacer;
+  private readonly pendingReplays = new Map<number, PendingReplayRequest>();
+  private nextRequestId = 1;
 
-  constructor(worker: Worker, level: LevelConfig, initial: SnapshotPair) {
+  constructor(worker: Worker, level: LevelConfig, initialSnapshot: SimulationSnapshot) {
     this.worker = worker;
     this.level = level;
-    this.latest = initial;
+    this.pacer = new SimulationFramePacer({ initialSnapshot });
     worker.addEventListener("message", this.onMessage);
   }
 
-  submitInput(frame: InputFrame): void {
-    this.post({ type: "input", frame });
+  advanceFrame(deltaSeconds: number, inputSource: InputSource): RenderFrame {
+    return this.pacer.paceFrame(deltaSeconds, inputSource, (frame) => {
+      this.post({ type: "input", frame });
+    });
   }
 
-  onSnapshots(listener: SnapshotListener): () => void {
-    this.listeners.add(listener);
-    listener(this.latest);
-    return () => {
-      this.listeners.delete(listener);
-    };
+  exportReplay(): Promise<Replay> {
+    const requestId = this.nextRequestId;
+    this.nextRequestId += 1;
+    return new Promise((resolve, reject) => {
+      this.pendingReplays.set(requestId, { resolve, reject });
+      this.post({ type: "export_replay", requestId });
+    });
   }
 
   dispose(): void {
-    this.listeners.clear();
+    this.rejectPendingReplays(
+      new Error("SimulationBridge disposed before replay export completed"),
+    );
     this.worker.removeEventListener("message", this.onMessage);
     this.post({ type: "dispose" });
     this.worker.terminate();
   }
 
-  private post(message: BridgeCommandMessage): void {
+  private post(message: WorkerCommandMessage): void {
     this.worker.postMessage(message);
   }
 
-  private readonly onMessage = (event: MessageEvent<BridgeEventMessage>): void => {
+  private resolveReplay(requestId: number, replay: Replay): void {
+    const pending = this.pendingReplays.get(requestId);
+    if (pending !== undefined) {
+      this.pendingReplays.delete(requestId);
+      pending.resolve(replay);
+    }
+  }
+
+  private rejectPendingReplays(error: Error): void {
+    for (const pending of this.pendingReplays.values()) {
+      pending.reject(error);
+    }
+    this.pendingReplays.clear();
+  }
+
+  private readonly onMessage = (event: MessageEvent<WorkerEventMessage>): void => {
     const message = event.data;
-    if (message.type === "snapshots") {
-      this.latest = message.snapshots;
-      for (const listener of this.listeners) {
-        listener(message.snapshots);
-      }
-    } else if (message.type === "error") {
-      throw new Error(`Simulation worker failed: ${message.message}`);
+    if (message.type === "step_output") {
+      this.pacer.ingestStepOutput(message.output);
+      return;
+    }
+    if (message.type === "replay") {
+      this.resolveReplay(message.requestId, message.replay);
+      return;
+    }
+    if (message.type === "error") {
+      const failure = new Error(`Simulation worker failed: ${message.message}`);
+      this.rejectPendingReplays(failure);
+      throw failure;
     }
   };
 }
 
-function waitForReady(worker: Worker): Promise<Extract<BridgeEventMessage, { type: "ready" }>> {
+function waitForReady(worker: Worker): Promise<Extract<WorkerEventMessage, { type: "ready" }>> {
   return new Promise((resolve, reject) => {
-    const onMessage = (event: MessageEvent<BridgeEventMessage>): void => {
+    const onMessage = (event: MessageEvent<WorkerEventMessage>): void => {
       const message = event.data;
       if (message.type === "ready") {
         worker.removeEventListener("message", onMessage);
@@ -83,8 +115,8 @@ export async function createWorkerBridge(
     name: "greyboxed-simulation",
   });
   const ready = waitForReady(worker);
-  const init: BridgeCommandMessage = { type: "init", options };
+  const init: WorkerCommandMessage = { type: "init", options };
   worker.postMessage(init);
-  const { level, snapshots } = await ready;
-  return new WorkerSimulationBridge(worker, level, snapshots);
+  const { level, initialSnapshot } = await ready;
+  return new WorkerSimulationBridge(worker, level, initialSnapshot);
 }

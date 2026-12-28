@@ -9,12 +9,12 @@ Fix the underlying issue rather than adding suppression comments (`@ts-ignore`, 
 ## Tool ownership
 
 - **TypeScript 7 (`pnpm typecheck`)**: strict types across all package `tsconfig.json` and `tsconfig.worker.json` files (erasable syntax, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`).
-- **Oxlint (`pnpm lint`)**: sole linter, type-aware (`no-floating-promises`, `no-explicit-any`, `consistent-type-imports`).
+- **Oxlint (`pnpm lint`)**: sole linter, type-aware (`no-floating-promises`, `no-explicit-any`, `no-unsafe-type-assertion`, `consistent-type-imports`).
 - **Biome (`pnpm format:check` / `pnpm format`)**: formatting and import sorting only.
-- **Fallow (`pnpm check:fallow`)**: dead code, duplication, complexity/file length (`maxFileLines: 250`), banned dependencies (`three`, Rapier), and package barrel boundaries. Run `pnpm exec fallow explain <rule>` or `pnpm exec fallow guard <files>` for exact rules.
+- **Fallow (`pnpm check:fallow`)**: dead code, duplication, complexity/file length (`maxFileLines: 250` in `fallow.config.ts`), banned dependencies (`three` outside `@greyboxed/render-three`, Rapier outside `@greyboxed/sim`), and package barrel boundaries. Run `pnpm exec fallow explain <rule>` or `pnpm exec fallow --code-config allow guard <files>` for exact rules.
 - **ast-grep (`pnpm check:ast`)**: structural bans in `rules/*.yml` (`any`, `as unknown as`, `Math.random()` in sim, `console.log`, browser globals in sim).
 - **Bundle budget (`pnpm build`)**: per-chunk JS size limits in `scripts/check-bundle-budget.mjs`.
-- **Stryker (`pnpm test:mutation`)**: 90% mutation threshold on `sim`, `physics-rapier`, and `view-model`.
+- **Stryker (`pnpm test:mutation`)**: 90% mutation threshold on `@greyboxed/sim`.
 - **Playwright (`pnpm test:e2e`)**: smoke test against both `local` and `worker` bridges.
 - **Lefthook (`lefthook.yml`)**: pre-commit fast checks, pre-push `check:full`, commit-msg Conventional Commits.
 

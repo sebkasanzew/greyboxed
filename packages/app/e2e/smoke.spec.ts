@@ -53,6 +53,7 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
   await expect
     .poll(async () => Math.abs(parsePositionX((await posEl.textContent()) ?? "99")))
     .toBeLessThan(0.5);
+  await expect(page.getByTestId("hud-event")).toContainText("reset@");
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

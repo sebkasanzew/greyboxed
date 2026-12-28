@@ -1,40 +1,36 @@
 import type {
-  InputFrame,
+  InputSource,
   LevelConfig,
+  RenderFrame,
+  Replay,
   SimulationBridge,
   SimulationBridgeOptions,
-  SnapshotListener,
 } from "@greyboxed/contracts";
-import { SimulationHost } from "./simulation-host";
+import { SimulationFramePacer, SimulationHost } from "@greyboxed/sim";
 
 class LocalSimulationBridge implements SimulationBridge {
   readonly runtime = "local";
   readonly level: LevelConfig;
   private readonly host: SimulationHost;
-  private readonly listeners = new Set<SnapshotListener>();
+  private readonly pacer: SimulationFramePacer;
 
   constructor(host: SimulationHost) {
     this.host = host;
     this.level = host.level;
+    this.pacer = new SimulationFramePacer({ initialSnapshot: host.initialSnapshot });
   }
 
-  submitInput(frame: InputFrame): void {
-    const pair = this.host.advance(frame);
-    for (const listener of this.listeners) {
-      listener(pair);
-    }
+  advanceFrame(deltaSeconds: number, inputSource: InputSource): RenderFrame {
+    return this.pacer.paceFrame(deltaSeconds, inputSource, (frame) => {
+      this.pacer.ingestStepOutput(this.host.advance(frame));
+    });
   }
 
-  onSnapshots(listener: SnapshotListener): () => void {
-    this.listeners.add(listener);
-    listener(this.host.snapshots);
-    return () => {
-      this.listeners.delete(listener);
-    };
+  exportReplay(): Promise<Replay> {
+    return Promise.resolve(this.host.buildReplay());
   }
 
   dispose(): void {
-    this.listeners.clear();
     this.host.dispose();
   }
 }
@@ -42,5 +38,6 @@ class LocalSimulationBridge implements SimulationBridge {
 export async function createLocalBridge(
   options: SimulationBridgeOptions,
 ): Promise<SimulationBridge> {
-  return new LocalSimulationBridge(await SimulationHost.create(options));
+  const host = await SimulationHost.create(options);
+  return new LocalSimulationBridge(host);
 }

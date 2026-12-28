@@ -8,7 +8,6 @@
   },
   "dependencies": {
     "@greyboxed/contracts": "workspace:*",
-    "@greyboxed/view-model": "workspace:*",
     "three": "^0.188.0"
   },
   "devDependencies": {

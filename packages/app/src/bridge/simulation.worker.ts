@@ -1,35 +1,49 @@
-import type { BridgeCommandMessage, BridgeEventMessage, InputFrame } from "@greyboxed/contracts";
-import { SimulationHost } from "./simulation-host";
+import { SimulationHost } from "@greyboxed/sim";
+import type { WorkerCommandMessage, WorkerEventMessage } from "./protocol";
 
 let host: SimulationHost | undefined;
 
-function send(message: BridgeEventMessage): void {
+function send(message: WorkerEventMessage): void {
   postMessage(message);
 }
 
-function handleInput(frame: InputFrame): void {
+function requireHost(): SimulationHost {
   if (host === undefined) {
-    throw new Error("Received input before init");
+    throw new Error("Simulation worker received command before init");
   }
-  send({ type: "snapshots", snapshots: host.advance(frame) });
+  return host;
 }
 
-async function handle(message: BridgeCommandMessage): Promise<void> {
-  if (message.type === "init") {
-    host = await SimulationHost.create(message.options);
-    send({ type: "ready", level: host.level, snapshots: host.snapshots });
+function handleSyncCommand(
+  message: Exclude<WorkerCommandMessage, { readonly type: "init" }>,
+): void {
+  if (message.type === "input") {
+    send({ type: "step_output", output: requireHost().advance(message.frame) });
     return;
   }
-  if (message.type === "input") {
-    handleInput(message.frame);
+  if (message.type === "export_replay") {
+    send({ type: "replay", requestId: message.requestId, replay: requireHost().buildReplay() });
     return;
   }
   host?.dispose();
   host = undefined;
 }
 
-addEventListener("message", (event: MessageEvent<BridgeCommandMessage>) => {
-  handle(event.data).catch((error: unknown) => {
+async function dispatch(message: WorkerCommandMessage): Promise<void> {
+  if (message.type === "init") {
+    host = await SimulationHost.create(message.options);
+    send({
+      type: "ready",
+      level: host.level,
+      initialSnapshot: host.initialSnapshot,
+    });
+    return;
+  }
+  handleSyncCommand(message);
+}
+
+addEventListener("message", (event: MessageEvent<WorkerCommandMessage>) => {
+  dispatch(event.data).catch((error: unknown) => {
     const message = error instanceof Error ? error.message : String(error);
     send({ type: "error", message });
   });

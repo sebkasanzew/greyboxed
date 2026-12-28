@@ -25,7 +25,7 @@ jobs:
       - run: pnpm check:full
       - name: Fallow PR audit
         if: github.event_name == 'pull_request'
-        run: pnpm exec fallow audit --base "origin/${{ github.base_ref }}"
+        run: pnpm exec fallow --code-config allow audit --base "origin/${{ github.base_ref }}"
 
   e2e:
     name: e2e
@@ -63,7 +63,7 @@ jobs:
       - name: Check if mutation targets changed
         id: changes
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(packages/(sim|physics-rapier|view-model)/|stryker\.config\.mjs)'; then
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(packages/(sim|contracts)/|stryker\.config\.mjs)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

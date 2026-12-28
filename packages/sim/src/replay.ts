@@ -1,15 +1,12 @@
 import {
-  type CreatePhysicsPort,
-  DEFAULT_GAME_CONFIG,
   DEFAULT_LEVEL_CONFIG,
-  type EntitySnapshot,
-  FIXED_TIMESTEP_SECONDS,
   type InputFrame,
   type LevelConfigInput,
   LevelConfigSchema,
-  type PhysicsAdapterIdentity,
+  type PhysicsRuntimeIdentity,
   type Replay,
   type ReplayHeader,
+  type ReplayInput,
   ReplaySchema,
   type Seed,
   type SimulationSnapshot,
@@ -32,7 +29,7 @@ export interface ReplayRecorderOptions {
   readonly seed: Seed;
   readonly levelId: string;
   readonly tickRate: number;
-  readonly physicsAdapter: PhysicsAdapterIdentity;
+  readonly physicsRuntime: PhysicsRuntimeIdentity;
 }
 
 export class ReplayRecorder {
@@ -44,7 +41,7 @@ export class ReplayRecorder {
       seed: options.seed,
       levelId: options.levelId,
       tickRate: options.tickRate,
-      physicsAdapter: options.physicsAdapter,
+      physicsRuntime: options.physicsRuntime,
     };
   }
 
@@ -60,41 +57,25 @@ export class ReplayRecorder {
   }
 }
 
-function serializeEntity(entity: EntitySnapshot): string {
-  const base = [
-    entity.kind,
-    entity.id,
-    entity.position.x.toString(),
-    entity.position.y.toString(),
-    entity.position.z.toString(),
-    entity.velocity.x.toString(),
-    entity.velocity.y.toString(),
-    entity.velocity.z.toString(),
-    entity.rotation.x.toString(),
-    entity.rotation.y.toString(),
-    entity.rotation.z.toString(),
-    entity.rotation.w.toString(),
-    entity.halfExtent.toString(),
-  ];
-
-  switch (entity.kind) {
-    case "player":
-      base.push(entity.grounded ? "1" : "0");
-      break;
-    case "prop":
-      break;
+function canonicalSerialize(value: unknown): string {
+  if (typeof value === "number") {
+    return Object.is(value, -0) ? "0" : String(value);
   }
-
-  return base.join(",");
+  if (typeof value !== "object" || value === null) {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map((item: unknown) => canonicalSerialize(item)).join(",")}]`;
+  }
+  const keys = Object.keys(value).toSorted();
+  const entries = keys.map(
+    (key) => `${JSON.stringify(key)}:${canonicalSerialize(Reflect.get(value, key))}`,
+  );
+  return `{${entries.join(",")}}`;
 }
 
 export function hashSnapshot(snapshot: SimulationSnapshot): string {
-  const payload = [
-    `tick:${String(snapshot.tick)}`,
-    `seed:${String(snapshot.seed)}`,
-    ...snapshot.entities.map((entity) => serializeEntity(entity)),
-  ].join("|");
-
+  const payload = canonicalSerialize(snapshot);
   let hash = FNV_OFFSET_BASIS;
   for (let i = 0; i < payload.length; i += 1) {
     hash ^= payload.charCodeAt(i);
@@ -104,8 +85,7 @@ export function hashSnapshot(snapshot: SimulationSnapshot): string {
 }
 
 export async function runReplay(
-  rawReplay: Replay,
-  createPhysics: CreatePhysicsPort,
+  rawReplay: ReplayInput,
   levelOverrides: Partial<LevelConfigInput> = {},
 ): Promise<SimulationSnapshot> {
   const replay = ReplaySchema.parse(rawReplay);
@@ -120,12 +100,9 @@ export async function runReplay(
     );
   }
 
-  const fixedTimestep =
-    replay.header.tickRate === DEFAULT_GAME_CONFIG.tickRate
-      ? FIXED_TIMESTEP_SECONDS
-      : seconds(1 / replay.header.tickRate);
+  const fixedTimestep = seconds(1 / replay.header.tickRate);
 
-  const world = await SimulationWorld.create(createPhysics, {
+  const world = await SimulationWorld.create({
     seed: replay.header.seed,
     level,
     config: {
@@ -135,14 +112,14 @@ export async function runReplay(
   });
 
   try {
-    const actualAdapter = world.physicsAdapter;
-    const expectedAdapter = replay.header.physicsAdapter;
+    const actualRuntime = world.physicsRuntime;
+    const expectedRuntime = replay.header.physicsRuntime;
     if (
-      actualAdapter.id !== expectedAdapter.id ||
-      actualAdapter.version !== expectedAdapter.version
+      actualRuntime.id !== expectedRuntime.id ||
+      actualRuntime.version !== expectedRuntime.version
     ) {
       throw new ReplayMismatchError(
-        `Replay physics adapter mismatch: expected ${expectedAdapter.id}@${expectedAdapter.version}, active ${actualAdapter.id}@${actualAdapter.version}`,
+        `Replay physics runtime mismatch: expected ${expectedRuntime.id}@${expectedRuntime.version}, active ${actualRuntime.id}@${actualRuntime.version}`,
       );
     }
 
