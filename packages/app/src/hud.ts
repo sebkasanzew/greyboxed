@@ -1,0 +1,75 @@
+import type { RenderFrame } from "@greyboxed/contracts";
+import { selectPrimaryPlayer } from "@greyboxed/view-model";
+
+interface HudStatus {
+  readonly backend: string;
+  readonly runtime: string;
+  readonly ticksPerSecond: number;
+  readonly frame: RenderFrame;
+}
+
+const ROWS = [
+  ["backend", "Backend"],
+  ["runtime", "Sim runtime"],
+  ["tps", "Ticks/s"],
+  ["ticks", "Tick"],
+  ["pos", "Position"],
+  ["grounded", "Grounded"],
+] as const;
+
+type RowKey = (typeof ROWS)[number][0];
+
+export class DebugHud {
+  private readonly container: HTMLDivElement;
+  private readonly values = new Map<RowKey, HTMLSpanElement>();
+
+  constructor(root: HTMLElement) {
+    const doc = root.ownerDocument;
+    this.container = doc.createElement("div");
+    this.container.className = "hud";
+
+    for (const [key, label] of ROWS) {
+      const row = doc.createElement("div");
+      row.className = "hud-row";
+      const name = doc.createElement("span");
+      name.className = "hud-key";
+      name.textContent = label;
+      const value = doc.createElement("span");
+      value.className = "hud-value";
+      value.dataset["testid"] = `hud-${key}`;
+      row.append(name, value);
+      this.container.append(row);
+      this.values.set(key, value);
+    }
+
+    const legend = doc.createElement("div");
+    legend.className = "hud-legend";
+    legend.textContent = "WASD Move · Space Jump · R Reset";
+    this.container.append(legend);
+    root.append(this.container);
+  }
+
+  update(status: HudStatus): void {
+    const player = selectPrimaryPlayer(status.frame);
+    this.set("backend", status.backend);
+    this.set("runtime", status.runtime);
+    this.set("tps", status.ticksPerSecond.toFixed(0));
+    this.set("ticks", String(status.frame.tick));
+    if (player !== undefined) {
+      const { x, y, z } = player.position;
+      this.set("pos", `${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}`);
+      this.set("grounded", player.grounded ? "yes" : "no");
+    }
+  }
+
+  dispose(): void {
+    this.container.remove();
+  }
+
+  private set(key: RowKey, text: string): void {
+    const element = this.values.get(key);
+    if (element !== undefined && element.textContent !== text) {
+      element.textContent = text;
+    }
+  }
+}

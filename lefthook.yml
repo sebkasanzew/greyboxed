@@ -1,0 +1,23 @@
+pre-commit:
+  parallel: true
+  commands:
+    typecheck:
+      run: pnpm typecheck
+    oxlint:
+      glob: "*.{ts,tsx,js,mjs,cjs}"
+      run: pnpm exec oxlint --type-aware --deny-warnings {staged_files}
+    biome:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,yml,yaml}"
+      run: pnpm exec biome check --no-errors-on-unmatched {staged_files}
+    vitest-changed:
+      run: pnpm exec vitest run --changed --passWithNoTests --reporter=dot
+
+pre-push:
+  commands:
+    check-full:
+      run: pnpm check:full
+
+commit-msg:
+  commands:
+    conventional-commits:
+      run: node scripts/check-commit-msg.mjs {1}

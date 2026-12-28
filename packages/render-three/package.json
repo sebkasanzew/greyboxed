@@ -1,0 +1,17 @@
+{
+  "name": "@greyboxed/render-three",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@greyboxed/contracts": "workspace:*",
+    "@greyboxed/view-model": "workspace:*",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0"
+  }
+}

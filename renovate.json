@@ -1,0 +1,62 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "addLabels": ["dependencies"],
+  "prConcurrentLimit": 4,
+  "schedule": ["* * * * 2"],
+  "updateNotScheduled": false,
+  "automergeSchedule": ["* * * * 2"],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "automerge": true,
+    "schedule": ["* * * * 2"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/(^|/)biome\\.json$/"],
+      "matchStrings": [
+        "\\\"\\$schema\\\"\\s*:\\s*\\\"https://biomejs\\.dev/schemas/(?<currentValue>\\d+\\.\\d+\\.\\d+)/schema\\.json\\\""
+      ],
+      "depNameTemplate": "@biomejs/biome",
+      "datasourceTemplate": "npm",
+      "versioningTemplate": "npm"
+    }
+  ],
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["three", "@types/three"],
+      "groupName": "three.js",
+      "automerge": false,
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@dimforge/rapier3d*"],
+      "groupName": "rapier physics",
+      "automerge": false,
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["typescript", "@typescript/typescript6"],
+      "groupName": "typescript",
+      "automerge": false,
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "matchManagers": ["npm", "custom.regex"],
+      "matchPackageNames": [
+        "!three",
+        "!@types/three",
+        "!@dimforge/rapier3d*",
+        "!typescript",
+        "!@typescript/typescript6"
+      ],
+      "groupName": "pnpm dependencies",
+      "automerge": true,
+      "minimumReleaseAge": "3 days"
+    }
+  ]
+}

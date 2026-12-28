@@ -1,0 +1,21 @@
+{
+  "name": "@greyboxed/app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@greyboxed/contracts": "workspace:*",
+    "@greyboxed/physics-rapier": "workspace:*",
+    "@greyboxed/render-three": "workspace:*",
+    "@greyboxed/sim": "workspace:*",
+    "@greyboxed/view-model": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  }
+}

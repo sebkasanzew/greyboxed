@@ -1,0 +1,9 @@
+packages:
+  - "packages/*"
+
+allowBuilds:
+  "@ast-grep/cli": true
+  lefthook: true
+  sharp: true
+  fallow: false
+  skills: false

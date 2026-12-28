@@ -1,0 +1,8 @@
+id: no-math-random-in-sim
+language: typescript
+severity: error
+message: "`Math.random()` is forbidden in `packages/sim/src/`. Use `SeededPrng` for determinism."
+files:
+  - packages/sim/src/**/*.ts
+rule:
+  pattern: Math.random()

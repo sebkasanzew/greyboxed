@@ -1,0 +1,12 @@
+{
+  "name": "@greyboxed/view-model",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@greyboxed/contracts": "workspace:*"
+  }
+}

@@ -1,0 +1,11 @@
+id: no-double-cast
+language: typescript
+severity: error
+message: Double cast `as unknown as T` is forbidden. Validate data or narrow types explicitly.
+files:
+  - packages/*/src/**/*.ts
+  - packages/*/tests/**/*.ts
+  - packages/contracts/testing/**/*.ts
+  - packages/app/e2e/**/*.ts
+rule:
+  pattern: $EXPR as unknown as $TYPE

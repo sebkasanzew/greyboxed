@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": [
+    "packages/*/tests/**/*.ts",
+    "packages/contracts/testing/**/*.ts",
+    "packages/app/e2e/**/*.ts",
+    "packages/app/vite.config.ts",
+    "*.config.ts"
+  ]
+}
