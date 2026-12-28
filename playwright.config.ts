@@ -9,6 +9,7 @@ const chromiumLaunchOptions = {
 export default defineConfig({
   testDir: "packages/app/e2e",
   fullyParallel: false,
+  ...(isCi ? { workers: 1 } : {}),
   retries: isCi ? 1 : 0,
   reporter: "dot",
   use: {
