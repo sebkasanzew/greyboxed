@@ -1,4 +1,10 @@
 export {
+  type PropAssetEntry,
+  PropAssetEntrySchema,
+  type PropAssetManifest,
+  PropAssetManifestSchema,
+} from "./assets";
+export {
   DEFAULT_GRAVITY_Y,
   DEFAULT_SEED,
   DEFAULT_TICK_RATE,

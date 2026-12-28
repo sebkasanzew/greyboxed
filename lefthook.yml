@@ -20,4 +20,4 @@ pre-push:
 commit-msg:
   commands:
     conventional-commits:
-      run: node scripts/check-commit-msg.mjs {1}
+      run: node scripts/check-commit-msg.ts {1}

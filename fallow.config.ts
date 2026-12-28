@@ -4,7 +4,8 @@ export default defineConfig({
   entry: ["packages/app/src/bridge/simulation.worker.ts"],
   supportEntry: [
     "fallow.config.ts",
-    "scripts/*.mjs",
+    "scripts/*.ts",
+    "packages/app/src/preview-main.ts",
     "playwright.config.ts",
     "vitest.config.ts",
     "stryker.config.mjs",
