@@ -13,11 +13,11 @@ jobs:
     name: check:full
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".node-version"
           cache: pnpm
@@ -31,16 +31,16 @@ jobs:
     name: e2e
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: ".node-version"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Cache Playwright browsers
         id: playwright-cache
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'pull_request'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - name: Check if mutation targets changed
@@ -68,9 +68,9 @@ jobs:
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@v6.1.1
         if: steps.changes.outputs.run == 'true'
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@v7.2.0
         if: steps.changes.outputs.run == 'true'
         with:
           node-version-file: ".node-version"
@@ -79,7 +79,7 @@ jobs:
         if: steps.changes.outputs.run == 'true'
       - name: Cache Stryker incremental state
         if: steps.changes.outputs.run == 'true'
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: reports/stryker-incremental.json
           key: stryker-${{ runner.os }}-${{ github.sha }}
