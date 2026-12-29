@@ -8,7 +8,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@dimforge/rapier3d-deterministic-compat": "^0.21.0",
+    "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@greyboxed/contracts": "workspace:*"
   }
 }

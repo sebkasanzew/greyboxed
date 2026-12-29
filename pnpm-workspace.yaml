@@ -1,6 +1,8 @@
 packages:
   - "packages/*"
 
+saveExact: true
+
 allowBuilds:
   "@ast-grep/cli": true
   lefthook: true
@@ -9,12 +11,4 @@ allowBuilds:
   skills: false
 
 minimumReleaseAgeExclude:
-  - "@fallow-cli/darwin-arm64@4.1.0"
-  - "@fallow-cli/darwin-x64@4.1.0"
-  - "@fallow-cli/linux-arm64-gnu@4.1.0"
-  - "@fallow-cli/linux-arm64-musl@4.1.0"
-  - "@fallow-cli/linux-x64-gnu@4.1.0"
-  - "@fallow-cli/linux-x64-musl@4.1.0"
-  - "@fallow-cli/win32-arm64-msvc@4.1.0"
-  - "@fallow-cli/win32-x64-msvc@4.1.0"
-  - fallow@4.1.0
+  - sculta-3d@0.6.0
