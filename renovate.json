@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": ["config:recommended", ":dependencyDashboard", ":pinAllExceptPeerDependencies"],
   "addLabels": ["dependencies"],
   "prConcurrentLimit": 4,
   "schedule": ["* * * * 2"],
@@ -40,20 +40,14 @@
     },
     {
       "matchManagers": ["npm"],
-      "matchPackageNames": ["typescript", "@typescript/typescript6"],
+      "matchPackageNames": ["typescript"],
       "groupName": "typescript",
       "automerge": false,
       "minimumReleaseAge": "3 days"
     },
     {
       "matchManagers": ["npm", "custom.regex"],
-      "matchPackageNames": [
-        "!three",
-        "!@types/three",
-        "!@dimforge/rapier3d*",
-        "!typescript",
-        "!@typescript/typescript6"
-      ],
+      "matchPackageNames": ["!three", "!@types/three", "!@dimforge/rapier3d*", "!typescript"],
       "groupName": "pnpm dependencies",
       "automerge": true,
       "minimumReleaseAge": "3 days"
