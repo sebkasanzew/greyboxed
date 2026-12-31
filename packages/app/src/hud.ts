@@ -85,6 +85,11 @@ export class DebugHud {
     }
   }
 
+  resetLastEvent(): void {
+    this.lastEventLabel = "none";
+    this.set("event", "none");
+  }
+
   dispose(): void {
     this.container.remove();
   }

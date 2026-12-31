@@ -151,11 +151,15 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
   await page.evaluate(() => {
     const levelNode = document.querySelector<HTMLElement>('[data-testid="hud-level"]');
     const ticksNode = document.querySelector<HTMLElement>('[data-testid="hud-ticks"]');
-    if (levelNode === null || ticksNode === null) {
-      throw new Error("Missing hud-level or hud-ticks element");
+    const eventNode = document.querySelector<HTMLElement>('[data-testid="hud-event"]');
+    if (levelNode === null || ticksNode === null || eventNode === null) {
+      throw new Error("Missing hud-level, hud-ticks, or hud-event element");
     }
     let minTick = Number.POSITIVE_INFINITY;
     const sample = (): void => {
+      if (eventNode.textContent?.trim() === "none") {
+        eventNode.dataset["resetAfterSwitch"] = "true";
+      }
       if (levelNode.textContent?.trim() === "stepping-stones") {
         const value = Number.parseInt(ticksNode.textContent ?? "", 10);
         if (Number.isFinite(value) && value < minTick) {
@@ -167,10 +171,12 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
     const observer = new MutationObserver(sample);
     observer.observe(levelNode, { characterData: true, childList: true, subtree: true });
     observer.observe(ticksNode, { characterData: true, childList: true, subtree: true });
+    observer.observe(eventNode, { characterData: true, childList: true, subtree: true });
   });
 
   await page.keyboard.press("Digit2");
   await expect(levelEl).toHaveText("stepping-stones", { timeout: 10_000 });
+  await expect(eventEl).toHaveAttribute("data-reset-after-switch", "true", { timeout: 10_000 });
   await expect
     .poll(
       async () =>
