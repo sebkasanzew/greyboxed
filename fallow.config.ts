@@ -19,6 +19,7 @@ export default defineConfig({
     "packages/app/examples/levels/stepping-stones.ts",
     "packages/app/examples/levels/input-obstacle-course.ts",
     "packages/app/src/touch-controls.css",
+    "packages/app/src/playground-replay-main.ts",
     "packages/app/src/dev-workbench/workbench.css",
     "packages/app/src/dev-workbench/theme.css",
     "packages/app/src/dev-workbench/controls.css",

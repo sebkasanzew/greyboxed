@@ -28,6 +28,13 @@ export {
   type InstancedPoolViewOptions,
 } from "./instanced-pool-view";
 export { type PreviewRenderTelemetry, renderAssetContactSheet } from "./preview-renderer";
+export {
+  createReplayGhostView,
+  type ReplayGhostFrame,
+  ReplayGhostScene,
+  type ReplayGhostViewHandle,
+  type ReplayGhostViewOptions,
+} from "./replay-ghost-view";
 export { ThreeSceneView } from "./scene-view";
 export type { CameraArmTelemetry } from "./spring-arm-camera";
 export { createThreeView, type ThreeRenderViewPort, type ThreeViewOptions } from "./three-view";
