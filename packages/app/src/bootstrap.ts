@@ -8,6 +8,7 @@ import {
   type Replay,
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
+import { createBrowserAudioContext } from "./audio/audio-context-like";
 import { WebAudioView } from "./audio/web-audio-view";
 import {
   bindReleaseKeyHandler,
@@ -81,7 +82,10 @@ export async function bootstrapGame(
     collectDiagnostics: env.VITE_GAME_DEBUG,
   });
   const input = createMultimodalInput(win, root);
-  const audio = new WebAudioView({ target: win });
+  const audio = new WebAudioView({
+    context: createBrowserAudioContext(win),
+    target: win,
+  });
 
   let disposed = false;
   let lastTimeMs = performance.now();

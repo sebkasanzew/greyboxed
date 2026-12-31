@@ -65,16 +65,56 @@ export interface AudioContextLike {
   close(): Promise<void>;
 }
 
+interface RawAudioNode {
+  connect(destination: object): unknown;
+  disconnect(): void;
+}
+
+type RawOscillator = RawAudioNode &
+  Pick<OscillatorNodeLike, "frequency" | "start" | "stop"> & {
+    type: OscillatorType;
+    addEventListener(
+      type: "ended",
+      listener: () => void,
+      options?: { readonly once?: boolean },
+    ): void;
+  };
+
+type RawGain = RawAudioNode & Pick<GainNodeLike, "gain">;
+
+type RawBiquadFilter = RawAudioNode &
+  Pick<BiquadFilterNodeLike, "frequency" | "Q"> & { type: BiquadFilterType };
+
+type RawPanner = RawAudioNode &
+  Pick<PannerNodeLike, "refDistance" | "maxDistance" | "positionX" | "positionY" | "positionZ"> & {
+    panningModel: PanningModelType;
+    distanceModel: DistanceModelType;
+  };
+
+type RawAudioContext = Pick<
+  AudioContextLike,
+  "currentTime" | "state" | "listener" | "resume" | "close"
+> & {
+  readonly destination: RawAudioNode;
+  createOscillator(): RawOscillator;
+  createGain(): RawGain;
+  createBiquadFilter(): RawBiquadFilter;
+  createPanner(): RawPanner;
+};
+
 function wrapNode<T extends AudioNodeLike>(
-  rawNodes: WeakMap<AudioNodeLike, AudioNode>,
-  raw: AudioNode,
+  rawNodes: WeakMap<AudioNodeLike, RawAudioNode>,
+  raw: RawAudioNode,
   wrapper: T,
 ): T {
   rawNodes.set(wrapper, raw);
   return wrapper;
 }
 
-function baseNode(rawNodes: WeakMap<AudioNodeLike, AudioNode>, raw: AudioNode): AudioNodeLike {
+function baseNode(
+  rawNodes: WeakMap<AudioNodeLike, RawAudioNode>,
+  raw: RawAudioNode,
+): AudioNodeLike {
   return {
     connect(destination: AudioNodeLike): void {
       const target = rawNodes.get(destination);
@@ -88,35 +128,21 @@ function baseNode(rawNodes: WeakMap<AudioNodeLike, AudioNode>, raw: AudioNode): 
   };
 }
 
-function toOscillatorType(type: OscillatorType): OscillatorNodeLike["type"] {
-  if (type === "square" || type === "sawtooth" || type === "triangle") {
-    return type;
-  }
-  return "sine";
+function toOscType(type: OscillatorType): OscillatorNodeLike["type"] {
+  return type === "square" || type === "sawtooth" || type === "triangle" ? type : "sine";
 }
 
 function toFilterType(type: BiquadFilterType): BiquadFilterNodeLike["type"] {
-  if (type === "highpass" || type === "bandpass") {
-    return type;
-  }
-  return "lowpass";
+  return type === "highpass" || type === "bandpass" ? type : "lowpass";
 }
 
-function toPanningModel(model: PanningModelType): PannerNodeLike["panningModel"] {
-  return model === "HRTF" ? "HRTF" : "equalpower";
+function toDistModel(model: DistanceModelType): PannerNodeLike["distanceModel"] {
+  return model === "linear" || model === "exponential" ? model : "inverse";
 }
 
-function toDistanceModel(model: DistanceModelType): PannerNodeLike["distanceModel"] {
-  if (model === "linear" || model === "exponential") {
-    return model;
-  }
-  return "inverse";
-}
-
-function wrapAudioContext(ctx: AudioContext): AudioContextLike {
-  const rawNodes = new WeakMap<AudioNodeLike, AudioNode>();
+function wrapAudioContext(ctx: RawAudioContext): AudioContextLike {
+  const rawNodes = new WeakMap<AudioNodeLike, RawAudioNode>();
   const destination = wrapNode(rawNodes, ctx.destination, baseNode(rawNodes, ctx.destination));
-
   return {
     get currentTime(): number {
       return ctx.currentTime;
@@ -128,26 +154,21 @@ function wrapAudioContext(ctx: AudioContext): AudioContextLike {
     listener: ctx.listener,
     createOscillator(): OscillatorNodeLike {
       const osc = ctx.createOscillator();
-      const node: OscillatorNodeLike = {
+      return wrapNode(rawNodes, osc, {
         ...baseNode(rawNodes, osc),
         get type(): OscillatorNodeLike["type"] {
-          return toOscillatorType(osc.type);
+          return toOscType(osc.type);
         },
         set type(value: OscillatorNodeLike["type"]) {
           osc.type = value;
         },
         frequency: osc.frequency,
-        addEventListener(type: "ended", listener: () => void): void {
+        addEventListener(type, listener): void {
           osc.addEventListener(type, listener, { once: true });
         },
-        start(when?: number): void {
-          osc.start(when);
-        },
-        stop(when?: number): void {
-          osc.stop(when);
-        },
-      };
-      return wrapNode(rawNodes, osc, node);
+        start: (when?: number): void => osc.start(when),
+        stop: (when?: number): void => osc.stop(when),
+      });
     },
     createGain(): GainNodeLike {
       const gain = ctx.createGain();
@@ -155,7 +176,7 @@ function wrapAudioContext(ctx: AudioContext): AudioContextLike {
     },
     createBiquadFilter(): BiquadFilterNodeLike {
       const filter = ctx.createBiquadFilter();
-      const node: BiquadFilterNodeLike = {
+      return wrapNode(rawNodes, filter, {
         ...baseNode(rawNodes, filter),
         get type(): BiquadFilterNodeLike["type"] {
           return toFilterType(filter.type);
@@ -165,21 +186,20 @@ function wrapAudioContext(ctx: AudioContext): AudioContextLike {
         },
         frequency: filter.frequency,
         Q: filter.Q,
-      };
-      return wrapNode(rawNodes, filter, node);
+      });
     },
     createPanner(): PannerNodeLike {
       const panner = ctx.createPanner();
-      const node: PannerNodeLike = {
+      return wrapNode(rawNodes, panner, {
         ...baseNode(rawNodes, panner),
         get panningModel(): PannerNodeLike["panningModel"] {
-          return toPanningModel(panner.panningModel);
+          return panner.panningModel === "HRTF" ? "HRTF" : "equalpower";
         },
         set panningModel(value: PannerNodeLike["panningModel"]) {
           panner.panningModel = value;
         },
         get distanceModel(): PannerNodeLike["distanceModel"] {
-          return toDistanceModel(panner.distanceModel);
+          return toDistModel(panner.distanceModel);
         },
         set distanceModel(value: PannerNodeLike["distanceModel"]) {
           panner.distanceModel = value;
@@ -199,20 +219,15 @@ function wrapAudioContext(ctx: AudioContext): AudioContextLike {
         positionX: panner.positionX,
         positionY: panner.positionY,
         positionZ: panner.positionZ,
-      };
-      return wrapNode(rawNodes, panner, node);
+      });
     },
-    resume(): Promise<void> {
-      return ctx.resume();
-    },
-    close(): Promise<void> {
-      return ctx.close();
-    },
+    resume: (): Promise<void> => ctx.resume(),
+    close: (): Promise<void> => ctx.close(),
   };
 }
 
 export function createBrowserAudioContext(
-  host: { readonly AudioContext?: typeof AudioContext } = globalThis,
+  host: { readonly AudioContext?: new () => RawAudioContext } = globalThis,
 ): AudioContextLike | null {
   const AudioCtor = host.AudioContext;
   if (typeof AudioCtor !== "function") {
