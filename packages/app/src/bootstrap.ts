@@ -1,8 +1,20 @@
-import { createLogger, INITIAL_TICK, parseClientEnv, type Replay } from "@greyboxed/contracts";
+import {
+  createLogger,
+  INITIAL_TICK,
+  parseClientEnv,
+  type Replay,
+  type SceneDiagnostics,
+} from "@greyboxed/contracts";
 import { createSimulationBridge } from "./bridge";
 import { DebugHud } from "./hud";
 import { KeyboardInputSource } from "./keyboard-input";
 import { TickRateMeter } from "./tick-rate-meter";
+
+declare global {
+  interface Window {
+    __GREYBOXED_SCENE_DIAGNOSTICS__?: SceneDiagnostics;
+  }
+}
 
 interface GameHandle {
   exportReplay(): Promise<Replay>;
@@ -27,6 +39,7 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     canvas,
     level: bridge.level,
     backend: env.VITE_RENDER_BACKEND,
+    collectDiagnostics: env.VITE_GAME_DEBUG,
   });
   const input = new KeyboardInputSource(win);
   const hud = new DebugHud(root);
@@ -59,6 +72,9 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     meter.record(elapsedTicks, nowMs);
 
     view.applyFrame(renderFrame);
+    if (env.VITE_GAME_DEBUG) {
+      win["__GREYBOXED_SCENE_DIAGNOSTICS__"] = view.inspectScene();
+    }
     hud.update({
       backend: view.backend,
       runtime: bridge.runtime,
@@ -84,6 +100,7 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
       hud.dispose();
       view.dispose();
       bridge.dispose();
+      delete win["__GREYBOXED_SCENE_DIAGNOSTICS__"];
       canvas.remove();
     },
   };

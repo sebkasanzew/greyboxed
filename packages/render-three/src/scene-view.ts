@@ -1,21 +1,37 @@
 import {
   type EntityId,
+  INITIAL_TICK,
   type LevelConfig,
   type RenderFrame,
+  type SceneDiagnostics,
   type SimulationEvent,
   selectPrimaryPlayer,
+  type Tick,
 } from "@greyboxed/contracts";
 import {
   Color,
   DirectionalLight,
   GridHelper,
   HemisphereLight,
+  type Object3D,
   PerspectiveCamera,
   Scene,
   Vector3,
 } from "three";
 import { GLTFAssetLoader, type GlbSceneLoader } from "./asset-loader";
+import {
+  computeSceneDiagnostics,
+  SCENE_BACKGROUND_HEX,
+  type SceneRenderTelemetry,
+} from "./scene-diagnostics";
 import { createVisual, type ManagedVisual } from "./visual-factory";
+
+const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
+  backend: "three",
+  drawCalls: 0,
+  triangles: 0,
+  framebuffer: null,
+};
 
 const CAMERA_DISTANCE = 10;
 const CAMERA_BASE_HEIGHT = 6.5;
@@ -35,11 +51,12 @@ export class ThreeSceneView {
   private readonly desiredCameraPos = new Vector3();
   private readonly lookTarget = new Vector3();
   private cameraInitialized = false;
+  private latestTick: Tick = INITIAL_TICK;
 
   constructor(level: LevelConfig, assetLoader: GlbSceneLoader = new GLTFAssetLoader()) {
     this.assetLoader = assetLoader;
     this.scene = new Scene();
-    this.scene.background = new Color(0x0f172a);
+    this.scene.background = new Color(SCENE_BACKGROUND_HEX);
 
     this.camera = new PerspectiveCamera(55, 16 / 9, 0.1, 200);
     this.camera.position.set(0, CAMERA_BASE_HEIGHT, CAMERA_DISTANCE);
@@ -80,6 +97,7 @@ export class ThreeSceneView {
   }
 
   applyFrame(frame: RenderFrame): void {
+    this.latestTick = frame.tick;
     this.processEvents(frame.events);
     const seen = new Set<EntityId>();
 
@@ -142,6 +160,21 @@ export class ThreeSceneView {
     }
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+  }
+
+  inspectScene(telemetry: SceneRenderTelemetry = DEFAULT_TELEMETRY): SceneDiagnostics {
+    const entityRoots = new Map<EntityId, Object3D>();
+    for (const [id, visual] of this.entityVisuals) {
+      entityRoots.set(id, visual.root);
+    }
+    const staticRoots = this.staticVisuals.map((visual) => visual.root);
+    return computeSceneDiagnostics({
+      camera: this.camera,
+      entityRoots,
+      staticRoots,
+      tick: this.latestTick,
+      telemetry,
+    });
   }
 
   dispose(): void {

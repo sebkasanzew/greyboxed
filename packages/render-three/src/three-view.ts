@@ -3,6 +3,7 @@ import type {
   RenderBackendPreference,
   RenderFrame,
   RenderViewPort,
+  SceneDiagnostics,
 } from "@greyboxed/contracts";
 import { createRenderer, type GameRenderer } from "./renderer";
 import { ThreeSceneView } from "./scene-view";
@@ -11,6 +12,7 @@ export interface ThreeViewOptions {
   readonly canvas: HTMLCanvasElement;
   readonly level: LevelConfig;
   readonly backend: RenderBackendPreference;
+  readonly collectDiagnostics?: boolean;
 }
 
 class ThreeRenderView implements RenderViewPort {
@@ -36,6 +38,10 @@ class ThreeRenderView implements RenderViewPort {
     this.sceneView.resize(width, height);
   }
 
+  inspectScene(): SceneDiagnostics {
+    return this.sceneView.inspectScene(this.renderer.getRenderTelemetry());
+  }
+
   dispose(): void {
     this.sceneView.dispose();
     this.renderer.dispose();
@@ -43,6 +49,10 @@ class ThreeRenderView implements RenderViewPort {
 }
 
 export async function createThreeView(options: ThreeViewOptions): Promise<RenderViewPort> {
-  const renderer = await createRenderer(options.canvas, options.backend);
+  const renderer = await createRenderer(
+    options.canvas,
+    options.backend,
+    options.collectDiagnostics ?? false,
+  );
   return new ThreeRenderView(renderer, new ThreeSceneView(options.level));
 }

@@ -1,5 +1,47 @@
 import { expect, type Page, test } from "@playwright/test";
 
+interface BrowserSceneDiagnostics {
+  readonly triangles: number;
+  readonly visibleEntityIds: readonly string[];
+  readonly entities: readonly {
+    readonly id: string;
+    readonly groundClearanceMeters: number | null;
+  }[];
+  readonly framebuffer: {
+    readonly isBlank: boolean;
+  } | null;
+}
+
+declare global {
+  interface Window {
+    __GREYBOXED_SCENE_DIAGNOSTICS__?: BrowserSceneDiagnostics;
+  }
+}
+
+const PLAYER_ENTITY_ID = "player-1";
+
+async function assertSceneDiagnosticsHealthy(page: Page): Promise<void> {
+  await expect
+    .poll(() => page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"] !== undefined), {
+      timeout: 10_000,
+    })
+    .toBe(true);
+  const diagnostics = await page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"]);
+  if (diagnostics === undefined) {
+    throw new Error("Scene diagnostics should be populated after rendering");
+  }
+  expect(diagnostics.framebuffer?.isBlank).toBe(false);
+  expect(diagnostics.visibleEntityIds).toContain(PLAYER_ENTITY_ID);
+  expect(diagnostics.triangles).toBeGreaterThan(0);
+
+  const playerDiagnostic = diagnostics.entities.find((entry) => entry.id === PLAYER_ENTITY_ID);
+  if (playerDiagnostic === undefined || playerDiagnostic.groundClearanceMeters === null) {
+    throw new Error("Player diagnostic with non-null ground clearance should exist");
+  }
+  expect(playerDiagnostic.groundClearanceMeters).toBeGreaterThanOrEqual(-0.08);
+  expect(playerDiagnostic.groundClearanceMeters).toBeLessThanOrEqual(0.15);
+}
+
 function parsePositionX(text: string): number {
   const first = text.split(",")[0]?.trim() ?? "";
   return Number.parseFloat(first);
@@ -59,6 +101,7 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
     })
     .toBeGreaterThan(5);
   await expect(page.getByTestId("hud-grounded")).toHaveText("yes", { timeout: 10_000 });
+  await assertSceneDiagnosticsHealthy(page);
 
   await trackHudEventHistory(page);
   const eventEl = page.getByTestId("hud-event");

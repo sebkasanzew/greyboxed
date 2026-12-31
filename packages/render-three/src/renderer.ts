@@ -1,6 +1,11 @@
-import type { RenderBackendPreference } from "@greyboxed/contracts";
+import type { FramebufferHealth, RenderBackendPreference } from "@greyboxed/contracts";
 import type { PerspectiveCamera, Scene } from "three";
 import { WebGLRenderer } from "three";
+import {
+  type PixelReadableGlContext,
+  probeWebGlFramebuffer,
+  type SceneRenderTelemetry,
+} from "./scene-diagnostics";
 
 type RenderBackend = "webgpu" | "webgl2";
 
@@ -14,19 +19,37 @@ export interface ShadowCapableRenderer {
 export interface GameRenderer {
   readonly backend: RenderBackend;
   render(scene: Scene, camera: PerspectiveCamera): void;
+  getRenderTelemetry(): SceneRenderTelemetry;
   setSize(width: number, height: number): void;
   dispose(): void;
+}
+
+interface RendererTelemetryHooks {
+  onAfterRender?(): void;
+  readTelemetry?(): SceneRenderTelemetry;
 }
 
 export function wrapRenderer(
   backend: RenderBackend,
   renderer: ShadowCapableRenderer,
+  hooks?: RendererTelemetryHooks,
 ): GameRenderer {
   renderer.shadowMap.enabled = true;
   return {
     backend,
     render(scene: Scene, camera: PerspectiveCamera): void {
       renderer.render(scene, camera);
+      hooks?.onAfterRender?.();
+    },
+    getRenderTelemetry(): SceneRenderTelemetry {
+      return (
+        hooks?.readTelemetry?.() ?? {
+          backend,
+          drawCalls: 0,
+          triangles: 0,
+          framebuffer: null,
+        }
+      );
     },
     setSize(width: number, height: number): void {
       renderer.setSize(width, height, false);
@@ -35,6 +58,19 @@ export function wrapRenderer(
       void renderer.dispose();
     },
   };
+}
+
+function readFramebufferSafely(renderer: {
+  getContext?(): PixelReadableGlContext | null;
+}): FramebufferHealth | null {
+  if (typeof renderer.getContext !== "function") {
+    return null;
+  }
+  const gl = renderer.getContext();
+  if (gl === null) {
+    return null;
+  }
+  return probeWebGlFramebuffer(gl);
 }
 
 async function hasWebGpuAdapter(): Promise<boolean> {
@@ -51,12 +87,28 @@ async function hasWebGpuAdapter(): Promise<boolean> {
 export async function createRenderer(
   canvas: HTMLCanvasElement,
   preference: RenderBackendPreference,
+  collectDiagnostics = false,
 ): Promise<GameRenderer> {
   if (preference !== "webgl2" && (await hasWebGpuAdapter())) {
     try {
       const { WebGPURenderer } = await import("three/webgpu");
       const webgpuRenderer = new WebGPURenderer({ canvas, antialias: true });
-      const wrapped = wrapRenderer("webgpu", webgpuRenderer);
+      let drawCalls = 0;
+      let triangles = 0;
+      const wrapped = wrapRenderer("webgpu", webgpuRenderer, {
+        onAfterRender(): void {
+          drawCalls = webgpuRenderer.info.render.drawCalls;
+          triangles = webgpuRenderer.info.render.triangles;
+        },
+        readTelemetry(): SceneRenderTelemetry {
+          return {
+            backend: "webgpu",
+            drawCalls,
+            triangles,
+            framebuffer: null,
+          };
+        },
+      });
       await webgpuRenderer.init();
       return wrapped;
     } catch {
@@ -66,5 +118,26 @@ export async function createRenderer(
     }
   }
 
-  return wrapRenderer("webgl2", new WebGLRenderer({ canvas, antialias: true }));
+  const webglRenderer = new WebGLRenderer({ canvas, antialias: true });
+  let drawCalls = 0;
+  let triangles = 0;
+  let framebuffer: FramebufferHealth | null = null;
+
+  return wrapRenderer("webgl2", webglRenderer, {
+    onAfterRender(): void {
+      drawCalls = webglRenderer.info.render.calls;
+      triangles = webglRenderer.info.render.triangles;
+      if (collectDiagnostics) {
+        framebuffer = readFramebufferSafely(webglRenderer);
+      }
+    },
+    readTelemetry(): SceneRenderTelemetry {
+      return {
+        backend: "webgl2",
+        drawCalls,
+        triangles,
+        framebuffer,
+      };
+    },
+  });
 }

@@ -26,6 +26,11 @@ export {
   PROP_HALF_EXTENT,
   STEP_PLATFORM_ENTITY_ID,
 } from "./constants";
+export type {
+  EntitySpatialDiagnostic,
+  FramebufferHealth,
+  SceneDiagnostics,
+} from "./diagnostics";
 export {
   assertGlbUrl,
   ColliderShapeSchema,

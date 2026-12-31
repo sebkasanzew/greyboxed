@@ -1,3 +1,4 @@
+import type { SceneDiagnostics } from "./diagnostics";
 import type { LevelConfig, LevelConfigInput } from "./level";
 import type { GameConfigInput, InputFrame, Replay, SimRuntimePreference } from "./schemas";
 import type { RenderFrame } from "./snapshot";
@@ -26,5 +27,6 @@ export interface RenderViewPort {
   readonly backend: string;
   applyFrame(frame: RenderFrame): void;
   resize(width: number, height: number): void;
+  inspectScene(): SceneDiagnostics;
   dispose(): void;
 }
