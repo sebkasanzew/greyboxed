@@ -1,11 +1,10 @@
 import {
   type InputFrame,
   type InputSource,
-  MAX_LOOK_PITCH_RADIANS,
   type PlayerIntent,
-  radians,
   type Tick,
 } from "@greyboxed/contracts";
+import { LookOrientationState } from "./look-orientation";
 
 const MOVE_KEYS = {
   right: ["KeyD", "ArrowRight"],
@@ -20,15 +19,6 @@ const KEY_YAW_STEP = 0.04;
 const POINTER_LOOK_SENSITIVITY = 0.003;
 
 const PREVENT_DEFAULT_CODES = new Set(["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
-
-function wrapAngle(angle: number): number {
-  const twoPi = Math.PI * 2;
-  return ((((angle + Math.PI) % twoPi) + twoPi) % twoPi) - Math.PI;
-}
-
-function clampPitch(angle: number): number {
-  return Math.min(Math.max(angle, 0 - MAX_LOOK_PITCH_RADIANS), MAX_LOOK_PITCH_RADIANS);
-}
 
 export interface KeyInputEventLike {
   readonly code: string;
@@ -56,18 +46,29 @@ export interface InputEventTarget {
   removeEventListener(type: "blur", listener: () => void): void;
 }
 
+interface KeyboardInputOptions {
+  readonly canMouseLook?: () => boolean;
+}
+
 export class KeyboardInputSource implements InputSource {
   private readonly target: InputEventTarget;
+  private readonly orientation: LookOrientationState;
+  private readonly canMouseLook: (() => boolean) | undefined;
   private readonly pressed = new Set<string>();
   private jumpLatched = false;
   private interactLatched = false;
   private resetLatched = false;
-  private lookYaw = 0;
-  private lookPitch = 0;
   private enabled = true;
+  private activityVersion = 0;
 
-  constructor(target: InputEventTarget) {
+  constructor(
+    target: InputEventTarget,
+    orientation: LookOrientationState = new LookOrientationState(),
+    options: KeyboardInputOptions = {},
+  ) {
     this.target = target;
+    this.orientation = orientation;
+    this.canMouseLook = options.canMouseLook;
     target.addEventListener("keydown", this.onKeyDown);
     target.addEventListener("keyup", this.onKeyUp);
     target.addEventListener("mousemove", this.onMouseMove);
@@ -77,39 +78,43 @@ export class KeyboardInputSource implements InputSource {
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) {
-      this.pressed.clear();
-      this.jumpLatched = false;
-      this.interactLatched = false;
-      this.resetLatched = false;
+      this.clearState();
     }
+  }
+
+  getActivityVersion(): number {
+    return this.activityVersion;
+  }
+
+  getPressedCodes(): readonly string[] {
+    return [...this.pressed];
   }
 
   triggerInteract(): void {
     this.interactLatched = true;
+    this.activityVersion += 1;
   }
 
   triggerReset(): void {
     this.resetLatched = true;
+    this.activityVersion += 1;
   }
 
   sampleFrame(targetTick: Tick): InputFrame {
     const yawDelta =
       (this.axis(MOVE_KEYS.turnLeft) - this.axis(MOVE_KEYS.turnRight)) * KEY_YAW_STEP;
-    if (yawDelta !== 0) {
-      this.lookYaw = wrapAngle(this.lookYaw + yawDelta);
-    }
+    this.orientation.applyDelta(yawDelta, 0);
 
     const reset = this.resetLatched;
     if (reset) {
-      this.lookYaw = 0;
-      this.lookPitch = 0;
+      this.orientation.reset();
     }
 
     const intent: PlayerIntent = {
       moveX: this.axis(MOVE_KEYS.right) - this.axis(MOVE_KEYS.left),
       moveZ: this.axis(MOVE_KEYS.back) - this.axis(MOVE_KEYS.forward),
-      lookYaw: radians(this.lookYaw),
-      lookPitch: radians(this.lookPitch),
+      lookYaw: this.orientation.yaw,
+      lookPitch: this.orientation.pitch,
       jump: this.jumpLatched || this.pressed.has("Space"),
       interact: this.interactLatched,
       reset,
@@ -126,6 +131,13 @@ export class KeyboardInputSource implements InputSource {
     this.target.removeEventListener("keyup", this.onKeyUp);
     this.target.removeEventListener("mousemove", this.onMouseMove);
     this.target.removeEventListener("blur", this.onBlur);
+  }
+
+  private clearState(): void {
+    this.pressed.clear();
+    this.jumpLatched = false;
+    this.interactLatched = false;
+    this.resetLatched = false;
   }
 
   private axis(codes: readonly string[]): number {
@@ -147,6 +159,7 @@ export class KeyboardInputSource implements InputSource {
       return;
     }
     this.pressed.add(event.code);
+    this.activityVersion += 1;
     if (event.repeat !== true) {
       this.latchOneShotKey(event.code);
     }
@@ -160,7 +173,7 @@ export class KeyboardInputSource implements InputSource {
   };
 
   private readonly onMouseMove = (event: PointerMoveEventLike): void => {
-    if (!this.enabled) {
+    if (!this.enabled || (this.canMouseLook !== undefined && !this.canMouseLook())) {
       return;
     }
     const pointerLocked = this.target.document?.pointerLockElement !== null;
@@ -168,14 +181,16 @@ export class KeyboardInputSource implements InputSource {
     if (!pointerLocked && !primaryDragging) {
       return;
     }
-    this.lookYaw = wrapAngle(this.lookYaw - event.movementX * POINTER_LOOK_SENSITIVITY);
-    this.lookPitch = clampPitch(this.lookPitch - event.movementY * POINTER_LOOK_SENSITIVITY);
+    if (event.movementX !== 0 || event.movementY !== 0) {
+      this.activityVersion += 1;
+    }
+    this.orientation.applyDelta(
+      -event.movementX * POINTER_LOOK_SENSITIVITY,
+      -event.movementY * POINTER_LOOK_SENSITIVITY,
+    );
   };
 
   private readonly onBlur = (): void => {
-    this.pressed.clear();
-    this.jumpLatched = false;
-    this.interactLatched = false;
-    this.resetLatched = false;
+    this.clearState();
   };
 }

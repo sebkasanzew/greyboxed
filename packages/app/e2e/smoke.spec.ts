@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { attachRuntimeErrorCollectors } from "./helpers";
 import { actWithUiSdk, getUiSdkSnapshot } from "./ui-sdk-agent-types";
 
 const HAS_EXAMPLE_LEVELS = existsSync(path.resolve(import.meta.dirname, "../examples/levels"));
@@ -104,15 +105,7 @@ async function verifyExampleWorkbenchSwitch(page: Page): Promise<void> {
 test("boots clean release game on /, handles input, and lazily toggles Dev Workbench via shortcut/console", async ({
   page,
 }) => {
-  const consoleErrors: string[] = [];
-  const pageErrors: string[] = [];
-
-  page.on("console", (message) => {
-    if (message.type() === "error") consoleErrors.push(message.text());
-  });
-  page.on("pageerror", (error) => {
-    pageErrors.push(error.message);
-  });
+  const { consoleErrors, pageErrors } = attachRuntimeErrorCollectors(page);
 
   await page.goto("/");
 
