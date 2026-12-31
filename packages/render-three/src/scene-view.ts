@@ -44,8 +44,9 @@ export class ThreeSceneView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   private readonly assetLoader: GlbSceneLoader;
+  private readonly keyLight: DirectionalLight;
   private readonly staticVisuals: ManagedVisual[] = [];
-  private readonly gridHelper: GridHelper;
+  private gridHelper: GridHelper | undefined;
   private readonly entityVisuals = new Map<EntityId, ManagedVisual>();
   private readonly highlightTimers = new Map<EntityId, number>();
   private readonly desiredCameraPos = new Vector3();
@@ -64,36 +65,21 @@ export class ThreeSceneView {
     const hemiLight = new HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
     this.scene.add(hemiLight);
 
-    const keyLight = new DirectionalLight(0xffffff, 1.4);
-    keyLight.position.set(10, 18, 12);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
-    keyLight.shadow.camera.near = 1;
-    keyLight.shadow.camera.far = 60;
-    const shadowBound = level.groundHalfExtent + 4;
-    keyLight.shadow.camera.left = -shadowBound;
-    keyLight.shadow.camera.right = shadowBound;
-    keyLight.shadow.camera.top = shadowBound;
-    keyLight.shadow.camera.bottom = -shadowBound;
-    this.scene.add(keyLight);
+    this.keyLight = new DirectionalLight(0xffffff, 1.4);
+    this.keyLight.position.set(10, 18, 12);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(1024, 1024);
+    this.keyLight.shadow.camera.near = 1;
+    this.keyLight.shadow.camera.far = 60;
+    this.scene.add(this.keyLight);
 
-    for (const staticObj of level.staticObjects) {
-      const visual = createVisual(staticObj.visual, this.assetLoader);
-      visual.root.position.set(staticObj.position.x, staticObj.position.y, staticObj.position.z);
-      visual.root.quaternion.set(
-        staticObj.rotation.x,
-        staticObj.rotation.y,
-        staticObj.rotation.z,
-        staticObj.rotation.w,
-      );
-      this.scene.add(visual.root);
-      this.staticVisuals.push(visual);
-    }
+    this.buildLevel(level);
+  }
 
-    const groundSpan = level.groundHalfExtent * 2;
-    this.gridHelper = new GridHelper(groundSpan, groundSpan, 0x38bdf8, 0x334155);
-    this.gridHelper.position.y = 0.01;
-    this.scene.add(this.gridHelper);
+  setLevel(level: LevelConfig): void {
+    this.clearLevel();
+    this.cameraInitialized = false;
+    this.buildLevel(level);
   }
 
   applyFrame(frame: RenderFrame): void {
@@ -195,6 +181,38 @@ export class ThreeSceneView {
   }
 
   dispose(): void {
+    this.clearLevel();
+  }
+
+  private buildLevel(level: LevelConfig): void {
+    const shadowBound = level.groundHalfExtent + 4;
+    this.keyLight.shadow.camera.left = -shadowBound;
+    this.keyLight.shadow.camera.right = shadowBound;
+    this.keyLight.shadow.camera.top = shadowBound;
+    this.keyLight.shadow.camera.bottom = -shadowBound;
+    this.keyLight.shadow.camera.updateProjectionMatrix();
+
+    for (const staticObj of level.staticObjects) {
+      const visual = createVisual(staticObj.visual, this.assetLoader);
+      visual.root.position.set(staticObj.position.x, staticObj.position.y, staticObj.position.z);
+      visual.root.quaternion.set(
+        staticObj.rotation.x,
+        staticObj.rotation.y,
+        staticObj.rotation.z,
+        staticObj.rotation.w,
+      );
+      this.scene.add(visual.root);
+      this.staticVisuals.push(visual);
+    }
+
+    const groundSpan = level.groundHalfExtent * 2;
+    const grid = new GridHelper(groundSpan, groundSpan, 0x38bdf8, 0x334155);
+    grid.position.y = 0.01;
+    this.scene.add(grid);
+    this.gridHelper = grid;
+  }
+
+  private clearLevel(): void {
     for (const visual of this.entityVisuals.values()) {
       this.scene.remove(visual.root);
       visual.dispose();
@@ -206,7 +224,11 @@ export class ThreeSceneView {
       staticVisual.dispose();
     }
     this.staticVisuals.length = 0;
-    this.gridHelper.dispose();
+    if (this.gridHelper !== undefined) {
+      this.scene.remove(this.gridHelper);
+      this.gridHelper.dispose();
+      this.gridHelper = undefined;
+    }
   }
 
   private processEvents(events: readonly SimulationEvent[]): void {

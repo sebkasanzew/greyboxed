@@ -30,14 +30,18 @@ function estimateBoundingBoxSize(visual: VisualSpec): Vec3Meters {
 
 export class NullRenderView implements RenderViewPort {
   readonly backend = "null";
-  readonly level: LevelConfig;
+  private currentLevel: LevelConfig;
   private latestFrame: RenderFrame | undefined;
   private appliedCount = 0;
   private size = { width: 0, height: 0 };
   private isDisposed = false;
 
   constructor(level: LevelConfig) {
-    this.level = level;
+    this.currentLevel = level;
+  }
+
+  get level(): LevelConfig {
+    return this.currentLevel;
   }
 
   get lastFrame(): RenderFrame | undefined {
@@ -54,6 +58,13 @@ export class NullRenderView implements RenderViewPort {
 
   get disposed(): boolean {
     return this.isDisposed;
+  }
+
+  setLevel(level: LevelConfig): void {
+    if (this.isDisposed) {
+      throw new Error("Cannot set level on disposed RenderViewPort");
+    }
+    this.currentLevel = level;
   }
 
   applyFrame(frame: RenderFrame): void {

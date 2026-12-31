@@ -1,12 +1,14 @@
-import type {
-  InputFrame,
-  LevelConfig,
-  Replay,
-  SimulationBridgeOptions,
-  SimulationCheckpoint,
-  SimulationCheckpointInput,
-  SimulationSnapshot,
-  SimulationStepOutput,
+import {
+  type InputFrame,
+  type LevelConfig,
+  type LevelConfigInput,
+  LevelConfigSchema,
+  type Replay,
+  type SimulationBridgeOptions,
+  type SimulationCheckpoint,
+  type SimulationCheckpointInput,
+  type SimulationSnapshot,
+  type SimulationStepOutput,
 } from "@greyboxed/contracts";
 import { InputFrameQueue } from "./input";
 import { ReplayRecorder } from "./replay";
@@ -22,14 +24,12 @@ function createRecorder(world: SimulationWorld): ReplayRecorder {
 }
 
 export class SimulationHost {
-  readonly level: LevelConfig;
-  private readonly world: SimulationWorld;
+  private world: SimulationWorld;
   private readonly inputQueue: InputFrameQueue;
   private recorder: ReplayRecorder;
 
   private constructor(world: SimulationWorld) {
     this.world = world;
-    this.level = world.level;
     this.inputQueue = new InputFrameQueue();
     this.recorder = createRecorder(world);
   }
@@ -39,8 +39,26 @@ export class SimulationHost {
     return new SimulationHost(world);
   }
 
+  get level(): LevelConfig {
+    return this.world.level;
+  }
+
   get initialSnapshot(): SimulationSnapshot {
     return this.world.getSnapshot();
+  }
+
+  async loadLevel(level: LevelConfigInput): Promise<LevelConfig> {
+    const parsedLevel = LevelConfigSchema.parse(level);
+    const nextWorld = await SimulationWorld.create({
+      seed: this.world.config.seed,
+      level: parsedLevel,
+      config: this.world.config,
+    });
+    this.world.dispose();
+    this.world = nextWorld;
+    this.inputQueue.clear();
+    this.recorder = createRecorder(nextWorld);
+    return nextWorld.level;
   }
 
   advance(frame: InputFrame): SimulationStepOutput {

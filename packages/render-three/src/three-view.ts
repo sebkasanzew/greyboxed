@@ -28,6 +28,10 @@ class ThreeRenderView implements RenderViewPort {
     return this.renderer.backend;
   }
 
+  setLevel(level: LevelConfig): void {
+    this.sceneView.setLevel(level);
+  }
+
   applyFrame(frame: RenderFrame): void {
     this.sceneView.applyFrame(frame);
     this.renderer.render(this.sceneView.scene, this.sceneView.camera);
