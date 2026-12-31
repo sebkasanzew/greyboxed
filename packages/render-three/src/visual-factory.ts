@@ -1,38 +1,9 @@
 import type { VisualSpec } from "@greyboxed/contracts";
-import {
-  BoxGeometry,
-  CapsuleGeometry,
-  Group,
-  Material,
-  Mesh,
-  MeshStandardMaterial,
-  type Object3D,
-  SphereGeometry,
-} from "three";
+import { BoxGeometry, CapsuleGeometry, Mesh, MeshStandardMaterial, SphereGeometry } from "three";
 import type { GlbSceneLoader } from "./asset-loader";
+import { createGlbVisual, type ManagedVisual } from "./glb-visual";
 
-export interface ManagedVisual {
-  readonly root: Object3D;
-  readonly highlightMaterial?: MeshStandardMaterial;
-  dispose(): void;
-}
-
-function disposeObjectTree(root: Object3D): void {
-  root.traverse((node) => {
-    if (node instanceof Mesh) {
-      node.geometry.dispose();
-      if (Array.isArray(node.material)) {
-        for (const mat of node.material) {
-          if (mat instanceof Material) {
-            mat.dispose();
-          }
-        }
-      } else if (node.material instanceof Material) {
-        node.material.dispose();
-      }
-    }
-  });
-}
+export type { ManagedVisual };
 
 function createPrimitiveMesh(spec: Exclude<VisualSpec, { readonly shape: "glb" }>): ManagedVisual {
   const geometry =
@@ -57,43 +28,6 @@ function createPrimitiveMesh(spec: Exclude<VisualSpec, { readonly shape: "glb" }
     dispose(): void {
       geometry.dispose();
       material.dispose();
-    },
-  };
-}
-
-function createGlbVisual(
-  spec: Extract<VisualSpec, { readonly shape: "glb" }>,
-  loader: GlbSceneLoader,
-): ManagedVisual {
-  const container = new Group();
-  container.scale.set(spec.scale.x, spec.scale.y, spec.scale.z);
-  let disposed = false;
-
-  loader
-    .loadScene(spec.url)
-    .then((loadedScene) => {
-      if (disposed) {
-        disposeObjectTree(loadedScene);
-        return;
-      }
-      loadedScene.traverse((child) => {
-        if (child instanceof Mesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
-      });
-      container.add(loadedScene);
-    })
-    .catch(() => {
-      // Missing runtime asset leaves empty group without crashing the render loop
-    });
-
-  return {
-    root: container,
-    dispose(): void {
-      disposed = true;
-      disposeObjectTree(container);
-      container.clear();
     },
   };
 }

@@ -24,6 +24,12 @@ export interface PropEntityState {
 
 export type EntityState = PlayerEntityState | PropEntityState;
 
+export interface EntityAnimationState {
+  readonly clip: string;
+  readonly speed?: number;
+  readonly loop?: boolean;
+}
+
 export interface EntitySnapshot {
   readonly id: EntityId;
   readonly position: Vec3Meters;
@@ -31,6 +37,7 @@ export interface EntitySnapshot {
   readonly rotation: Quat;
   readonly visual: VisualSpec;
   readonly state: EntityState;
+  readonly animation?: EntityAnimationState;
 }
 
 export type PlayerEntitySnapshot = EntitySnapshot & { readonly state: PlayerEntityState };

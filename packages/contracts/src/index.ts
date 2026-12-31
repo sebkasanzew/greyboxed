@@ -1,4 +1,5 @@
 export {
+  createPropSpawnFromManifest,
   type PropAssetEntry,
   PropAssetEntrySchema,
   type PropAssetManifest,
@@ -58,6 +59,7 @@ export {
   RandomXzRangeSchema,
   type StaticLevelObject,
   StaticLevelObjectSchema,
+  type Vec3MetersInput,
   Vec3MetersSchema,
   type VisualSpec,
   VisualSpecSchema,
@@ -100,6 +102,7 @@ export {
   SimRuntimePreferenceSchema,
 } from "./schemas";
 export {
+  type EntityAnimationState,
   type EntitySnapshot,
   type EntityState,
   isPlayerEntity,

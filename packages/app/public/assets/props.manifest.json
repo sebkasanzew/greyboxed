@@ -1,6 +1,29 @@
 {
   "version": 1,
   "props": {
+    "beacon": {
+      "id": "beacon",
+      "url": "/assets/props/beacon/beacon.glb",
+      "bounds": {
+        "size": {
+          "x": 0.8399999737739563,
+          "y": 1.600000023841858,
+          "z": 0.8399999737739563
+        },
+        "minY": 0
+      },
+      "collider": {
+        "shape": "box",
+        "halfExtents": {
+          "x": 0.41999998062849075,
+          "y": 0.8,
+          "z": 0.41999998062849075
+        }
+      },
+      "lods": {
+        "lod1": "/assets/props/beacon/beacon.lod1.glb"
+      }
+    },
     "crate": {
       "id": "crate",
       "url": "/assets/props/crate/crate.glb",

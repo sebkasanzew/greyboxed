@@ -1,0 +1,11 @@
+_base_pad = box(0.84, 0.84, 0.22) | bevel("all", 0.03) | move(0, 0, 0.11)
+_top_cap = box(0.48, 0.48, 0.09) | bevel("all", 0.02) | move(0, 0, 1.555)
+base = union(_base_pad, _top_cap) | vcolor(color=(0.118, 0.161, 0.231)) | mat("beacon_hull", color=(1.0, 1.0, 1.0), roughness=0.72, metallic=0.18) | group("beacon/base")
+
+shaft = box(0.38, 0.38, 0.90) | bevel("all", 0.025) | move(0, 0, 0.77) | vcolor(color=(0.200, 0.255, 0.333)) | mat("beacon_hull", color=(1.0, 1.0, 1.0), roughness=0.72, metallic=0.18) | group("beacon/shaft")
+
+_plinth_ring = box(0.62, 0.62, 0.14) | bevel("all", 0.02) | move(0, 0, 0.28)
+_upper_collar = box(0.52, 0.52, 0.12) | bevel("all", 0.02) | move(0, 0, 1.24)
+trim = union(_plinth_ring, _upper_collar) | vcolor(color=(0.961, 0.620, 0.043)) | mat("beacon_hull", color=(1.0, 1.0, 1.0), roughness=0.72, metallic=0.18) | group("beacon/trim")
+
+lens = box(0.34, 0.34, 0.24) | bevel("all", 0.03) | move(0, 0, 1.41) | mat("beacon_lens", color=(0.220, 0.741, 0.973), roughness=0.18, metallic=0.05) | group("beacon/lens")

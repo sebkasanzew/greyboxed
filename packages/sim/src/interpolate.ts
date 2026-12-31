@@ -106,11 +106,13 @@ function interpolateEntity(
   if (!canInterpolate) {
     return current;
   }
+  const { animation, ...rest } = current;
   return {
-    ...current,
+    ...rest,
     position: lerpVec3Meters(previous.position, current.position, alpha),
     velocity: lerpVec3Velocity(previous.velocity, current.velocity, alpha),
     rotation: slerpQuat(previous.rotation, current.rotation, alpha),
+    ...(animation !== undefined ? { animation } : {}),
   };
 }
 

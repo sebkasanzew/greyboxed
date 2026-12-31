@@ -1,0 +1,5 @@
+{
+  "targetHeightMeters": 1.6,
+  "colliderMode": "box",
+  "lods": ["lod1"]
+}
