@@ -21,17 +21,23 @@ const ROWS = [
 
 type RowKey = (typeof ROWS)[number][0];
 
+const SIMPLE_EVENT_LABELS: Readonly<
+  Record<Exclude<SimulationEvent["type"], "trigger_entered" | "trigger_exited">, string>
+> = {
+  jumped: "jumped",
+  landed: "landed",
+  collided: "hit",
+  world_reset: "reset",
+};
+
 function formatEvent(event: SimulationEvent): string {
-  if (event.type === "jumped") {
-    return `jumped@${String(event.tick)}`;
+  if (event.type === "trigger_entered") {
+    return `enter:${event.triggerKind}@${String(event.tick)}`;
   }
-  if (event.type === "landed") {
-    return `landed@${String(event.tick)}`;
+  if (event.type === "trigger_exited") {
+    return `exit:${event.triggerKind}@${String(event.tick)}`;
   }
-  if (event.type === "collided") {
-    return `hit@${String(event.tick)}`;
-  }
-  return `reset@${String(event.tick)}`;
+  return `${SIMPLE_EVENT_LABELS[event.type]}@${String(event.tick)}`;
 }
 
 export class DebugHud {

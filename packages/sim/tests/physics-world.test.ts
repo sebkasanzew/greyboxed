@@ -93,9 +93,9 @@ describe("DeterministicPhysicsWorld", () => {
 
     let multiPairStep: readonly { entityA: string; entityB: string }[] = [];
     for (let i = 0; i < 15; i += 1) {
-      const pairs = physics.step();
-      if (pairs.length >= 2) {
-        multiPairStep = pairs;
+      const { collisions } = physics.step();
+      if (collisions.length >= 2) {
+        multiPairStep = collisions;
       }
     }
     expect(multiPairStep).toEqual([
@@ -107,7 +107,7 @@ describe("DeterministicPhysicsWorld", () => {
     physics.setLinearVelocity(ballA, vec3MetersPerSecond(-12, 0, 0));
     physics.setLinearVelocity(ballB, vec3MetersPerSecond(12, 0, 0));
     for (let i = 0; i < 10; i += 1) {
-      expect(physics.step()).toEqual([]);
+      expect(physics.step().collisions).toEqual([]);
     }
 
     // Glide capsuleD along unobstructed -X floor -> frictionless keeps full -6 m/s speed
@@ -140,5 +140,77 @@ describe("DeterministicPhysicsWorld", () => {
 
     physics.dispose();
     expect(() => physics.readBody(ballA)).toThrow(/Unknown physics body/);
+  });
+
+  it("supports sensors, kinematic bodies, sorted sensor overlaps, translation reset, and excludes sensors from ground casts", async () => {
+    await initRapier();
+    const physics = new DeterministicPhysicsWorld(-20, FIXED_TIMESTEP_SECONDS);
+    const platId = entityId("plat");
+    const sensorA = entityId("sensor-a");
+    const sensorB = entityId("sensor-b");
+    const propA = entityId("prop-a");
+
+    physics.spawnBody({
+      id: platId,
+      motion: "kinematic",
+      position: vec3Meters(0, -0.5, 0),
+      collider: { shape: "box", halfExtents: vec3Meters(5, 0.5, 5) },
+    });
+    physics.spawnSensor({
+      id: sensorB,
+      position: vec3Meters(0, 0.5, 0),
+      rotation: yawToQuat(radians(0.25)),
+      collider: { shape: "box", halfExtents: vec3Meters(1, 1, 1) },
+    });
+    physics.spawnSensor({
+      id: sensorA,
+      position: vec3Meters(0, 0.5, 0),
+      collider: { shape: "box", halfExtents: vec3Meters(1, 1, 1) },
+    });
+    expect(() =>
+      physics.spawnSensor({
+        id: sensorA,
+        position: vec3Meters(0, 0, 0),
+        collider: { shape: "sphere", radius: meters(1) },
+      }),
+    ).toThrow(/already exists/);
+
+    // Dynamic body above a floating sensor (no floor beneath at x=20)
+    const floatingSensor = entityId("sensor-float");
+    physics.spawnSensor({
+      id: floatingSensor,
+      position: vec3Meters(20, 0, 0),
+      collider: { shape: "box", halfExtents: vec3Meters(2, 0.5, 2) },
+    });
+    physics.spawnBody({
+      id: propA,
+      motion: "dynamic",
+      position: vec3Meters(20, 0.8, 0),
+      collider: { shape: "sphere", radius: meters(0.5) },
+    });
+    expect(physics.findGroundEntity(propA, 0.5, 0.4, 0.5)).toBeUndefined();
+
+    // Teleport propA into both overlapping sensors at origin and verify sorted sensor events
+    physics.setTranslationAndZeroVelocity(propA, vec3Meters(0, 0.5, 0));
+    const entered = physics.step();
+    expect(entered.collisions).toEqual([]);
+    expect(entered.sensorEvents).toEqual([
+      { triggerId: sensorA, entityId: propA, entered: true },
+      { triggerId: sensorB, entityId: propA, entered: true },
+    ]);
+    expect(physics.findGroundEntity(propA, 0.5, 0.4, 0.15)).toBe(platId);
+
+    // Move kinematic platform smoothly and teleport propA away to emit exit events
+    physics.setNextKinematicTranslation(platId, vec3Meters(1, -0.5, 0));
+    physics.setTranslationAndZeroVelocity(propA, vec3Meters(10, 5, 10));
+    const exited = physics.step();
+    expect(physics.readBody(platId).position.x).toBeCloseTo(1, 5);
+    expect(exited.sensorEvents).toEqual([
+      { triggerId: sensorA, entityId: propA, entered: false },
+      { triggerId: sensorB, entityId: propA, entered: false },
+    ]);
+
+    expect(physics.removeBody(sensorA)).toBe(true);
+    physics.dispose();
   });
 });

@@ -35,12 +35,13 @@ import {
   type RegisteredEntityRecord,
 } from "./checkpoint";
 import { sanitizeIntent } from "./input";
+import { LevelMechanisms } from "./kinematics-and-triggers";
 import { DeterministicPhysicsWorld } from "./physics-world";
 import {
   buildPlayerStepEvents,
   computePlayerKinematics,
   populateInitialLevel,
-  samplePlayerGrounded,
+  samplePlayerGroundEntity,
 } from "./player-kinematics";
 import { SeededPrng } from "./prng";
 import { initRapier, RAPIER_PHYSICS_RUNTIME } from "./rapier-runtime";
@@ -65,6 +66,8 @@ export class SimulationWorld {
   private readonly physics: DeterministicPhysicsWorld;
   private readonly prng: SeededPrng;
   private dynamicEntities = new Map<EntityId, RegisteredEntityRecord>();
+  private readonly mechanisms = new LevelMechanisms();
+  private groundEntityId: EntityId | undefined;
   private playerRecord!: RegisteredEntityRecord;
   private playerState!: PlayerEntityState;
   private currentTick: Tick = INITIAL_TICK;
@@ -153,7 +156,14 @@ export class SimulationWorld {
     const entities: EntitySnapshot[] = [];
     for (const record of this.dynamicEntities.values()) {
       const body = this.physics.readBody(record.id);
-      entities.push({ ...body, id: record.id, visual: record.visual, state: record.state });
+      const velocity = this.mechanisms.velocityFor(record.id) ?? body.velocity;
+      entities.push({
+        ...body,
+        velocity,
+        id: record.id,
+        visual: record.visual,
+        state: record.state,
+      });
     }
     return { tick: this.currentTick, seed: this.config.seed, entities };
   }
@@ -190,29 +200,41 @@ export class SimulationWorld {
     this.dynamicEntities = registry.entities;
     this.playerRecord = registry.playerRecord;
     this.playerState = registry.playerState;
+    this.groundEntityId = samplePlayerGroundEntity(this.physics);
     this.prng.restoreStateCursor(decoded.checkpoint.prngState);
     this.currentTick = decoded.checkpoint.tick;
   }
 
   dispose(): void {
     this.dynamicEntities.clear();
+    this.mechanisms.clear();
     this.physics.dispose();
   }
 
   private advancePhysicsTick(stepTick: Tick, intent: PlayerIntent): SimulationEvent[] {
+    const dt = this.config.fixedTimestepSeconds;
+    this.mechanisms.advancePlatforms(this.level.kinematicPlatforms, stepTick, dt, this.physics);
     const wasGrounded = this.playerState.grounded;
     const preVy = this.physics.readBody(PLAYER_ENTITY_ID).velocity.y;
-    const kinematics = computePlayerKinematics(
+    const kin = computePlayerKinematics(
       intent,
       this.config.moveSpeed,
       this.config.jumpSpeed,
       wasGrounded,
       preVy,
     );
-    this.physics.setRotation(PLAYER_ENTITY_ID, kinematics.rotation);
-    this.physics.setLinearVelocity(PLAYER_ENTITY_ID, kinematics.velocity);
-    const collisions = this.physics.step();
-    const nowGrounded = samplePlayerGrounded(this.physics);
+    this.physics.setRotation(PLAYER_ENTITY_ID, kin.rotation);
+    const vel = this.mechanisms.applyPlatformCarry(this.groundEntityId, kin.velocity);
+    this.physics.setLinearVelocity(PLAYER_ENTITY_ID, vel);
+    const { collisions, sensorEvents } = this.physics.step();
+    const triggerEvents = this.mechanisms.processSensorEvents(
+      stepTick,
+      sensorEvents,
+      this.level.playerSpawn,
+      this.physics,
+    );
+    this.groundEntityId = samplePlayerGroundEntity(this.physics);
+    const nowGrounded = this.groundEntityId !== undefined;
     this.playerState = {
       kind: "player",
       grounded: nowGrounded,
@@ -220,18 +242,16 @@ export class SimulationWorld {
       lookPitch: intent.lookPitch,
     };
     this.playerRecord.state = this.playerState;
-    return buildPlayerStepEvents(
-      stepTick,
-      kinematics.jumped,
-      wasGrounded,
-      nowGrounded,
-      preVy,
-      collisions,
-    );
+    return [
+      ...buildPlayerStepEvents(stepTick, kin.jumped, wasGrounded, nowGrounded, preVy, collisions),
+      ...triggerEvents,
+    ];
   }
 
   private resetWorld(): void {
     this.dynamicEntities.clear();
+    this.mechanisms.clear();
+    this.groundEntityId = undefined;
     this.physics.reset();
     this.prng.reset(this.config.seed);
     this.populateInitialWorld();
@@ -239,8 +259,13 @@ export class SimulationWorld {
 
   private populateInitialWorld(): void {
     const initial = populateInitialLevel(this.physics, this.level, this.prng);
+    this.mechanisms.populate(this.level, this.physics, (id, visual) => {
+      initial.entities.set(id, { id, visual, state: { kind: "kinematic_platform" } });
+    });
     this.dynamicEntities = initial.entities;
     this.playerRecord = initial.playerRecord;
-    this.playerState = initial.playerState;
+    this.groundEntityId = samplePlayerGroundEntity(this.physics);
+    this.playerState = { ...initial.playerState, grounded: this.groundEntityId !== undefined };
+    this.playerRecord.state = this.playerState;
   }
 }

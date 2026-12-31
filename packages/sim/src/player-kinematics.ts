@@ -35,8 +35,8 @@ const PLAYER_VISUAL: VisualSpec = { ...PLAYER_CAPSULE, colorHex: 0x38bdf8 };
 
 const MAX_JUMP_VERTICAL_VELOCITY = 0.1;
 
-export function samplePlayerGrounded(physics: DeterministicPhysicsWorld): boolean {
-  return physics.isFootGrounded(
+export function samplePlayerGroundEntity(physics: DeterministicPhysicsWorld): EntityId | undefined {
+  return physics.findGroundEntity(
     PLAYER_ENTITY_ID,
     PLAYER_CAPSULE_HALF_HEIGHT,
     PLAYER_FOOT_RADIUS,
@@ -44,14 +44,19 @@ export function samplePlayerGrounded(physics: DeterministicPhysicsWorld): boolea
   );
 }
 
+export function samplePlayerGrounded(physics: DeterministicPhysicsWorld): boolean {
+  return samplePlayerGroundEntity(physics) !== undefined;
+}
+
 export function populateInitialLevel(
   physics: DeterministicPhysicsWorld,
   level: LevelConfig,
   prng: SeededPrng,
 ): {
-  readonly entities: Map<EntityId, RegisteredEntityRecord>;
-  readonly playerRecord: RegisteredEntityRecord;
-  readonly playerState: PlayerEntityState;
+  entities: Map<EntityId, RegisteredEntityRecord>;
+  playerRecord: RegisteredEntityRecord;
+  playerState: PlayerEntityState;
+  groundEntityId: EntityId | undefined;
 } {
   for (const staticObj of level.staticObjects) {
     physics.spawnBody({ ...staticObj, motion: "fixed" });
@@ -64,9 +69,10 @@ export function populateInitialLevel(
     lockRotations: true,
     frictionless: true,
   });
+  const groundEntityId = samplePlayerGroundEntity(physics);
   const playerState: PlayerEntityState = {
     kind: "player",
-    grounded: samplePlayerGrounded(physics),
+    grounded: groundEntityId !== undefined,
     lookYaw: radians(0),
     lookPitch: radians(0),
   };
@@ -85,7 +91,7 @@ export function populateInitialLevel(
       state: { kind: "prop" },
     });
   }
-  return { entities, playerRecord, playerState };
+  return { entities, playerRecord, playerState, groundEntityId };
 }
 
 function resolvePropSpawnPosition(propSpec: LevelPropSpawn, prng: SeededPrng): Vec3Meters {

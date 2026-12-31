@@ -1,14 +1,5 @@
 import { z } from "zod";
-import {
-  DEFAULT_GRAVITY_Y,
-  GROUND_ENTITY_ID,
-  GROUND_THICKNESS,
-  LANDMARK_PROP_ENTITY_ID,
-  LEVEL_GROUND_HALF_EXTENT,
-  PLAYER_SPAWN_Y,
-  PROP_HALF_EXTENT,
-  STEP_PLATFORM_ENTITY_ID,
-} from "./constants";
+import { DEFAULT_GRAVITY_Y, LEVEL_GROUND_HALF_EXTENT, PLAYER_SPAWN_Y } from "./constants";
 import { entityId, IDENTITY_QUAT, meters, vec3Meters } from "./units";
 
 export function assertGlbUrl(url: string): string {
@@ -152,6 +143,31 @@ export const LevelPropSpawnSchema = z.object({
 
 export type LevelPropSpawn = z.output<typeof LevelPropSpawnSchema>;
 
+export const TriggerKindSchema = z.enum(["goal", "hazard", "checkpoint"]);
+
+export type TriggerKind = z.output<typeof TriggerKindSchema>;
+
+export const TriggerVolumeSchema = z.object({
+  id: EntityIdFieldSchema,
+  kind: TriggerKindSchema,
+  position: Vec3MetersSchema,
+  rotation: QuatSchema.default(IDENTITY_QUAT),
+  collider: ColliderShapeSchema,
+});
+
+export type TriggerVolume = z.output<typeof TriggerVolumeSchema>;
+
+export const KinematicPlatformSpecSchema = z.object({
+  id: EntityIdFieldSchema,
+  origin: Vec3MetersSchema,
+  travelOffset: Vec3MetersSchema,
+  periodTicks: z.number().int().min(2),
+  collider: ColliderShapeSchema,
+  visual: VisualSpecSchema,
+});
+
+export type KinematicPlatformSpec = z.output<typeof KinematicPlatformSpecSchema>;
+
 export const LevelConfigSchema = z.object({
   id: z.string().trim().min(1),
   groundHalfExtent: PositiveMetersSchema.default(LEVEL_GROUND_HALF_EXTENT),
@@ -159,6 +175,8 @@ export const LevelConfigSchema = z.object({
   playerSpawn: Vec3MetersSchema.default(vec3Meters(0, PLAYER_SPAWN_Y, 0)),
   staticObjects: z.array(StaticLevelObjectSchema).readonly(),
   props: z.array(LevelPropSpawnSchema).readonly(),
+  triggerVolumes: z.array(TriggerVolumeSchema).readonly().default([]),
+  kinematicPlatforms: z.array(KinematicPlatformSpecSchema).readonly().default([]),
 });
 
 export type LevelConfigInput = z.input<typeof LevelConfigSchema>;
@@ -182,62 +200,3 @@ export function mergeColliderManifestIntoLevel(
     staticObjects: [...base.staticObjects, ...manifest.staticObjects],
   };
 }
-
-export const DEFAULT_LEVEL_CONFIG: LevelConfig = LevelConfigSchema.parse({
-  id: "greybox-level",
-  groundHalfExtent: LEVEL_GROUND_HALF_EXTENT,
-  gravityY: DEFAULT_GRAVITY_Y,
-  playerSpawn: { x: 0, y: PLAYER_SPAWN_Y, z: 0 },
-  staticObjects: [
-    {
-      id: GROUND_ENTITY_ID,
-      position: { x: 0, y: -(GROUND_THICKNESS / 2), z: 0 },
-      collider: {
-        shape: "box",
-        halfExtents: {
-          x: LEVEL_GROUND_HALF_EXTENT,
-          y: GROUND_THICKNESS / 2,
-          z: LEVEL_GROUND_HALF_EXTENT,
-        },
-      },
-      visual: {
-        shape: "box",
-        halfExtents: {
-          x: LEVEL_GROUND_HALF_EXTENT,
-          y: GROUND_THICKNESS / 2,
-          z: LEVEL_GROUND_HALF_EXTENT,
-        },
-        colorHex: 0x1e293b,
-      },
-    },
-    {
-      id: STEP_PLATFORM_ENTITY_ID,
-      position: { x: 4, y: 0.25, z: -5 },
-      collider: {
-        shape: "box",
-        halfExtents: { x: 1.5, y: 0.25, z: 1.5 },
-      },
-      visual: {
-        shape: "box",
-        halfExtents: { x: 1.5, y: 0.25, z: 1.5 },
-        colorHex: 0x334155,
-      },
-    },
-  ],
-  props: [
-    {
-      id: LANDMARK_PROP_ENTITY_ID,
-      position: { x: -5, y: PROP_HALF_EXTENT, z: -4 },
-      randomXz: { minX: -7, maxX: -3, minZ: -6, maxZ: -2 },
-      collider: {
-        shape: "box",
-        halfExtents: { x: PROP_HALF_EXTENT, y: PROP_HALF_EXTENT, z: PROP_HALF_EXTENT },
-      },
-      visual: {
-        shape: "box",
-        halfExtents: { x: PROP_HALF_EXTENT, y: PROP_HALF_EXTENT, z: PROP_HALF_EXTENT },
-        colorHex: 0xf59e0b,
-      },
-    },
-  ],
-});

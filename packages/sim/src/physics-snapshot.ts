@@ -1,18 +1,9 @@
-import {
-  type Collider,
-  ColliderDesc,
-  type RigidBody,
-  World,
-} from "@dimforge/rapier3d-deterministic-compat";
-import type {
-  CheckpointFixedBodyEntry,
-  ColliderShapeSpec,
-  EntityId,
-  Seconds,
-} from "@greyboxed/contracts";
+import type { Collider, RigidBody } from "@dimforge/rapier3d-deterministic-compat";
+import { World } from "@dimforge/rapier3d-deterministic-compat";
+import type { CheckpointFixedBodyEntry, EntityId } from "@greyboxed/contracts";
 import { CheckpointMismatchError } from "./checkpoint";
 
-export type PhysicsMotion = "fixed" | "dynamic";
+export type PhysicsMotion = "fixed" | "dynamic" | "kinematic";
 
 export interface BodyRecord {
   readonly body: RigidBody;
@@ -29,25 +20,6 @@ export interface PhysicsSnapshotData {
   readonly bytes: Uint8Array;
   readonly fixedHandles: CheckpointFixedBodyEntry[];
   readonly dynamicHandles: Map<EntityId, PhysicsHandlePair>;
-}
-
-export function buildColliderDesc(shape: ColliderShapeSpec): ColliderDesc {
-  if (shape.shape === "box") {
-    return ColliderDesc.cuboid(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z);
-  }
-  if (shape.shape === "sphere") {
-    return ColliderDesc.ball(shape.radius);
-  }
-  if (shape.shape === "capsule") {
-    return ColliderDesc.capsule(shape.halfHeight, shape.radius);
-  }
-  return ColliderDesc.trimesh(Float32Array.from(shape.vertices), Uint32Array.from(shape.indices));
-}
-
-export function createRapierWorld(gravityY: number, timestep: Seconds): World {
-  const world = new World({ x: 0, y: gravityY, z: 0 });
-  world.integrationParameters.dt = timestep;
-  return world;
 }
 
 export function collectPhysicsHandles(bodies: ReadonlyMap<EntityId, BodyRecord>): {
@@ -77,7 +49,9 @@ export function restoreBodiesFromSnapshot(
 ): {
   readonly world: World;
   readonly bodies: Map<EntityId, BodyRecord>;
+  readonly colliderOwners: Map<number, EntityId>;
   readonly dynamicColliderOwners: Map<number, EntityId>;
+  readonly sensorOwners: Map<number, EntityId>;
 } {
   const restoredWorld: World | null | undefined = World.restoreSnapshot(bytes);
   if (!restoredWorld) {
@@ -85,9 +59,11 @@ export function restoreBodiesFromSnapshot(
   }
 
   const nextBodies = new Map<EntityId, BodyRecord>();
+  const nextColliderOwners = new Map<number, EntityId>();
   const nextDynamicOwners = new Map<number, EntityId>();
+  const nextSensorOwners = new Map<number, EntityId>();
 
-  const rebind = (id: EntityId, handles: PhysicsHandlePair, motion: PhysicsMotion): void => {
+  const rebind = (id: EntityId, handles: PhysicsHandlePair, bucket: "fixed" | "dynamic"): void => {
     const body = restoredWorld.bodies.get(handles.bodyHandle);
     const collider = restoredWorld.colliders.get(handles.colliderHandle);
     if (
@@ -98,12 +74,19 @@ export function restoreBodiesFromSnapshot(
     ) {
       restoredWorld.free();
       throw new CheckpointMismatchError(
-        `Checkpoint handle mismatch for ${motion} entity "${id}" (body=${String(handles.bodyHandle)}, collider=${String(handles.colliderHandle)})`,
+        `Checkpoint handle mismatch for ${bucket} entity "${id}" (body=${String(handles.bodyHandle)}, collider=${String(handles.colliderHandle)})`,
       );
     }
+    const motion: PhysicsMotion =
+      bucket === "fixed" ? "fixed" : body.isKinematic() ? "kinematic" : "dynamic";
     nextBodies.set(id, { body, collider, motion });
-    if (motion === "dynamic") {
-      nextDynamicOwners.set(collider.handle, id);
+    if (collider.isSensor()) {
+      nextSensorOwners.set(collider.handle, id);
+    } else {
+      nextColliderOwners.set(collider.handle, id);
+      if (motion === "dynamic") {
+        nextDynamicOwners.set(collider.handle, id);
+      }
     }
   };
 
@@ -114,5 +97,11 @@ export function restoreBodiesFromSnapshot(
     rebind(id, handles, "dynamic");
   }
 
-  return { world: restoredWorld, bodies: nextBodies, dynamicColliderOwners: nextDynamicOwners };
+  return {
+    world: restoredWorld,
+    bodies: nextBodies,
+    colliderOwners: nextColliderOwners,
+    dynamicColliderOwners: nextDynamicOwners,
+    sensorOwners: nextSensorOwners,
+  };
 }

@@ -23,6 +23,7 @@ import {
   SCENE_BACKGROUND_HEX,
   type SceneRenderTelemetry,
 } from "./scene-diagnostics";
+import { createTriggerVisual } from "./trigger-visual";
 import { createVisual, type ManagedVisual } from "./visual-factory";
 
 const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
@@ -163,6 +164,14 @@ export class ThreeSceneView {
       );
       this.scene.add(visual.root);
       this.staticVisuals.push(visual);
+    }
+
+    for (const volume of level.triggerVolumes) {
+      const visual = createTriggerVisual(volume);
+      if (visual !== undefined) {
+        this.scene.add(visual.root);
+        this.staticVisuals.push(visual);
+      }
     }
 
     const groundSpan = level.groundHalfExtent * 2;

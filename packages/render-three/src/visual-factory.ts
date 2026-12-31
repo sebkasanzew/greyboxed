@@ -1,17 +1,26 @@
-import type { VisualSpec } from "@greyboxed/contracts";
+import type { ColliderShapeSpec, VisualSpec } from "@greyboxed/contracts";
 import { BoxGeometry, CapsuleGeometry, Mesh, MeshStandardMaterial, SphereGeometry } from "three";
 import type { GlbSceneLoader } from "./asset-loader";
 import { createGlbVisual, type ManagedVisual } from "./glb-visual";
 
 export type { ManagedVisual };
 
+export function buildPrimitiveGeometry(
+  spec:
+    | Exclude<VisualSpec, { readonly shape: "glb" }>
+    | Exclude<ColliderShapeSpec, { readonly shape: "trimesh" }>,
+): BoxGeometry | SphereGeometry | CapsuleGeometry {
+  if (spec.shape === "box") {
+    return new BoxGeometry(spec.halfExtents.x * 2, spec.halfExtents.y * 2, spec.halfExtents.z * 2);
+  }
+  if (spec.shape === "sphere") {
+    return new SphereGeometry(spec.radius, 20, 16);
+  }
+  return new CapsuleGeometry(spec.radius, spec.halfHeight * 2, 8, 16);
+}
+
 function createPrimitiveMesh(spec: Exclude<VisualSpec, { readonly shape: "glb" }>): ManagedVisual {
-  const geometry =
-    spec.shape === "box"
-      ? new BoxGeometry(spec.halfExtents.x * 2, spec.halfExtents.y * 2, spec.halfExtents.z * 2)
-      : spec.shape === "sphere"
-        ? new SphereGeometry(spec.radius, 20, 16)
-        : new CapsuleGeometry(spec.radius, spec.halfHeight * 2, 8, 16);
+  const geometry = buildPrimitiveGeometry(spec);
 
   const material = new MeshStandardMaterial({
     color: spec.colorHex,
