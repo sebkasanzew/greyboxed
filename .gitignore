@@ -10,5 +10,6 @@ test-results
 !.env.example
 .DS_Store
 .fallow
+.worktrees/
 assets/.previews
 assets/src/briefs/**/*.draft.png

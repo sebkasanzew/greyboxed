@@ -33,6 +33,7 @@
     ".stryker-tmp/**",
     "playwright-report/**",
     "test-results/**",
-    "**/public/**"
+    "**/public/**",
+    ".worktrees/**"
   ]
 }
