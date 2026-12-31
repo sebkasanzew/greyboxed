@@ -203,6 +203,18 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   });
   await expect(page.getByTestId("dev-workbench")).toHaveCount(0);
 
+  const audioEl = page.getByTestId("hud-audio");
+  await expect(audioEl).toHaveText(/^(on|off)$/);
+  const initialAudioStatus = (await audioEl.textContent())?.trim();
+  await page.keyboard.press("KeyM");
+  if (initialAudioStatus === "on") {
+    await expect(audioEl).toHaveText("muted");
+    await page.keyboard.press("KeyM");
+    await expect(audioEl).toHaveText("on");
+  } else {
+    await expect(audioEl).toHaveText("off");
+  }
+
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

@@ -77,6 +77,7 @@ export {
   type LogSink,
 } from "./logger";
 export type {
+  AudioViewPort,
   InputSource,
   RenderViewPort,
   SimulationBridge,

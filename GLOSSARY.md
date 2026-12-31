@@ -66,6 +66,10 @@ _Avoid_: Render dump, debug overlay, frame stats
 The thin `@greyboxed/app` layer that mirrors 2D HUD controls and a bounded set of interactive **Entities** as accessible, agent-addressable DOM primitives synchronized bidirectionally with canvas picking and selection highlights, without entering **Simulation** or renderer packages.
 _Avoid_: DOM engine, UI-in-3D framework
 
+**Audio View**:
+The spatial sound output driven by interpolated **Snapshots** and **Simulation Events**: orients the listener from the primary player **Entity**, synthesizes discrete feedback for events, and manages mute state independently of the **Simulation**.
+_Avoid_: Sound engine, audio manager, audio controller
+
 ## Assets
 
 **Art Bible**:

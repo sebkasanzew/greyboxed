@@ -35,6 +35,7 @@ import {
   vec3MetersPerSecond,
   yawToQuat,
 } from "../src";
+import { NullAudioView, runAudioViewContract } from "../testing";
 
 describe("branded unit constructors and type safety", () => {
   it("constructs valid branded units, vectors, and yaw quaternions", () => {
@@ -214,5 +215,25 @@ describe("createLogger", () => {
     loud.warn("slow");
     expect(sink.info).toHaveBeenCalledWith("[app] started", { ok: true });
     expect(sink.warn).toHaveBeenCalledWith("[app] slow");
+  });
+});
+
+runAudioViewContract("NullAudioView", () => new NullAudioView());
+
+describe("NullAudioView tracking", () => {
+  it("records applied frame count, emitted events, and disposed state", () => {
+    const view = new NullAudioView();
+    view.applyFrame({
+      tick: tick(5),
+      alpha: 1,
+      dtSeconds: seconds(1 / 60),
+      entities: [],
+      events: [{ tick: tick(5), type: "world_reset" }],
+    });
+    expect(view.frameCount).toBe(1);
+    expect(view.emittedEvents).toEqual([{ tick: tick(5), type: "world_reset" }]);
+    expect(view.disposed).toBe(false);
+    view.dispose();
+    expect(view.disposed).toBe(true);
   });
 });

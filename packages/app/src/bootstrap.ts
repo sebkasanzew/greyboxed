@@ -8,6 +8,7 @@ import {
   type Replay,
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
+import { WebAudioView } from "./audio/web-audio-view";
 import {
   bindReleaseKeyHandler,
   createLazyDevHost,
@@ -80,6 +81,7 @@ export async function bootstrapGame(
     collectDiagnostics: env.VITE_GAME_DEBUG,
   });
   const input = createMultimodalInput(win, root);
+  const audio = new WebAudioView({ target: win });
 
   let disposed = false;
   let lastTimeMs = performance.now();
@@ -98,6 +100,7 @@ export async function bootstrapGame(
   const applyRenderFrame = (renderFrame: RenderFrame): void => {
     lastFrame = renderFrame;
     view.applyFrame(renderFrame);
+    audio.applyFrame(renderFrame);
     renderDiagnostics();
     devHost.onFrame(renderFrame, viewportWidth, viewportHeight);
   };
@@ -152,6 +155,13 @@ export async function bootstrapGame(
   enterPlaytest = devHost.enterPlaytest;
   win["__GREYBOXED_DEV__"] = devHost.controller;
 
+  const onMuteKey = (event: KeyboardEvent): void => {
+    if (event.code === "KeyM" && !event.repeat) {
+      audio.setMuted(!audio.muted);
+    }
+  };
+  win.addEventListener("keydown", onMuteKey);
+
   const syncSize = (): void => {
     viewportWidth = Math.max(root.clientWidth, 1);
     viewportHeight = Math.max(root.clientHeight, 1);
@@ -204,8 +214,10 @@ export async function bootstrapGame(
       devHost.dispose();
       replayController.dispose();
       if (win["__GREYBOXED_DEV__"] === devHost.controller) delete win["__GREYBOXED_DEV__"];
+      win.removeEventListener("keydown", onMuteKey);
       input.dispose();
       reticle.remove();
+      audio.dispose();
       view.dispose();
       bridge.dispose();
       delete win["__GREYBOXED_SCENE_DIAGNOSTICS__"];

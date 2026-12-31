@@ -32,3 +32,11 @@ export interface RenderViewPort {
   inspectScene(): SceneDiagnostics;
   dispose(): void;
 }
+
+export interface AudioViewPort {
+  readonly backend: string;
+  readonly muted: boolean;
+  setMuted(muted: boolean): void;
+  applyFrame(frame: RenderFrame): void;
+  dispose(): void;
+}
