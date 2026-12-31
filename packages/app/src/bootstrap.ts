@@ -11,9 +11,13 @@ import {
 } from "@greyboxed/contracts";
 import { createLazyDevHost, readDevQueryParams, resolveInitialLevel } from "./bootstrap-dev";
 import { createSimulationBridge } from "./bridge";
+import { CompositeInputSource } from "./composite-input";
+import { GamepadInputSource } from "./gamepad-input";
 import { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
 import { loadRuntimeLevel } from "./level-loader";
+import { LookOrientationState } from "./look-orientation";
+import { TouchInputSource } from "./touch-input";
 import {
   type DevWorkbenchUiAdapter,
   type GreyboxedDevController,
@@ -90,6 +94,23 @@ function bindReleaseKeyHandler(
   };
 }
 
+function createMultimodalInput(win: Window, root: HTMLElement): CompositeInputSource {
+  const orientation = new LookOrientationState();
+  const touch = new TouchInputSource<HTMLElement>(root, { orientation });
+  const keyboard = new KeyboardInputSource(win, orientation, {
+    canMouseLook: () => !touch.hasActivePointer(),
+  });
+  const gamepad = new GamepadInputSource({ orientation });
+  return new CompositeInputSource(
+    [
+      { kind: "keyboard", source: keyboard },
+      { kind: "gamepad", source: gamepad },
+      { kind: "touch", source: touch },
+    ],
+    orientation,
+  );
+}
+
 export async function bootstrapGame(
   root: HTMLElement,
   options: BootstrapGameOptions = {},
@@ -127,7 +148,7 @@ export async function bootstrapGame(
     backend: env.VITE_RENDER_BACKEND,
     collectDiagnostics: env.VITE_GAME_DEBUG,
   });
-  const input = new KeyboardInputSource(win);
+  const input = createMultimodalInput(win, root);
 
   let disposed = false;
   let lastTimeMs = performance.now();
