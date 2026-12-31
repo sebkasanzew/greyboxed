@@ -29,14 +29,8 @@ interface PeerPreStep {
   readonly jumped: boolean;
 }
 
-export function createPeerState(
-  world: World,
-  body: ArenaRigidBodies["peerABody"],
-  collider: ArenaRigidBodies["peerACollider"],
-  sample: boolean,
-): PlayerEntityState {
-  const grounded = sample ? sampleArenaPlayerGrounded(world, body, collider) : false;
-  return { kind: "player", grounded, lookYaw: radians(0), lookPitch: radians(0) };
+export function createPeerState(): PlayerEntityState {
+  return { kind: "player", grounded: false, lookYaw: radians(0), lookPitch: radians(0) };
 }
 
 export function applyPeerIntent(
