@@ -1,6 +1,7 @@
 import type {
   InputSource,
   LevelConfig,
+  LevelConfigInput,
   RenderFrame,
   Replay,
   SimulationBridge,
@@ -10,35 +11,87 @@ import type {
 import { SimulationFramePacer } from "@greyboxed/sim";
 import type { WorkerCommandMessage, WorkerEventMessage } from "./protocol";
 
-interface PendingReplayRequest {
-  resolve(replay: Replay): void;
+interface PendingRequest<T> {
+  resolve(value: T): void;
   reject(error: Error): void;
+}
+
+function resolvePending<T>(map: Map<number, PendingRequest<T>>, requestId: number, value: T): void {
+  const pending = map.get(requestId);
+  if (pending !== undefined) {
+    map.delete(requestId);
+    pending.resolve(value);
+  }
+}
+
+function rejectPending<T>(
+  map: Map<number, PendingRequest<T>>,
+  requestId: number,
+  error: Error,
+): boolean {
+  const pending = map.get(requestId);
+  if (pending === undefined) {
+    return false;
+  }
+  map.delete(requestId);
+  pending.reject(error);
+  return true;
+}
+
+function rejectAllPending<T>(map: Map<number, PendingRequest<T>>, error: Error): void {
+  for (const pending of map.values()) {
+    pending.reject(error);
+  }
+  map.clear();
 }
 
 class WorkerSimulationBridge implements SimulationBridge {
   readonly runtime = "worker";
-  readonly level: LevelConfig;
+  private currentLevel: LevelConfig;
+  private activeEpoch: number;
+  private nextEpoch: number;
   private readonly worker: Worker;
   private readonly pacer: SimulationFramePacer;
-  private readonly pendingReplays = new Map<number, PendingReplayRequest>();
+  private readonly pendingReplays = new Map<number, PendingRequest<Replay>>();
+  private readonly pendingLevelLoads = new Map<number, PendingRequest<LevelConfig>>();
   private nextRequestId = 1;
 
-  constructor(worker: Worker, level: LevelConfig, initialSnapshot: SimulationSnapshot) {
+  constructor(
+    worker: Worker,
+    epoch: number,
+    level: LevelConfig,
+    initialSnapshot: SimulationSnapshot,
+  ) {
     this.worker = worker;
-    this.level = level;
+    this.activeEpoch = epoch;
+    this.nextEpoch = epoch + 1;
+    this.currentLevel = level;
     this.pacer = new SimulationFramePacer({ initialSnapshot });
     worker.addEventListener("message", this.onMessage);
   }
 
+  get level(): LevelConfig {
+    return this.currentLevel;
+  }
+
   advanceFrame(deltaSeconds: number, inputSource: InputSource): RenderFrame {
     return this.pacer.paceFrame(deltaSeconds, inputSource, (frame) => {
-      this.post({ type: "input", frame });
+      this.post({ type: "input", epoch: this.activeEpoch, frame });
+    });
+  }
+
+  loadLevel(level: LevelConfigInput): Promise<LevelConfig> {
+    const requestId = this.allocateRequestId();
+    const epoch = this.nextEpoch;
+    this.nextEpoch += 1;
+    return new Promise((resolve, reject) => {
+      this.pendingLevelLoads.set(requestId, { resolve, reject });
+      this.post({ type: "load_level", requestId, epoch, level });
     });
   }
 
   exportReplay(): Promise<Replay> {
-    const requestId = this.nextRequestId;
-    this.nextRequestId += 1;
+    const requestId = this.allocateRequestId();
     return new Promise((resolve, reject) => {
       this.pendingReplays.set(requestId, { resolve, reject });
       this.post({ type: "export_replay", requestId });
@@ -46,49 +99,77 @@ class WorkerSimulationBridge implements SimulationBridge {
   }
 
   dispose(): void {
-    this.rejectPendingReplays(
+    rejectAllPending(
+      this.pendingReplays,
       new Error("SimulationBridge disposed before replay export completed"),
+    );
+    rejectAllPending(
+      this.pendingLevelLoads,
+      new Error("SimulationBridge disposed before level load completed"),
     );
     this.worker.removeEventListener("message", this.onMessage);
     this.post({ type: "dispose" });
     this.worker.terminate();
   }
 
+  private allocateRequestId(): number {
+    const requestId = this.nextRequestId;
+    this.nextRequestId += 1;
+    return requestId;
+  }
+
   private post(message: WorkerCommandMessage): void {
     this.worker.postMessage(message);
   }
 
-  private resolveReplay(requestId: number, replay: Replay): void {
-    const pending = this.pendingReplays.get(requestId);
-    if (pending !== undefined) {
-      this.pendingReplays.delete(requestId);
-      pending.resolve(replay);
+  private handleError(message: Extract<WorkerEventMessage, { type: "error" }>): void {
+    const failure = new Error(`Simulation worker failed: ${message.message}`);
+    if (message.requestId !== undefined) {
+      const handled =
+        rejectPending(this.pendingLevelLoads, message.requestId, failure) ||
+        rejectPending(this.pendingReplays, message.requestId, failure);
+      if (handled) {
+        return;
+      }
     }
+    rejectAllPending(this.pendingReplays, failure);
+    rejectAllPending(this.pendingLevelLoads, failure);
+    throw failure;
   }
 
-  private rejectPendingReplays(error: Error): void {
-    for (const pending of this.pendingReplays.values()) {
-      pending.reject(error);
+  private handleResultMessage(
+    message: Extract<WorkerEventMessage, { type: "level_loaded" | "replay" }>,
+  ): void {
+    if (message.type === "level_loaded") {
+      this.activeEpoch = message.epoch;
+      this.currentLevel = message.level;
+      this.pacer.reset(message.initialSnapshot);
+      resolvePending(this.pendingLevelLoads, message.requestId, message.level);
+      return;
     }
-    this.pendingReplays.clear();
+    resolvePending(this.pendingReplays, message.requestId, message.replay);
   }
 
   private readonly onMessage = (event: MessageEvent<WorkerEventMessage>): void => {
     const message = event.data;
     if (message.type === "step_output") {
-      this.pacer.ingestStepOutput(message.output);
-      return;
-    }
-    if (message.type === "replay") {
-      this.resolveReplay(message.requestId, message.replay);
+      this.handleStepOutput(message);
       return;
     }
     if (message.type === "error") {
-      const failure = new Error(`Simulation worker failed: ${message.message}`);
-      this.rejectPendingReplays(failure);
-      throw failure;
+      this.handleError(message);
+      return;
+    }
+    if (message.type !== "ready") {
+      this.handleResultMessage(message);
     }
   };
+
+  private handleStepOutput(message: Extract<WorkerEventMessage, { type: "step_output" }>): void {
+    if (message.epoch === this.activeEpoch) {
+      this.pacer.ingestStepOutput(message.output);
+    }
+  }
 }
 
 function waitForReady(worker: Worker): Promise<Extract<WorkerEventMessage, { type: "ready" }>> {
@@ -117,6 +198,6 @@ export async function createWorkerBridge(
   const ready = waitForReady(worker);
   const init: WorkerCommandMessage = { type: "init", options };
   worker.postMessage(init);
-  const { level, initialSnapshot } = await ready;
-  return new WorkerSimulationBridge(worker, level, initialSnapshot);
+  const { epoch, level, initialSnapshot } = await ready;
+  return new WorkerSimulationBridge(worker, epoch, level, initialSnapshot);
 }

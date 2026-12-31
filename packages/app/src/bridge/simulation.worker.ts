@@ -2,6 +2,7 @@ import { SimulationHost } from "@greyboxed/sim";
 import type { WorkerCommandMessage, WorkerEventMessage } from "./protocol";
 
 let host: SimulationHost | undefined;
+let activeEpoch = 0;
 
 function send(message: WorkerEventMessage): void {
   postMessage(message);
@@ -14,15 +15,64 @@ function requireHost(): SimulationHost {
   return host;
 }
 
+function extractErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function handleLoadLevel(
+  message: Extract<WorkerCommandMessage, { readonly type: "load_level" }>,
+): Promise<void> {
+  const currentHost = requireHost();
+  try {
+    const level = await currentHost.loadLevel(message.level);
+    if (host !== currentHost) {
+      return;
+    }
+    activeEpoch = message.epoch;
+    send({
+      type: "level_loaded",
+      requestId: message.requestId,
+      epoch: activeEpoch,
+      level,
+      initialSnapshot: currentHost.initialSnapshot,
+    });
+  } catch (error: unknown) {
+    send({
+      type: "error",
+      requestId: message.requestId,
+      message: extractErrorMessage(error),
+    });
+  }
+}
+
+function handleInput(message: Extract<WorkerCommandMessage, { readonly type: "input" }>): void {
+  if (message.epoch !== activeEpoch) {
+    return;
+  }
+  send({
+    type: "step_output",
+    epoch: activeEpoch,
+    output: requireHost().advance(message.frame),
+  });
+}
+
+function handleExportReplay(requestId: number): void {
+  try {
+    send({ type: "replay", requestId, replay: requireHost().buildReplay() });
+  } catch (error: unknown) {
+    send({ type: "error", requestId, message: extractErrorMessage(error) });
+  }
+}
+
 function handleSyncCommand(
-  message: Exclude<WorkerCommandMessage, { readonly type: "init" }>,
+  message: Exclude<WorkerCommandMessage, { readonly type: "init" | "load_level" }>,
 ): void {
   if (message.type === "input") {
-    send({ type: "step_output", output: requireHost().advance(message.frame) });
+    handleInput(message);
     return;
   }
   if (message.type === "export_replay") {
-    send({ type: "replay", requestId: message.requestId, replay: requireHost().buildReplay() });
+    handleExportReplay(message.requestId);
     return;
   }
   host?.dispose();
@@ -32,11 +82,17 @@ function handleSyncCommand(
 async function dispatch(message: WorkerCommandMessage): Promise<void> {
   if (message.type === "init") {
     host = await SimulationHost.create(message.options);
+    activeEpoch = 0;
     send({
       type: "ready",
+      epoch: activeEpoch,
       level: host.level,
       initialSnapshot: host.initialSnapshot,
     });
+    return;
+  }
+  if (message.type === "load_level") {
+    await handleLoadLevel(message);
     return;
   }
   handleSyncCommand(message);
@@ -44,7 +100,6 @@ async function dispatch(message: WorkerCommandMessage): Promise<void> {
 
 addEventListener("message", (event: MessageEvent<WorkerCommandMessage>) => {
   dispatch(event.data).catch((error: unknown) => {
-    const message = error instanceof Error ? error.message : String(error);
-    send({ type: "error", message });
+    send({ type: "error", message: extractErrorMessage(error) });
   });
 });

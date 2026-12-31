@@ -53,6 +53,13 @@ export class SimulationFramePacer {
     return this.scheduledTick - this.pair.current.tick;
   }
 
+  reset(initialSnapshot: SimulationSnapshot): void {
+    this.accumulator.reset();
+    this.pair = { previous: initialSnapshot, current: initialSnapshot };
+    this.scheduledTick = initialSnapshot.tick;
+    this.pendingEvents = [];
+  }
+
   ingestStepOutput(output: SimulationStepOutput): void {
     this.pair = {
       previous: this.pair.current,

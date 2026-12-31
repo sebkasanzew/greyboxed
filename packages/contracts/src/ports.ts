@@ -19,12 +19,14 @@ export interface SimulationBridge {
   readonly runtime: SimRuntimePreference;
   readonly level: LevelConfig;
   advanceFrame(deltaSeconds: number, inputSource: InputSource): RenderFrame;
+  loadLevel(level: LevelConfigInput): Promise<LevelConfig>;
   exportReplay(): Promise<Replay>;
   dispose(): void;
 }
 
 export interface RenderViewPort {
   readonly backend: string;
+  setLevel(level: LevelConfig): void;
   applyFrame(frame: RenderFrame): void;
   resize(width: number, height: number): void;
   inspectScene(): SceneDiagnostics;

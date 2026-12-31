@@ -19,6 +19,7 @@ import {
 } from "../src";
 
 export interface ViewContractTarget {
+  setLevel(level: LevelConfig): void;
   applyFrame(frame: RenderFrame): void;
   resize(width: number, height: number): void;
   inspectScene(): SceneDiagnostics;
@@ -155,6 +156,12 @@ export function runViewContract(
         ],
       };
 
+      const alternateLevel: LevelConfig = {
+        ...DEFAULT_LEVEL_CONFIG,
+        id: "contract-alternate-level",
+        groundHalfExtent: meters(16),
+      };
+
       expect(() => {
         view.resize(0, 0);
         view.resize(-10, 600);
@@ -166,6 +173,7 @@ export function runViewContract(
       view.applyFrame(frame1);
       assertDiagnosticsInvariants(view.inspectScene(), 1, [PLAYER_ENTITY_ID, propId, sphereId]);
 
+      view.setLevel(alternateLevel);
       view.applyFrame(frame2);
       assertDiagnosticsInvariants(view.inspectScene(), 2, [PLAYER_ENTITY_ID]);
 

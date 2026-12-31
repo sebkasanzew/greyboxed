@@ -3,6 +3,8 @@ import {
   entityId,
   FIXED_TIMESTEP_SECONDS,
   IDENTITY_QUAT,
+  type LevelConfig,
+  meters,
   PLAYER_CAPSULE_HALF_HEIGHT,
   PLAYER_CAPSULE_RADIUS,
   PLAYER_ENTITY_ID,
@@ -42,9 +44,18 @@ describe("NullRenderView inspection", () => {
     expect(view.frameCount).toBe(1);
     expect(view.lastFrame).toEqual(frame);
 
+    const nextLevel: LevelConfig = {
+      ...DEFAULT_LEVEL_CONFIG,
+      id: "null-next-level",
+      groundHalfExtent: meters(20),
+    };
+    view.setLevel(nextLevel);
+    expect(view.level).toEqual(nextLevel);
+
     view.dispose();
     expect(view.disposed).toBe(true);
     expect(() => view.applyFrame(frame)).toThrow();
+    expect(() => view.setLevel(DEFAULT_LEVEL_CONFIG)).toThrow();
   });
 });
 

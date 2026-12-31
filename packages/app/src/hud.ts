@@ -3,6 +3,7 @@ import { type RenderFrame, type SimulationEvent, selectPrimaryPlayer } from "@gr
 interface HudStatus {
   readonly backend: string;
   readonly runtime: string;
+  readonly levelId: string;
   readonly ticksPerSecond: number;
   readonly frame: RenderFrame;
 }
@@ -10,6 +11,7 @@ interface HudStatus {
 const ROWS = [
   ["backend", "Backend"],
   ["runtime", "Sim runtime"],
+  ["level", "Level"],
   ["tps", "Ticks/s"],
   ["ticks", "Tick"],
   ["pos", "Position"],
@@ -58,7 +60,7 @@ export class DebugHud {
 
     const legend = doc.createElement("div");
     legend.className = "hud-legend";
-    legend.textContent = "WASD Move · Q/E/Drag Look · Space Jump · R Reset";
+    legend.textContent = "WASD Move · Q/E/Drag Look · Space Jump · R Reset · 1/2/3 Levels";
     this.container.append(legend);
     root.append(this.container);
   }
@@ -72,6 +74,7 @@ export class DebugHud {
 
     this.set("backend", status.backend);
     this.set("runtime", status.runtime);
+    this.set("level", status.levelId);
     this.set("tps", status.ticksPerSecond.toFixed(0));
     this.set("ticks", String(status.frame.tick));
     this.set("event", this.lastEventLabel);

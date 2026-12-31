@@ -93,6 +93,8 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
   expect(box?.height ?? 0).toBeGreaterThan(100);
 
   await expect(page.getByTestId("hud-runtime")).toHaveText(expectedRuntime);
+  const levelEl = page.getByTestId("hud-level");
+  await expect(levelEl).toHaveText("greybox-level");
 
   const ticksEl = page.getByTestId("hud-ticks");
   await expect
@@ -138,6 +140,54 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
       timeout: 10_000,
     })
     .toContain("reset@");
+
+  await expect
+    .poll(async () => Number.parseInt((await ticksEl.textContent()) ?? "0", 10), {
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(15);
+  const tickBeforeSwitch = Number.parseInt((await ticksEl.textContent()) ?? "0", 10);
+
+  await page.evaluate(() => {
+    const levelNode = document.querySelector<HTMLElement>('[data-testid="hud-level"]');
+    const ticksNode = document.querySelector<HTMLElement>('[data-testid="hud-ticks"]');
+    if (levelNode === null || ticksNode === null) {
+      throw new Error("Missing hud-level or hud-ticks element");
+    }
+    let minTick = Number.POSITIVE_INFINITY;
+    const sample = (): void => {
+      if (levelNode.textContent?.trim() === "stepping-stones") {
+        const value = Number.parseInt(ticksNode.textContent ?? "", 10);
+        if (Number.isFinite(value) && value < minTick) {
+          minTick = value;
+          ticksNode.dataset["minAfterSwitch"] = String(minTick);
+        }
+      }
+    };
+    const observer = new MutationObserver(sample);
+    observer.observe(levelNode, { characterData: true, childList: true, subtree: true });
+    observer.observe(ticksNode, { characterData: true, childList: true, subtree: true });
+  });
+
+  await page.keyboard.press("Digit2");
+  await expect(levelEl).toHaveText("stepping-stones", { timeout: 10_000 });
+  await expect
+    .poll(
+      async () =>
+        Number.parseInt((await ticksEl.getAttribute("data-min-after-switch")) ?? "999999", 10),
+      {
+        timeout: 10_000,
+      },
+    )
+    .toBeLessThan(tickBeforeSwitch);
+  await expect
+    .poll(async () => Number.parseInt((await ticksEl.textContent()) ?? "0", 10), {
+      timeout: 10_000,
+    })
+    .toBeGreaterThan(5);
+
+  await page.keyboard.press("Digit1");
+  await expect(levelEl).toHaveText("greybox-level", { timeout: 10_000 });
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
