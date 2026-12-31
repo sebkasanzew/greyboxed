@@ -14,6 +14,7 @@ export const EMPTY_INTENT: PlayerIntent = {
   lookYaw: radians(0),
   lookPitch: radians(0),
   jump: false,
+  interact: false,
   reset: false,
 };
 
@@ -60,6 +61,7 @@ export function sanitizeIntent(intent: PlayerIntentInput): PlayerIntent {
     lookYaw: sanitizeAngle(intent.lookYaw),
     lookPitch: sanitizePitch(intent.lookPitch),
     jump: intent.jump,
+    interact: Boolean(intent.interact),
     reset: intent.reset,
   };
 }

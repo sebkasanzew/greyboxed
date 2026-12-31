@@ -10,7 +10,7 @@ import {
 import {
   Color,
   DirectionalLight,
-  GridHelper,
+  type GridHelper,
   HemisphereLight,
   type Object3D,
   type PerspectiveCamera,
@@ -23,7 +23,8 @@ import {
   SCENE_BACKGROUND_HEX,
   type SceneRenderTelemetry,
 } from "./scene-diagnostics";
-import { createTriggerVisual } from "./trigger-visual";
+import { populateLevelStaticVisuals } from "./scene-level-builder";
+import type { CameraArmTelemetry } from "./spring-arm-camera";
 import { createVisual, type ManagedVisual } from "./visual-factory";
 
 const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
@@ -126,6 +127,10 @@ export class ThreeSceneView {
     this.cameraRig.resize(width, height);
   }
 
+  getCameraArmTelemetry(): CameraArmTelemetry {
+    return this.cameraRig.getTelemetry();
+  }
+
   inspectScene(telemetry: SceneRenderTelemetry = DEFAULT_TELEMETRY): SceneDiagnostics {
     const entityRoots = new Map<EntityId, Object3D>();
     for (const [id, visual] of this.entityVisuals) {
@@ -163,42 +168,14 @@ export class ThreeSceneView {
   }
 
   private buildLevel(level: LevelConfig): void {
-    const shadowBound = level.groundHalfExtent + 4;
-    this.keyLight.shadow.camera.left = -shadowBound;
-    this.keyLight.shadow.camera.right = shadowBound;
-    this.keyLight.shadow.camera.top = shadowBound;
-    this.keyLight.shadow.camera.bottom = -shadowBound;
-    this.keyLight.shadow.camera.updateProjectionMatrix();
-
-    for (const staticObj of level.staticObjects) {
-      const visual = createVisual(staticObj.visual, this.assetLoader);
-      visual.root.position.set(staticObj.position.x, staticObj.position.y, staticObj.position.z);
-      visual.root.quaternion.set(
-        staticObj.rotation.x,
-        staticObj.rotation.y,
-        staticObj.rotation.z,
-        staticObj.rotation.w,
-      );
-      this.scene.add(visual.root);
-      this.staticVisuals.push(visual);
-    }
-
-    for (const volume of level.triggerVolumes) {
-      const visual = createTriggerVisual(volume);
-      if (visual !== undefined) {
-        this.scene.add(visual.root);
-        this.staticVisuals.push(visual);
-      }
-    }
-
-    const groundSpan = level.groundHalfExtent * 2;
-    const grid = new GridHelper(groundSpan, groundSpan, 0x38bdf8, 0x334155);
-    grid.position.y = 0.01;
-    this.scene.add(grid);
-    this.gridHelper = grid;
+    const built = populateLevelStaticVisuals(this.scene, this.keyLight, level, this.assetLoader);
+    this.staticVisuals.push(...built.staticVisuals);
+    this.cameraRig.setStaticRoots(built.solidRoots);
+    this.gridHelper = built.gridHelper;
   }
 
   private clearLevel(): void {
+    this.cameraRig.setStaticRoots([]);
     for (const visual of this.entityVisuals.values()) {
       this.scene.remove(visual.root);
       visual.dispose();
@@ -227,6 +204,9 @@ export class ThreeSceneView {
       } else if (event.type === "collided") {
         this.highlightTimers.set(event.entityA, EVENT_HIGHLIGHT_SECONDS);
         this.highlightTimers.set(event.entityB, EVENT_HIGHLIGHT_SECONDS);
+      } else if (event.type === "interacted") {
+        this.highlightTimers.set(event.actorId, EVENT_HIGHLIGHT_SECONDS);
+        this.highlightTimers.set(event.targetId, EVENT_HIGHLIGHT_SECONDS);
       }
     }
   }

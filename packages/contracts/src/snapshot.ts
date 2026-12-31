@@ -1,6 +1,7 @@
 import type { TriggerKind, VisualSpec } from "./level";
 import type {
   EntityId,
+  Meters,
   MetersPerSecond,
   Quat,
   Radians,
@@ -77,6 +78,14 @@ export type SimulationEvent =
       readonly triggerId: EntityId;
       readonly triggerKind: TriggerKind;
       readonly entityId: EntityId;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "interacted";
+      readonly actorId: EntityId;
+      readonly targetId: EntityId;
+      readonly distanceMeters: Meters;
+      readonly hitPoint: Vec3Meters;
     }
   | {
       readonly tick: Tick;

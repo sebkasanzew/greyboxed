@@ -6,6 +6,7 @@ export {
 } from "./asset-loader";
 export { type PreviewRenderTelemetry, renderAssetContactSheet } from "./preview-renderer";
 export { ThreeSceneView } from "./scene-view";
+export type { CameraArmTelemetry } from "./spring-arm-camera";
 export { createThreeView, type ThreeRenderViewPort, type ThreeViewOptions } from "./three-view";
 export {
   type CameraPreset,

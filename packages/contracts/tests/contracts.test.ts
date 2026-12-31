@@ -101,6 +101,13 @@ describe("schemas, level manifests, and snapshot selectors", () => {
     });
     expect(frame.tick).toBe(0);
     expect(frame.intent.lookYaw).toBeCloseTo(0.3);
+    expect(frame.intent.interact).toBe(false);
+
+    const interactFrame = InputFrameSchema.parse({
+      tick: 1,
+      intent: { moveX: 0, moveZ: 0, jump: false, reset: false, interact: true },
+    });
+    expect(interactFrame.intent.interact).toBe(true);
 
     const replay = ReplaySchema.parse({
       header: {

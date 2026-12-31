@@ -16,6 +16,7 @@ describe("sanitizeIntent and InputFrameQueue", () => {
       lookYaw: radians(0),
       lookPitch: radians(0),
       jump: false,
+      interact: false,
       reset: false,
     });
 
@@ -25,12 +26,14 @@ describe("sanitizeIntent and InputFrameQueue", () => {
       lookYaw: Math.PI * 2.5,
       lookPitch: 5,
       jump: true,
+      interact: true,
       reset: false,
     });
     expect(clamped.moveX).toBe(1);
     expect(clamped.moveZ).toBe(-1);
     expect(clamped.lookYaw).toBeCloseTo(Math.PI * 0.5, 6);
     expect(clamped.lookPitch).toBe(MAX_LOOK_PITCH_RADIANS);
+    expect(clamped.interact).toBe(true);
 
     const negPitch = sanitizeIntent({
       moveX: 0.25,
@@ -59,6 +62,7 @@ describe("sanitizeIntent and InputFrameQueue", () => {
       lookYaw: radians(0),
       lookPitch: radians(0),
       jump: false,
+      interact: false,
       reset: true,
     });
   });
@@ -82,6 +86,7 @@ describe("sanitizeIntent and InputFrameQueue", () => {
         lookYaw: radians(0),
         lookPitch: radians(0),
         jump: true,
+        interact: false,
         reset: false,
       },
     });

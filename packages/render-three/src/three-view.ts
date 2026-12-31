@@ -8,6 +8,7 @@ import type {
 } from "@greyboxed/contracts";
 import { createRenderer, type GameRenderer } from "./renderer";
 import { ThreeSceneView } from "./scene-view";
+import type { CameraArmTelemetry } from "./spring-arm-camera";
 import {
   type CameraPreset,
   PlaygroundSceneInspector,
@@ -26,6 +27,7 @@ export interface ThreeRenderViewPort extends RenderViewPort {
   pickEntityAtNdc(ndcX: number, ndcY: number): EntityId | null;
   projectEntityToScreen(id: string, width: number, height: number): ProjectedEntityPoint | null;
   setSelectedEntity(id: string | null): void;
+  getCameraArmTelemetry(): CameraArmTelemetry;
 }
 
 function createBoundViewLifecycle(renderer: GameRenderer, sceneView: ThreeSceneView) {
@@ -95,6 +97,10 @@ class ThreeRenderView implements ThreeRenderViewPort {
 
   inspectScene(): SceneDiagnostics {
     return this.sceneView.inspectScene(this.renderer.getRenderTelemetry());
+  }
+
+  getCameraArmTelemetry(): CameraArmTelemetry {
+    return this.sceneView.getCameraArmTelemetry();
   }
 
   dispose(): void {

@@ -105,10 +105,12 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
     .toBeGreaterThan(5);
   await expect(page.getByTestId("hud-grounded")).toHaveText("yes", { timeout: 10_000 });
   await assertSceneDiagnosticsHealthy(page);
+  await expect(page.locator(".reticle")).toBeVisible();
 
   await trackHudEventHistory(page);
   const eventEl = page.getByTestId("hud-event");
 
+  await page.keyboard.press("KeyF");
   await page.keyboard.press("Space");
   await expect
     .poll(async () => (await eventEl.getAttribute("data-event-history")) ?? "", {

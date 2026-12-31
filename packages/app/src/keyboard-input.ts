@@ -60,6 +60,7 @@ export class KeyboardInputSource implements InputSource {
   private readonly target: InputEventTarget;
   private readonly pressed = new Set<string>();
   private jumpLatched = false;
+  private interactLatched = false;
   private resetLatched = false;
   private lookYaw = 0;
   private lookPitch = 0;
@@ -70,6 +71,10 @@ export class KeyboardInputSource implements InputSource {
     target.addEventListener("keyup", this.onKeyUp);
     target.addEventListener("mousemove", this.onMouseMove);
     target.addEventListener("blur", this.onBlur);
+  }
+
+  triggerInteract(): void {
+    this.interactLatched = true;
   }
 
   triggerReset(): void {
@@ -95,10 +100,12 @@ export class KeyboardInputSource implements InputSource {
       lookYaw: radians(this.lookYaw),
       lookPitch: radians(this.lookPitch),
       jump: this.jumpLatched || this.pressed.has("Space"),
+      interact: this.interactLatched,
       reset,
     };
 
     this.jumpLatched = false;
+    this.interactLatched = false;
     this.resetLatched = false;
     return { tick: targetTick, intent };
   }
@@ -118,6 +125,9 @@ export class KeyboardInputSource implements InputSource {
     this.pressed.add(event.code);
     if (event.code === "Space" && event.repeat !== true) {
       this.jumpLatched = true;
+    }
+    if (event.code === "KeyF" && event.repeat !== true) {
+      this.interactLatched = true;
     }
     if (event.code === "KeyR" && event.repeat !== true) {
       this.resetLatched = true;
@@ -144,6 +154,7 @@ export class KeyboardInputSource implements InputSource {
   private readonly onBlur = (): void => {
     this.pressed.clear();
     this.jumpLatched = false;
+    this.interactLatched = false;
     this.resetLatched = false;
   };
 }
