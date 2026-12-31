@@ -82,18 +82,8 @@ export class RollbackArenaWorld {
     this.bodies = built.bodies;
     this.eventQueue = new EventQueue(true);
     this.colliderOwners = buildColliderOwnerMap(this.bodies);
-    this.peerAState = createPeerState(
-      this.world,
-      this.bodies.peerABody,
-      this.bodies.peerACollider,
-      true,
-    );
-    this.peerBState = createPeerState(
-      this.world,
-      this.bodies.peerBBody,
-      this.bodies.peerBCollider,
-      true,
-    );
+    this.peerAState = createPeerState();
+    this.peerBState = createPeerState();
   }
 
   static async create(options: RollbackArenaOptions = {}): Promise<RollbackArenaWorld> {
@@ -119,18 +109,8 @@ export class RollbackArenaWorld {
     const intentB = sanitizeIntent(frame.peerB);
     if (intentA.reset || intentB.reset) {
       serveResetBodies(this.bodies, this.prng);
-      this.peerAState = createPeerState(
-        this.world,
-        this.bodies.peerABody,
-        this.bodies.peerACollider,
-        false,
-      );
-      this.peerBState = createPeerState(
-        this.world,
-        this.bodies.peerBBody,
-        this.bodies.peerBCollider,
-        false,
-      );
+      this.peerAState = createPeerState();
+      this.peerBState = createPeerState();
       this.currentTick = tick(stepTick + 1);
       return { snapshot: this.getSnapshot(), events: [{ tick: stepTick, type: "world_reset" }] };
     }
@@ -193,7 +173,7 @@ export class RollbackArenaWorld {
   restoreBinaryState(state: RollbackBinaryState): void {
     this.assertAlive();
     const restoredCandidate: World | null | undefined = World.restoreSnapshot(state.rapierBytes);
-    if (restoredCandidate === null || restoredCandidate === undefined) {
+    if (!restoredCandidate) {
       throw new Error("Failed to restore Rapier snapshot: corrupt or invalid bytes");
     }
 

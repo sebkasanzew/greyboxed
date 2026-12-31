@@ -164,7 +164,7 @@ export function buildArenaWorld(prng: SeededPrng): { world: World; bodies: Arena
 
 function requireBodyHandle(world: World, expectedHandle: number, label: string): RigidBody {
   const body: RigidBody | null | undefined = world.bodies.get(expectedHandle);
-  if (body === null || body === undefined || body.handle !== expectedHandle) {
+  if (!body || body.handle !== expectedHandle) {
     throw new Error(`Rollback body handle mismatch for ${label}: expected ${expectedHandle}`);
   }
   return body;
@@ -172,7 +172,7 @@ function requireBodyHandle(world: World, expectedHandle: number, label: string):
 
 function requireColliderHandle(world: World, expectedHandle: number, label: string): Collider {
   const collider: Collider | null | undefined = world.colliders.get(expectedHandle);
-  if (collider === null || collider === undefined || collider.handle !== expectedHandle) {
+  if (!collider || collider.handle !== expectedHandle) {
     throw new Error(`Rollback collider handle mismatch for ${label}: expected ${expectedHandle}`);
   }
   return collider;
