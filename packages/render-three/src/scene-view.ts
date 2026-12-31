@@ -128,29 +128,46 @@ export class ThreeSceneView {
       }
     }
 
+    this.updateCamera(frame);
+    this.updateVisualFrames(frame);
+  }
+
+  private updateCamera(frame: RenderFrame): void {
     const player = selectPrimaryPlayer(frame.entities);
-    if (player !== undefined) {
-      const yaw = player.state.lookYaw;
-      const pitch = player.state.lookPitch;
-      this.desiredCameraPos.set(
-        player.position.x + Math.sin(yaw) * CAMERA_DISTANCE,
-        player.position.y + CAMERA_BASE_HEIGHT - Math.sin(pitch) * CAMERA_PITCH_HEIGHT_SCALE,
-        player.position.z + Math.cos(yaw) * CAMERA_DISTANCE,
-      );
+    if (player === undefined) {
+      return;
+    }
+    const yaw = player.state.lookYaw;
+    const pitch = player.state.lookPitch;
+    this.desiredCameraPos.set(
+      player.position.x + Math.sin(yaw) * CAMERA_DISTANCE,
+      player.position.y + CAMERA_BASE_HEIGHT - Math.sin(pitch) * CAMERA_PITCH_HEIGHT_SCALE,
+      player.position.z + Math.cos(yaw) * CAMERA_DISTANCE,
+    );
 
-      const smoothing =
-        !this.cameraInitialized || frame.dtSeconds <= 0
-          ? 1
-          : 1 - Math.exp(-CAMERA_DAMPING_RATE * frame.dtSeconds);
-      this.camera.position.lerp(this.desiredCameraPos, smoothing);
-      this.cameraInitialized = true;
+    const smoothing =
+      !this.cameraInitialized || frame.dtSeconds <= 0
+        ? 1
+        : 1 - Math.exp(-CAMERA_DAMPING_RATE * frame.dtSeconds);
+    this.camera.position.lerp(this.desiredCameraPos, smoothing);
+    this.cameraInitialized = true;
 
-      this.lookTarget.set(
-        player.position.x + CAMERA_LOOK_OFFSET.x,
-        player.position.y + CAMERA_LOOK_OFFSET.y,
-        player.position.z + CAMERA_LOOK_OFFSET.z,
-      );
-      this.camera.lookAt(this.lookTarget);
+    this.lookTarget.set(
+      player.position.x + CAMERA_LOOK_OFFSET.x,
+      player.position.y + CAMERA_LOOK_OFFSET.y,
+      player.position.z + CAMERA_LOOK_OFFSET.z,
+    );
+    this.camera.lookAt(this.lookTarget);
+  }
+
+  private updateVisualFrames(frame: RenderFrame): void {
+    for (const staticVisual of this.staticVisuals) {
+      staticVisual.updateFrame?.(this.camera, undefined, frame.dtSeconds);
+    }
+    for (const entity of frame.entities) {
+      this.entityVisuals
+        .get(entity.id)
+        ?.updateFrame?.(this.camera, entity.animation, frame.dtSeconds);
     }
   }
 

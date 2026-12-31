@@ -1,0 +1,20 @@
+{
+  "assetPath": "assets/raw/props/beacon/beacon.glb",
+  "sourceSha256": "86a5e2086f9c1908d9232400c5be42e1210042b2b3351f9f74f3f580fcf8f7c2",
+  "previewPng": "assets/raw/props/beacon/preview.png",
+  "boundsMeters": {
+    "width": 0.84,
+    "height": 1.6,
+    "depth": 0.84
+  },
+  "pivotMinYMeters": 0,
+  "visualTriangles": 264,
+  "colliderTriangles": 12,
+  "drawCalls": 4,
+  "materialCount": 2,
+  "textureCount": 0,
+  "maxTextureSize": 0,
+  "colliderNodes": ["collider"],
+  "spawnNodes": [],
+  "nonBlankPixelCoverage": 0.1087
+}

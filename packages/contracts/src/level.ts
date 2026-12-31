@@ -33,6 +33,8 @@ export const Vec3MetersSchema = z
   })
   .transform((raw) => vec3Meters(raw.x, raw.y, raw.z));
 
+export type Vec3MetersInput = z.input<typeof Vec3MetersSchema>;
+
 export const QuatSchema = z.object({
   x: z.number().finite(),
   y: z.number().finite(),
@@ -81,6 +83,11 @@ export const ColliderShapeSchema = z.discriminatedUnion("shape", [
 
 export type ColliderShapeSpec = z.output<typeof ColliderShapeSchema>;
 
+export const GlbLodsSchema = z.object({
+  lod1: GlbUrlSchema.optional(),
+  lod2: GlbUrlSchema.optional(),
+});
+
 export const VisualSpecSchema = z.discriminatedUnion("shape", [
   z.object({
     shape: z.literal("box"),
@@ -102,6 +109,7 @@ export const VisualSpecSchema = z.discriminatedUnion("shape", [
     shape: z.literal("glb"),
     url: GlbUrlSchema,
     scale: Vec3MetersSchema.default(vec3Meters(1, 1, 1)),
+    lods: GlbLodsSchema.optional(),
   }),
 ]);
 

@@ -59,6 +59,16 @@ function makeSnapshot(
   };
 }
 
+function withPlayerAnim(
+  snapshot: SimulationSnapshot,
+  animation: { readonly clip: string; readonly speed: number; readonly loop: boolean },
+): SimulationSnapshot {
+  const [player, ...rest] = snapshot.entities;
+  return player === undefined
+    ? snapshot
+    : { ...snapshot, entities: [{ ...player, animation }, ...rest] };
+}
+
 describe("kind-agnostic spatial interpolation", () => {
   it("clamps alpha, lerps vectors, and slerps quaternions across edge cases", () => {
     expect(clampAlpha(Number.NaN)).toBe(1);
@@ -151,5 +161,26 @@ describe("kind-agnostic spatial interpolation", () => {
     const changedFrame = interpolateSnapshots({ previous: curr, current: changedKind }, 0.5);
     expect(changedFrame.entities[0]?.position).toEqual(vec3Meters(20, 1, 2));
     expect(changedFrame.entities[1]?.position).toEqual(vec3Meters(7, 1, 2));
+  });
+
+  it("preserves current animation when present and omits it when absent", () => {
+    const idleAnim = { clip: "idle", speed: 1, loop: true };
+    const runAnim = { clip: "run", speed: 1.5, loop: false };
+    const prevBase = makeSnapshot(1, 0);
+    const currBase = makeSnapshot(2, 4);
+    const prevWithIdle = withPlayerAnim(prevBase, idleAnim);
+    const currWithRun = withPlayerAnim(currBase, runAnim);
+
+    const presentFrame = interpolateSnapshots(
+      { previous: prevWithIdle, current: currWithRun },
+      0.5,
+    );
+    expect(presentFrame.entities[0]?.animation).toEqual(runAnim);
+    expect(presentFrame.entities[1]?.animation).toBeUndefined();
+    expect("animation" in (presentFrame.entities[1] ?? {})).toBe(false);
+
+    const absentFrame = interpolateSnapshots({ previous: prevWithIdle, current: currBase }, 0.5);
+    expect(absentFrame.entities[0]?.animation).toBeUndefined();
+    expect("animation" in (absentFrame.entities[0] ?? {})).toBe(false);
   });
 });
