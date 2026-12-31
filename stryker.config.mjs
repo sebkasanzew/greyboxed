@@ -11,7 +11,7 @@ export default {
     "!packages/sim/src/rapier-runtime.ts",
   ],
   coverageAnalysis: "perTest",
-  ignorePatterns: [".agents", ".claude", ".fallow", "assets", "docs"],
+  ignorePatterns: [".agents", ".claude", ".fallow", ".worktrees", "assets", "docs"],
   incrementalFile: "reports/stryker-incremental.json",
   reporters: ["clear-text", "progress"],
   tempDirName: ".stryker-tmp",

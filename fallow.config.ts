@@ -11,7 +11,7 @@ export default defineConfig({
     "stryker.config.mjs",
     "packages/app/vite.config.ts",
   ],
-  ignorePatterns: [".stryker-tmp/**"],
+  ignorePatterns: [".stryker-tmp/**", ".worktrees/**"],
   duplication: {
     enabled: true,
     minTokens: 50,

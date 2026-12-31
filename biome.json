@@ -14,7 +14,8 @@
       "!**/.stryker-tmp",
       "!**/playwright-report",
       "!**/test-results",
-      "!**/public/assets"
+      "!**/public/assets",
+      "!**/.worktrees"
     ]
   },
   "formatter": {
