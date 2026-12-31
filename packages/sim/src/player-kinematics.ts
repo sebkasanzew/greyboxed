@@ -23,6 +23,7 @@ import {
 import type { RegisteredEntityRecord } from "./checkpoint";
 import type { LevelMechanisms } from "./kinematics-and-triggers";
 import type { DeterministicPhysicsWorld } from "./physics-world";
+import { resolvePlayerInteraction } from "./player-interaction";
 import type { SeededPrng } from "./prng";
 
 const PLAYER_FOOT_RADIUS = PLAYER_CAPSULE_RADIUS * 0.85;
@@ -176,6 +177,7 @@ export function stepPlayerAndMechanisms(params: StepTickParams): {
   const vel = mechanisms.applyPlatformCarry(params.groundEntityId, kin.velocity);
   physics.setLinearVelocity(PLAYER_ENTITY_ID, vel);
   const { collisions, sensorEvents } = physics.step();
+  const interacted = resolvePlayerInteraction(stepTick, intent, physics);
   const triggerEvents = mechanisms.processSensorEvents(
     stepTick,
     sensorEvents,
@@ -194,6 +196,9 @@ export function stepPlayerAndMechanisms(params: StepTickParams): {
     ...buildPlayerStepEvents(stepTick, kin.jumped, wasGrounded, nowGrounded, preVy, collisions),
     ...triggerEvents,
   ];
+  if (interacted !== null) {
+    events.push(interacted);
+  }
   return { groundEntityId, playerState, events };
 }
 

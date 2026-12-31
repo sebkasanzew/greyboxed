@@ -45,6 +45,7 @@ const SIMPLE_EVENT_LABELS: Readonly<
   jumped: "jumped",
   landed: "landed",
   collided: "hit",
+  interacted: "interact",
   world_reset: "reset",
 };
 
@@ -106,7 +107,8 @@ export class DebugHud {
 
     const legend = doc.createElement("div");
     legend.className = "hud-legend";
-    legend.textContent = "WASD Move · Q/E/Drag Look · Space Jump · R Reset · 1/2/3 Levels";
+    legend.textContent =
+      "WASD Move · Q/E/Drag Look · Space Jump · F Interact · R Reset · 1/2/3 Levels";
     this.container.append(legend);
     root.append(this.container);
   }

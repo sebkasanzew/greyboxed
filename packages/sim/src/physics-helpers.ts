@@ -1,4 +1,6 @@
 import {
+  ActiveEvents,
+  CoefficientCombineRule,
   ColliderDesc,
   type EventQueue,
   RigidBodyDesc,
@@ -12,6 +14,7 @@ import type {
   Vec3Meters,
   Vec3MetersPerSecond,
 } from "@greyboxed/contracts";
+import type { BodyRecord } from "./physics-snapshot";
 
 type PhysicsMotion = "fixed" | "dynamic" | "kinematic";
 
@@ -49,6 +52,49 @@ export interface SensorOverlapEvent {
   readonly entered: boolean;
 }
 
+export function spawnBodyInWorld(world: World, spec: PhysicsBodyConfig): BodyRecord {
+  const bodyDesc = createBodyDesc(spec.motion).setTranslation(
+    spec.position.x,
+    spec.position.y,
+    spec.position.z,
+  );
+  if (spec.rotation !== undefined) {
+    bodyDesc.setRotation(spec.rotation);
+  }
+  if (spec.lockRotations === true) {
+    bodyDesc.lockRotations();
+  }
+  const body = world.createRigidBody(bodyDesc);
+  const colliderDesc = buildColliderDesc(spec.collider).setRestitution(0);
+  if (spec.frictionless === true) {
+    colliderDesc.setFriction(0).setFrictionCombineRule(CoefficientCombineRule.Min);
+  } else if (spec.motion === "kinematic") {
+    colliderDesc.setFriction(1);
+  }
+  if (spec.motion === "dynamic") {
+    colliderDesc.setActiveEvents(ActiveEvents.COLLISION_EVENTS);
+  }
+  const collider = world.createCollider(colliderDesc, body);
+  return { body, collider, motion: spec.motion };
+}
+
+export function spawnSensorInWorld(world: World, spec: SensorBodyConfig): BodyRecord {
+  const bodyDesc = RigidBodyDesc.fixed().setTranslation(
+    spec.position.x,
+    spec.position.y,
+    spec.position.z,
+  );
+  if (spec.rotation !== undefined) {
+    bodyDesc.setRotation(spec.rotation);
+  }
+  const body = world.createRigidBody(bodyDesc);
+  const collider = world.createCollider(
+    buildColliderDesc(spec.collider).setSensor(true).setActiveEvents(ActiveEvents.COLLISION_EVENTS),
+    body,
+  );
+  return { body, collider, motion: "fixed" };
+}
+
 export interface PhysicsStepResult {
   readonly collisions: readonly CollisionContactPair[];
   readonly sensorEvents: readonly SensorOverlapEvent[];
@@ -60,7 +106,7 @@ export function createRapierWorld(gravityY: number, timestep: Seconds): World {
   return world;
 }
 
-export function createBodyDesc(motion: PhysicsMotion): RigidBodyDesc {
+function createBodyDesc(motion: PhysicsMotion): RigidBodyDesc {
   if (motion === "fixed") {
     return RigidBodyDesc.fixed();
   }
@@ -70,7 +116,7 @@ export function createBodyDesc(motion: PhysicsMotion): RigidBodyDesc {
   return RigidBodyDesc.dynamic();
 }
 
-export function buildColliderDesc(shape: ColliderShapeSpec): ColliderDesc {
+function buildColliderDesc(shape: ColliderShapeSpec): ColliderDesc {
   if (shape.shape === "box") {
     return ColliderDesc.cuboid(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z);
   }

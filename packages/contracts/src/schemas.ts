@@ -47,6 +47,7 @@ export const PlayerIntentSchema = z
     lookYaw: RawLookYawSchema.default(0),
     lookPitch: RawLookPitchSchema.default(0),
     jump: z.boolean(),
+    interact: z.boolean().default(false),
     reset: z.boolean(),
   })
   .transform((raw) => ({
@@ -55,6 +56,7 @@ export const PlayerIntentSchema = z
     lookYaw: radians(raw.lookYaw),
     lookPitch: radians(raw.lookPitch),
     jump: raw.jump,
+    interact: raw.interact,
     reset: raw.reset,
   }));
 

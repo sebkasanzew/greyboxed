@@ -76,6 +76,10 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     canvas,
     entities: deriveInteractiveEntities(bridge.level),
   });
+  const reticle = root.ownerDocument.createElement("div");
+  reticle.className = "reticle";
+  reticle.setAttribute("aria-hidden", "true");
+  root.append(reticle);
 
   let paused = false;
   let disposed = false;
@@ -224,6 +228,7 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
       input.dispose();
       overlay.dispose();
       hud.dispose();
+      reticle.remove();
       view.dispose();
       bridge.dispose();
       uiAgent.dispose();

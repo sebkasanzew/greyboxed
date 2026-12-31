@@ -1,16 +1,8 @@
-import {
-  ActiveEvents,
-  Ball,
-  CoefficientCombineRule,
-  EventQueue,
-  QueryFilterFlags,
-  RigidBodyDesc,
-  type World,
-} from "@dimforge/rapier3d-deterministic-compat";
+import { EventQueue, type World } from "@dimforge/rapier3d-deterministic-compat";
 import {
   type CheckpointFixedBodyEntry,
   type EntityId,
-  IDENTITY_QUAT,
+  type Meters,
   type Quat,
   type Seconds,
   type Vec3Meters,
@@ -19,15 +11,20 @@ import {
   vec3MetersPerSecond,
 } from "@greyboxed/contracts";
 import {
-  buildColliderDesc,
-  createBodyDesc,
   createRapierWorld,
   drainStepEvents,
   type PhysicsBodyConfig,
   type PhysicsBodyReadout,
   type PhysicsStepResult,
   type SensorBodyConfig,
+  spawnBodyInWorld,
+  spawnSensorInWorld,
 } from "./physics-helpers";
+import {
+  castDynamicRayInWorld,
+  castGroundEntityInWorld,
+  type DynamicRayHit,
+} from "./physics-queries";
 import {
   type BodyRecord,
   collectPhysicsHandles,
@@ -55,54 +52,19 @@ export class DeterministicPhysicsWorld {
 
   spawnBody(spec: PhysicsBodyConfig): void {
     this.assertNewBody(spec.id);
-    const bodyDesc = createBodyDesc(spec.motion).setTranslation(
-      spec.position.x,
-      spec.position.y,
-      spec.position.z,
-    );
-    if (spec.rotation !== undefined) {
-      bodyDesc.setRotation(spec.rotation);
-    }
-    if (spec.lockRotations === true) {
-      bodyDesc.lockRotations();
-    }
-    const body = this.world.createRigidBody(bodyDesc);
-    const colliderDesc = buildColliderDesc(spec.collider).setRestitution(0);
-    if (spec.frictionless === true) {
-      colliderDesc.setFriction(0).setFrictionCombineRule(CoefficientCombineRule.Min);
-    } else if (spec.motion === "kinematic") {
-      colliderDesc.setFriction(1);
-    }
+    const record = spawnBodyInWorld(this.world, spec);
+    this.bodies.set(spec.id, record);
+    this.colliderOwners.set(record.collider.handle, spec.id);
     if (spec.motion === "dynamic") {
-      colliderDesc.setActiveEvents(ActiveEvents.COLLISION_EVENTS);
-    }
-    const collider = this.world.createCollider(colliderDesc, body);
-    this.bodies.set(spec.id, { body, collider, motion: spec.motion });
-    this.colliderOwners.set(collider.handle, spec.id);
-    if (spec.motion === "dynamic") {
-      this.dynamicColliderOwners.set(collider.handle, spec.id);
+      this.dynamicColliderOwners.set(record.collider.handle, spec.id);
     }
   }
 
   spawnSensor(spec: SensorBodyConfig): void {
     this.assertNewBody(spec.id);
-    const bodyDesc = RigidBodyDesc.fixed().setTranslation(
-      spec.position.x,
-      spec.position.y,
-      spec.position.z,
-    );
-    if (spec.rotation !== undefined) {
-      bodyDesc.setRotation(spec.rotation);
-    }
-    const body = this.world.createRigidBody(bodyDesc);
-    const collider = this.world.createCollider(
-      buildColliderDesc(spec.collider)
-        .setSensor(true)
-        .setActiveEvents(ActiveEvents.COLLISION_EVENTS),
-      body,
-    );
-    this.bodies.set(spec.id, { body, collider, motion: "fixed" });
-    this.sensorOwners.set(collider.handle, spec.id);
+    const record = spawnSensorInWorld(this.world, spec);
+    this.bodies.set(spec.id, record);
+    this.sensorOwners.set(record.collider.handle, spec.id);
   }
 
   removeBody(id: EntityId): boolean {
@@ -136,6 +98,11 @@ export class DeterministicPhysicsWorld {
     body.setLinvel({ x: 0, y: 0, z: 0 }, true);
   }
 
+  applyImpulse(id: EntityId, impulse: { x: number; y: number; z: number }): void {
+    const { body } = this.requireBody(id);
+    body.applyImpulse(impulse, true);
+  }
+
   setRotation(id: EntityId, rotation: Quat): void {
     this.requireBody(id).body.setRotation(rotation, true);
   }
@@ -146,22 +113,30 @@ export class DeterministicPhysicsWorld {
     footRadius: number,
     maxCastDistance: number,
   ): EntityId | undefined {
-    const { body, collider } = this.requireBody(id);
-    const pos = body.translation();
-    const hit = this.world.castShape(
-      { x: pos.x, y: pos.y - footOffsetY, z: pos.z },
-      IDENTITY_QUAT,
-      { x: 0, y: -1, z: 0 },
-      new Ball(footRadius),
-      0,
+    return castGroundEntityInWorld(
+      this.world,
+      this.colliderOwners,
+      this.requireBody(id),
+      footOffsetY,
+      footRadius,
       maxCastDistance,
-      true,
-      QueryFilterFlags.EXCLUDE_SENSORS,
-      undefined,
-      collider,
-      body,
     );
-    return hit === null ? undefined : this.colliderOwners.get(hit.collider.handle);
+  }
+
+  castDynamicRay(
+    origin: Vec3Meters,
+    direction: { x: number; y: number; z: number },
+    maxDistance: Meters,
+    excludeEntityId: EntityId,
+  ): DynamicRayHit | null {
+    return castDynamicRayInWorld(
+      this.world,
+      this.dynamicColliderOwners,
+      origin,
+      direction,
+      maxDistance,
+      this.requireBody(excludeEntityId),
+    );
   }
 
   isFootGrounded(

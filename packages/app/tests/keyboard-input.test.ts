@@ -109,9 +109,23 @@ describe("KeyboardInputSource", () => {
     expect(resetFrame.intent.lookYaw).toBe(0);
     expect(resetFrame.intent.lookPitch).toBe(0);
 
+    fakeWin.emitKeyDown({ code: "KeyF", repeat: false });
+    expect(source.sampleFrame(tick(5)).intent.interact).toBe(true);
+    expect(source.sampleFrame(tick(6)).intent.interact).toBe(false);
+
+    fakeWin.emitKeyDown({ code: "KeyF", repeat: true });
+    expect(source.sampleFrame(tick(7)).intent.interact).toBe(false);
+
+    fakeWin.emitKeyDown({ code: "KeyF", repeat: false });
     fakeWin.emitKeyDown({ code: "KeyD", repeat: false });
     fakeWin.emitBlur();
-    expect(source.sampleFrame(tick(5)).intent.moveX).toBe(0);
+    const blurred = source.sampleFrame(tick(8));
+    expect(blurred.intent.moveX).toBe(0);
+    expect(blurred.intent.interact).toBe(false);
+
+    source.triggerInteract();
+    expect(source.sampleFrame(tick(9)).intent.interact).toBe(true);
+    expect(source.sampleFrame(tick(10)).intent.interact).toBe(false);
 
     source.dispose();
     expect(fakeWin.totalListeners).toBe(0);
