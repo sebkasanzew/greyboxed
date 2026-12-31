@@ -5,9 +5,6 @@ for (let i = 0; i < BASE64_ALPHABET.length; i += 1) {
 }
 
 export function encodeBytesToBase64(bytes: Uint8Array): string {
-  if (bytes.length === 0) {
-    return "";
-  }
   const chunks: string[] = [];
   for (let i = 0; i < bytes.length; i += 3) {
     const b0 = bytes[i] ?? 0;
@@ -75,9 +72,6 @@ export function decodeBase64Bytes(
   onError: (message: string) => Error,
 ): Uint8Array {
   const len = encoded.length;
-  if (len === 0) {
-    return new Uint8Array(0);
-  }
   if (len % 4 !== 0) {
     throw onError(`Invalid base64 length: ${String(len)}`);
   }

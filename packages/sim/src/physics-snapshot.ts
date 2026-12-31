@@ -79,13 +79,7 @@ export function restoreBodiesFromSnapshot(
   readonly bodies: Map<EntityId, BodyRecord>;
   readonly dynamicColliderOwners: Map<number, EntityId>;
 } {
-  let restoredWorld: World | null | undefined;
-  try {
-    restoredWorld = World.restoreSnapshot(bytes);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new CheckpointMismatchError(`Failed to restore Rapier snapshot: ${reason}`);
-  }
+  const restoredWorld: World | null | undefined = World.restoreSnapshot(bytes);
   if (!restoredWorld) {
     throw new CheckpointMismatchError("Failed to restore Rapier snapshot: corrupt binary data");
   }

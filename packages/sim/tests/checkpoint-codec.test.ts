@@ -1,6 +1,7 @@
 import {
   DEFAULT_SEED,
   entityId,
+  GROUND_ENTITY_ID,
   meters,
   PLAYER_ENTITY_ID,
   radians,
@@ -15,8 +16,22 @@ import {
   encodeBytesToBase64,
 } from "../src/checkpoint";
 
+function expectMismatch(fn: () => unknown, pattern: RegExp): void {
+  let caught: unknown;
+  try {
+    fn();
+  } catch (error) {
+    caught = error;
+  }
+  expect(caught).toBeInstanceOf(CheckpointMismatchError);
+  if (caught instanceof CheckpointMismatchError) {
+    expect(caught.name).toBe("CheckpointMismatchError");
+    expect(caught.message).toMatch(pattern);
+  }
+}
+
 describe("checkpoint codec and guards", () => {
-  it("round-trips bytes of lengths 0..5 across all base64 padding cases", () => {
+  it("round-trips bytes of lengths 0..6 across all base64 padding cases", () => {
     const samples: ReadonlyArray<readonly [Uint8Array, string]> = [
       [new Uint8Array([]), ""],
       [new Uint8Array([0x66]), "Zg=="],
@@ -24,50 +39,56 @@ describe("checkpoint codec and guards", () => {
       [new Uint8Array([0x66, 0x6f, 0x6f]), "Zm9v"],
       [new Uint8Array([0x00, 0xff, 0x80, 0x7f]), "AP+Afw=="],
       [new Uint8Array([0xde, 0xad, 0xbe, 0xef, 0x42]), "3q2+70I="],
+      [new Uint8Array([0x01, 0x02, 0x03, 0x04, 0x05, 0x06]), "AQIDBAUG"],
     ];
 
     for (const [bytes, expectedBase64] of samples) {
       const encoded = encodeBytesToBase64(bytes);
       expect(encoded).toBe(expectedBase64);
-      expect(decodeBase64ToBytes(encoded)).toEqual(bytes);
+      const decoded = decodeBase64ToBytes(encoded);
+      expect(decoded).toEqual(bytes);
+      expect(decoded.byteLength).toBe(bytes.byteLength);
     }
   });
 
-  it("rejects malformed base64 strings and non-ASCII bytes with CheckpointMismatchError", () => {
-    const malformed = [
-      "abc",
-      "ab=c",
-      "a===",
-      "ab$=",
-      "==== ",
-      "Zm9v=",
-      "====",
-      "Zm8==",
-      "Z===",
-      "Zg=A",
-      "AA=A",
-      "A=AA",
-      "éAAA",
+  it("rejects malformed base64 strings and non-ASCII bytes with descriptive messages", () => {
+    const cases: ReadonlyArray<readonly [string, RegExp]> = [
+      ["abc", /Invalid base64 length: 3/],
+      ["==== ", /Invalid base64 length: 5/],
+      ["Zm9v=", /Invalid base64 length: 5/],
+      ["Zm8==", /Invalid base64 length: 5/],
+      ["ab=c", /Invalid base64 character at index 2/],
+      ["a===", /Invalid base64 character at index 1/],
+      ["ab$=", /Invalid base64 character at index 2/],
+      ["====", /Invalid base64 character at index 0/],
+      ["Z===", /Invalid base64 character at index 1/],
+      ["Zg=A", /Invalid base64 character at index 2/],
+      ["AA=A", /Invalid base64 character at index 2/],
+      ["A=AA", /Invalid base64 character at index 1/],
+      ["\u0080AAA", /Invalid base64 character at index 0/],
+      ["éAAA", /Invalid base64 character at index 0/],
     ];
-    for (const input of malformed) {
-      expect(() => decodeBase64ToBytes(input)).toThrow(CheckpointMismatchError);
+    for (const [input, pattern] of cases) {
+      expectMismatch(() => decodeBase64ToBytes(input), pattern);
     }
     expect(decodeBase64ToBytes("AA==")).toEqual(new Uint8Array([0x00]));
   });
 
   it("throws CheckpointMismatchError when dynamic handles are missing for a registered entity", () => {
-    expect(() =>
-      buildCheckpointEntities(
-        [
-          {
-            id: entityId("orphan"),
-            visual: { shape: "sphere", radius: meters(0.5), colorHex: 0xff0000 },
-            state: { kind: "prop" },
-          },
-        ],
-        new Map(),
-      ),
-    ).toThrow(CheckpointMismatchError);
+    expectMismatch(
+      () =>
+        buildCheckpointEntities(
+          [
+            {
+              id: entityId("orphan"),
+              visual: { shape: "sphere", radius: meters(0.5), colorHex: 0xff0000 },
+              state: { kind: "prop" },
+            },
+          ],
+          new Map(),
+        ),
+      /Missing physics handles for dynamic entity "orphan"/,
+    );
   });
 
   it("rejects incompatible headers, missing player, bad handles, and corrupt bytes without mutating world", async () => {
@@ -86,35 +107,93 @@ describe("checkpoint codec and guards", () => {
       const valid = world.takeCheckpoint();
       const beforeHash = hashSnapshot(world.getSnapshot());
       const modifiedCursor = (valid.prngState + 12345) >>> 0;
-      const badCases = [
-        { ...valid, levelId: "other-level" },
-        { ...valid, tickRate: 30 },
-        { ...valid, physicsRuntime: { id: "jolt", version: RAPIER_PHYSICS_RUNTIME.version } },
-        { ...valid, physicsRuntime: { id: RAPIER_PHYSICS_RUNTIME.id, version: "99.0.0" } },
-        { ...valid, rapierSnapshotBase64: "abc" },
-        { ...valid, rapierSnapshotBase64: encodeBytesToBase64(new Uint8Array([1, 2, 3, 4])) },
-        { ...valid, entities: valid.entities.filter((e) => e.id !== PLAYER_ENTITY_ID) },
-        {
-          ...valid,
-          entities: valid.entities.map((e) =>
-            e.id === PLAYER_ENTITY_ID ? { ...e, state: { kind: "prop" as const } } : e,
+      const decoyPlayer = {
+        id: entityId("decoy"),
+        visual: { shape: "sphere" as const, radius: meters(0.3), colorHex: 0xffffff },
+        state: {
+          kind: "player" as const,
+          grounded: true,
+          lookYaw: radians(0),
+          lookPitch: radians(0),
+        },
+        bodyHandle: 0,
+        colliderHandle: 0,
+      };
+      const badCases: ReadonlyArray<readonly [typeof valid, RegExp]> = [
+        [
+          { ...valid, levelId: "other-level" },
+          /Checkpoint level mismatch: expected greybox-level, received other-level/,
+        ],
+        [{ ...valid, tickRate: 30 }, /Checkpoint tickRate mismatch: expected 60, received 30/],
+        [
+          { ...valid, physicsRuntime: { id: "jolt", version: RAPIER_PHYSICS_RUNTIME.version } },
+          /Checkpoint physics runtime mismatch: expected rapier3d-deterministic@.*, received jolt@/,
+        ],
+        [
+          { ...valid, physicsRuntime: { id: RAPIER_PHYSICS_RUNTIME.id, version: "99.0.0" } },
+          /Checkpoint physics runtime mismatch: .*received rapier3d-deterministic@99\.0\.0/,
+        ],
+        [{ ...valid, rapierSnapshotBase64: "abc" }, /Invalid base64 length: 3/],
+        [
+          { ...valid, rapierSnapshotBase64: encodeBytesToBase64(new Uint8Array([1, 2, 3, 4])) },
+          /Failed to restore Rapier snapshot: corrupt binary data/,
+        ],
+        [
+          { ...valid, entities: valid.entities.filter((e) => e.id !== PLAYER_ENTITY_ID) },
+          new RegExp(`Checkpoint is missing required player entity "${PLAYER_ENTITY_ID}"`),
+        ],
+        [
+          {
+            ...valid,
+            entities: [decoyPlayer, ...valid.entities.filter((e) => e.id !== PLAYER_ENTITY_ID)],
+          },
+          new RegExp(`Checkpoint is missing required player entity "${PLAYER_ENTITY_ID}"`),
+        ],
+        [
+          {
+            ...valid,
+            entities: valid.entities.map((e) =>
+              e.id === PLAYER_ENTITY_ID ? { ...e, state: { kind: "prop" as const } } : e,
+            ),
+          },
+          new RegExp(`Checkpoint is missing required player entity "${PLAYER_ENTITY_ID}"`),
+        ],
+        [
+          {
+            ...valid,
+            fixedBodies: valid.fixedBodies.map((b, i) =>
+              i === 0 ? { ...b, bodyHandle: 99999 } : b,
+            ),
+          },
+          new RegExp(
+            `Checkpoint handle mismatch for fixed entity "${GROUND_ENTITY_ID}" \\(body=99999,`,
           ),
-        },
-        {
-          ...valid,
-          fixedBodies: valid.fixedBodies.map((b, i) => (i === 0 ? { ...b, bodyHandle: 99999 } : b)),
-        },
-        {
-          ...valid,
-          entities: valid.entities.map((e) =>
-            e.id === PLAYER_ENTITY_ID ? { ...e, colliderHandle: 99999 } : e,
+        ],
+        [
+          {
+            ...valid,
+            entities: valid.entities.map((e) =>
+              e.id === PLAYER_ENTITY_ID ? { ...e, bodyHandle: 99999 } : e,
+            ),
+          },
+          new RegExp(
+            `Checkpoint handle mismatch for dynamic entity "${PLAYER_ENTITY_ID}" \\(body=99999,`,
           ),
-        },
+        ],
+        [
+          {
+            ...valid,
+            entities: valid.entities.map((e) =>
+              e.id === PLAYER_ENTITY_ID ? { ...e, colliderHandle: 99999 } : e,
+            ),
+          },
+          new RegExp(
+            `Checkpoint handle mismatch for dynamic entity "${PLAYER_ENTITY_ID}" \\(.*collider=99999\\)`,
+          ),
+        ],
       ];
-      for (const [index, bad] of badCases.entries()) {
-        expect(() => world.restoreCheckpoint(bad), `badCases[${String(index)}]`).toThrow(
-          CheckpointMismatchError,
-        );
+      for (const [bad, pattern] of badCases) {
+        expectMismatch(() => world.restoreCheckpoint(bad), pattern);
         expect(world.tick).toBe(1);
         expect(hashSnapshot(world.getSnapshot())).toBe(beforeHash);
       }

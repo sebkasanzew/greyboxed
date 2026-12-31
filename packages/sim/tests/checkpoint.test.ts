@@ -2,11 +2,13 @@ import {
   DEFAULT_SEED,
   DEFAULT_TICK_RATE,
   entityId,
+  GROUND_ENTITY_ID,
   type InputFrame,
   meters,
   radians,
   SimulationCheckpointSchema,
   type SimulationEvent,
+  selectPrimaryPlayer,
   tick,
   vec3Meters,
 } from "@greyboxed/contracts";
@@ -14,6 +16,7 @@ import { describe, expect, it } from "vitest";
 import {
   CheckpointMismatchError,
   createInputFrame,
+  EMPTY_INTENT,
   hashSnapshot,
   RAPIER_PHYSICS_RUNTIME,
   SimulationHost,
@@ -155,18 +158,44 @@ describe("SimulationWorld and SimulationHost checkpoints", () => {
         expectedTail,
       );
       const resetOut = uninterrupted.step(
-        createInputFrame(tick(TOTAL_TICKS), {
-          moveX: 0,
-          moveZ: 0,
-          lookYaw: radians(0),
-          lookPitch: radians(0),
-          jump: false,
-          reset: true,
-        }),
+        createInputFrame(tick(TOTAL_TICKS), { ...EMPTY_INTENT, reset: true }),
       );
       expect(resetOut.events).toEqual([{ tick: tick(TOTAL_TICKS), type: "world_reset" }]);
     } finally {
       uninterrupted.dispose();
+    }
+  });
+
+  it("emits dynamic-vs-dynamic collided events (and not fixed) after restoreCheckpoint", async () => {
+    const world = await SimulationWorld.create({ seed: DEFAULT_SEED });
+    try {
+      const boxA = entityId("dyn-a");
+      const boxB = entityId("dyn-b");
+      const box = { shape: "box" as const, halfExtents: vec3Meters(0.5, 0.5, 0.5) };
+      const spec = { collider: box, visual: { ...box, colorHex: 0x22c55e } };
+      world.spawnEntity({ id: boxA, position: vec3Meters(6, 0.5, 6), ...spec });
+      world.spawnEntity({ id: boxB, position: vec3Meters(6, 2.0, 6), ...spec });
+      const restored = await SimulationWorld.fromCheckpoint(world.takeCheckpoint());
+      try {
+        const events: SimulationEvent[] = [];
+        for (let t = 0; t < 40; t += 1) {
+          events.push(...restored.step(createInputFrame(tick(t), EMPTY_INTENT)).events);
+        }
+        expect(
+          events.some((e) => e.type === "collided" && e.entityA === boxA && e.entityB === boxB),
+        ).toBe(true);
+        expect(
+          events.some(
+            (e) =>
+              e.type === "collided" &&
+              (e.entityA === GROUND_ENTITY_ID || e.entityB === GROUND_ENTITY_ID),
+          ),
+        ).toBe(false);
+      } finally {
+        restored.dispose();
+      }
+    } finally {
+      world.dispose();
     }
   });
 
@@ -177,20 +206,22 @@ describe("SimulationWorld and SimulationHost checkpoints", () => {
       advanceHost(host, frames, 0, 10);
       const checkpoint = host.takeCheckpoint();
       const checkpointHash = hashSnapshot(host.initialSnapshot);
-
-      advanceHost(host, frames, 10, 15);
+      // Queue a future-tick frame with strong movement to confirm restore clears inputQueue.
+      host.advance(createInputFrame(tick(12), { ...EMPTY_INTENT, moveX: 1 }));
       const preRestoreReplayLength = host.buildReplay().frames.length;
       expect(() => host.restoreCheckpoint({ ...checkpoint, levelId: "wrong-level" })).toThrow(
         CheckpointMismatchError,
       );
       expect(host.buildReplay().frames).toHaveLength(preRestoreReplayLength);
-
       const restoredSnap = host.restoreCheckpoint(checkpoint);
       expect(hashSnapshot(restoredSnap)).toBe(checkpointHash);
-
-      advanceHost(host, frames, 10, 11);
+      const playerStartX = selectPrimaryPlayer(restoredSnap.entities)?.position.x ?? 0;
+      host.advance(createInputFrame(tick(10), EMPTY_INTENT));
+      host.advance(createInputFrame(tick(11), EMPTY_INTENT));
+      const tick12Snap = host.advance(createInputFrame(tick(13), EMPTY_INTENT)).snapshot;
+      expect(selectPrimaryPlayer(tick12Snap.entities)?.position.x).toBeCloseTo(playerStartX, 6);
       const replay = host.buildReplay();
-      expect(replay.frames).toHaveLength(1);
+      expect(replay.frames).toHaveLength(3);
       expect(replay.frames[0]?.tick).toBe(tick(10));
     } finally {
       host.dispose();
