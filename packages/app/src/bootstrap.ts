@@ -89,6 +89,7 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
         return nextLevel;
       }
       view.setLevel(nextLevel);
+      hud.resetLastEvent();
       lastTick = INITIAL_TICK;
       logger.info(`switched level: ${nextLevel.id}`);
       return nextLevel;
