@@ -69,7 +69,33 @@ async function dragStickRightAndAssertMove(page: Page): Promise<void> {
   }
 }
 
-test("reveals touch overlay on touch pointerdown and handles virtual stick and jump", async ({
+async function dragLookPadRightAndAssertYawMove(page: Page): Promise<void> {
+  const selector = '[data-testid="touch-pad-look"]';
+  const box = await page.getByTestId("touch-pad-look").boundingBox();
+  if (box === null) {
+    throw new Error("Missing bounding box for touch-pad-look");
+  }
+  const startX = box.x + box.width * 0.3;
+  const startY = box.y + box.height * 0.3;
+  await dispatchTouchPointer(page, selector, "pointerdown", 4, startX, startY);
+  await dispatchTouchPointer(page, selector, "pointermove", 4, startX + 120, startY);
+  await dispatchTouchPointer(page, selector, "pointerup", 4, startX + 120, startY);
+
+  const posEl = page.getByTestId("hud-pos");
+  const initialX = parsePositionX((await posEl.textContent()) ?? "0");
+  await page.keyboard.down("KeyW");
+  try {
+    await expect
+      .poll(async () => parsePositionX((await posEl.textContent()) ?? "0"), {
+        timeout: 10_000,
+      })
+      .toBeGreaterThan(initialX + 0.5);
+  } finally {
+    await page.keyboard.up("KeyW");
+  }
+}
+
+test("reveals touch overlay on touch pointerdown and handles virtual stick, look pad, and jump", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = attachRuntimeErrorCollectors(page);
@@ -84,6 +110,7 @@ test("reveals touch overlay on touch pointerdown and handles virtual stick and j
   await expect(overlay).toBeVisible();
 
   await dragStickRightAndAssertMove(page);
+  await dragLookPadRightAndAssertYawMove(page);
   await tapTouchControl(page, "touch-btn-jump", 3);
 
   const eventEl = page.getByTestId("hud-event");
