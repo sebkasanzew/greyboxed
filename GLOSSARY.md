@@ -46,6 +46,10 @@ _Avoid_: Adapter, connector, proxy
 Anything that latches discrete actions and samples 3D player intent to produce **Input Frames** for the **Simulation Bridge**: keyboard and pointer controls, a gamepad, or a **Replay**.
 _Avoid_: Controller, input handler
 
+**Scene Diagnostics**:
+A read-only spatial and visual health telemetry report emitted by the view recording rendered geometry counts, camera frustum visibility of **Entities**, clearance above **Level** surfaces, and framebuffer non-blank status.
+_Avoid_: Render dump, debug overlay, frame stats
+
 ## Assets
 
 **Art Bible**:

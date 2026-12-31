@@ -4,6 +4,7 @@ import {
   entityId,
   FIXED_TIMESTEP_SECONDS,
   IDENTITY_QUAT,
+  INITIAL_TICK,
   type LevelConfig,
   meters,
   PLAYER_CAPSULE_HALF_HEIGHT,
@@ -11,6 +12,7 @@ import {
   PLAYER_ENTITY_ID,
   type RenderFrame,
   radians,
+  type SceneDiagnostics,
   tick,
   vec3Meters,
   vec3MetersPerSecond,
@@ -19,7 +21,50 @@ import {
 export interface ViewContractTarget {
   applyFrame(frame: RenderFrame): void;
   resize(width: number, height: number): void;
+  inspectScene(): SceneDiagnostics;
   dispose(): void;
+}
+
+function assertDiagnosticsInvariants(
+  diagnostics: SceneDiagnostics,
+  expectedTick: number,
+  expectedEntityIds: readonly string[],
+): void {
+  expect(typeof diagnostics.backend).toBe("string");
+  expect(diagnostics.backend.length).toBeGreaterThan(0);
+  expect(diagnostics.tick).toBe(expectedTick);
+  expect(diagnostics.drawCalls).toBeGreaterThanOrEqual(0);
+  expect(diagnostics.triangles).toBeGreaterThanOrEqual(0);
+  expect(Number.isFinite(diagnostics.cameraPosition.x)).toBe(true);
+  expect(Number.isFinite(diagnostics.cameraPosition.y)).toBe(true);
+  expect(Number.isFinite(diagnostics.cameraPosition.z)).toBe(true);
+
+  const entityIds = diagnostics.entities.map((entity) => entity.id);
+  expect(entityIds).toEqual(expect.arrayContaining([...expectedEntityIds]));
+  expect(entityIds).toHaveLength(expectedEntityIds.length);
+
+  const visibleFromEntities = diagnostics.entities
+    .filter((entity) => entity.inFrustum)
+    .map((entity) => entity.id);
+  expect(diagnostics.visibleEntityIds).toEqual(visibleFromEntities);
+
+  for (const entity of diagnostics.entities) {
+    expect(entity.distanceToCameraMeters).toBeGreaterThanOrEqual(0);
+    expect(entity.boundingBoxSizeMeters.x).toBeGreaterThanOrEqual(0);
+    expect(entity.boundingBoxSizeMeters.y).toBeGreaterThanOrEqual(0);
+    expect(entity.boundingBoxSizeMeters.z).toBeGreaterThanOrEqual(0);
+    if (entity.groundClearanceMeters !== null) {
+      expect(Number.isFinite(entity.groundClearanceMeters)).toBe(true);
+    }
+  }
+
+  if (diagnostics.framebuffer !== null) {
+    expect(diagnostics.framebuffer.sampledPixels).toBeGreaterThanOrEqual(0);
+    expect(diagnostics.framebuffer.nonBackgroundRatio).toBeGreaterThanOrEqual(0);
+    expect(diagnostics.framebuffer.nonBackgroundRatio).toBeLessThanOrEqual(1);
+    expect(diagnostics.framebuffer.luminanceVariance).toBeGreaterThanOrEqual(0);
+    expect(typeof diagnostics.framebuffer.isBlank).toBe("boolean");
+  }
 }
 
 export function runViewContract(
@@ -114,10 +159,17 @@ export function runViewContract(
         view.resize(0, 0);
         view.resize(-10, 600);
         view.resize(1280, 720);
-        view.applyFrame(frame1);
-        view.applyFrame(frame2);
-        view.dispose();
       }).not.toThrow();
+
+      assertDiagnosticsInvariants(view.inspectScene(), INITIAL_TICK, []);
+
+      view.applyFrame(frame1);
+      assertDiagnosticsInvariants(view.inspectScene(), 1, [PLAYER_ENTITY_ID, propId, sphereId]);
+
+      view.applyFrame(frame2);
+      assertDiagnosticsInvariants(view.inspectScene(), 2, [PLAYER_ENTITY_ID]);
+
+      expect(() => view.dispose()).not.toThrow();
     });
   });
 }
