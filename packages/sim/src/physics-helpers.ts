@@ -99,15 +99,11 @@ function compareCollisionPairs(a: CollisionContactPair, b: CollisionContactPair)
 }
 
 function compareSensorEvents(a: SensorOverlapEvent, b: SensorOverlapEvent): number {
-  const byTrigger = compareIds(a.triggerId, b.triggerId);
-  if (byTrigger !== 0) {
-    return byTrigger;
-  }
-  const byEntity = compareIds(a.entityId, b.entityId);
-  if (byEntity !== 0) {
-    return byEntity;
-  }
-  return a.entered === b.entered ? 0 : a.entered ? 1 : -1;
+  return (
+    compareIds(a.triggerId, b.triggerId) ||
+    compareIds(a.entityId, b.entityId) ||
+    Number(a.entered) - Number(b.entered)
+  );
 }
 
 function recordSensorOverlap(

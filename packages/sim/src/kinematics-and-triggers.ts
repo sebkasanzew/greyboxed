@@ -6,7 +6,6 @@ import {
   type Seconds,
   type SimulationEvent,
   type Tick,
-  type TriggerKind,
   type TriggerVolume,
   type Vec3Meters,
   type Vec3MetersPerSecond,
@@ -47,31 +46,8 @@ function resolveCheckpointRespawn(volume: TriggerVolume, defaultSpawn: Vec3Meter
   );
 }
 
-function buildTriggerStepEvents(
-  stepTick: Tick,
-  sensorEvents: readonly SensorOverlapEvent[],
-  triggerKinds: ReadonlyMap<EntityId, TriggerKind>,
-): SimulationEvent[] {
-  const events: SimulationEvent[] = [];
-  for (const overlap of sensorEvents) {
-    const triggerKind = triggerKinds.get(overlap.triggerId);
-    if (triggerKind === undefined) {
-      continue;
-    }
-    events.push({
-      tick: stepTick,
-      type: overlap.entered ? "trigger_entered" : "trigger_exited",
-      triggerId: overlap.triggerId,
-      triggerKind,
-      entityId: overlap.entityId,
-    });
-  }
-  return events;
-}
-
 export class LevelMechanisms {
-  private readonly triggerVolumesById = new Map<EntityId, TriggerVolume>();
-  private readonly triggerKindsById = new Map<EntityId, TriggerKind>();
+  private readonly triggersById = new Map<EntityId, TriggerVolume>();
   private readonly platformVelocities = new Map<EntityId, Vec3MetersPerSecond>();
   private playerRespawnPoint: Vec3Meters = vec3Meters(0, 0, 0);
 
@@ -83,8 +59,7 @@ export class LevelMechanisms {
     this.playerRespawnPoint = level.playerSpawn;
     for (const volume of level.triggerVolumes) {
       physics.spawnSensor(volume);
-      this.triggerVolumesById.set(volume.id, volume);
-      this.triggerKindsById.set(volume.id, volume.kind);
+      this.triggersById.set(volume.id, volume);
     }
     for (const platform of level.kinematicPlatforms) {
       physics.spawnBody({ ...platform, position: platform.origin, motion: "kinematic" });
@@ -125,17 +100,25 @@ export class LevelMechanisms {
     defaultSpawn: Vec3Meters,
     physics: DeterministicPhysicsWorld,
   ): SimulationEvent[] {
-    const triggerEvents = buildTriggerStepEvents(stepTick, sensorEvents, this.triggerKindsById);
-    for (const event of triggerEvents) {
-      if (event.type !== "trigger_entered" || event.entityId !== PLAYER_ENTITY_ID) {
+    const triggerEvents: SimulationEvent[] = [];
+    for (const overlap of sensorEvents) {
+      const volume = this.triggersById.get(overlap.triggerId);
+      if (volume === undefined) {
         continue;
       }
-      if (event.triggerKind === "checkpoint") {
-        const volume = this.triggerVolumesById.get(event.triggerId);
-        if (volume !== undefined) {
-          this.playerRespawnPoint = resolveCheckpointRespawn(volume, defaultSpawn);
-        }
-      } else if (event.triggerKind === "hazard") {
+      triggerEvents.push({
+        tick: stepTick,
+        type: overlap.entered ? "trigger_entered" : "trigger_exited",
+        triggerId: overlap.triggerId,
+        triggerKind: volume.kind,
+        entityId: overlap.entityId,
+      });
+      if (!overlap.entered || overlap.entityId !== PLAYER_ENTITY_ID) {
+        continue;
+      }
+      if (volume.kind === "checkpoint") {
+        this.playerRespawnPoint = resolveCheckpointRespawn(volume, defaultSpawn);
+      } else if (volume.kind === "hazard") {
         physics.setTranslationAndZeroVelocity(PLAYER_ENTITY_ID, this.playerRespawnPoint);
       }
     }
@@ -147,8 +130,7 @@ export class LevelMechanisms {
   }
 
   clear(): void {
-    this.triggerVolumesById.clear();
-    this.triggerKindsById.clear();
+    this.triggersById.clear();
     this.platformVelocities.clear();
   }
 }
