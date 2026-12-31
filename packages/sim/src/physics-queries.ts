@@ -23,14 +23,13 @@ export interface DynamicRayHit {
 
 const MIN_RAY_DIRECTION_LENGTH = 1e-6;
 
-export function castGroundEntityInWorld(
+export function castFootGroundColliderHandle(
   world: World,
-  colliderOwners: ReadonlyMap<number, EntityId>,
   record: { readonly body: RigidBody; readonly collider: Collider },
   footOffsetY: number,
   footRadius: number,
   maxCastDistance: number,
-): EntityId | undefined {
+): number | null {
   const pos = record.body.translation();
   const hit = world.castShape(
     { x: pos.x, y: pos.y - footOffsetY, z: pos.z },
@@ -45,7 +44,19 @@ export function castGroundEntityInWorld(
     record.collider,
     record.body,
   );
-  return hit === null ? undefined : colliderOwners.get(hit.collider.handle);
+  return hit === null ? null : hit.collider.handle;
+}
+
+export function castGroundEntityInWorld(
+  world: World,
+  colliderOwners: ReadonlyMap<number, EntityId>,
+  record: { readonly body: RigidBody; readonly collider: Collider },
+  footOffsetY: number,
+  footRadius: number,
+  maxCastDistance: number,
+): EntityId | undefined {
+  const handle = castFootGroundColliderHandle(world, record, footOffsetY, footRadius, maxCastDistance);
+  return handle === null ? undefined : colliderOwners.get(handle);
 }
 
 export function castDynamicRayInWorld(

@@ -27,6 +27,10 @@ export {
   type InstancedPoolView,
   type InstancedPoolViewOptions,
 } from "./instanced-pool-view";
+export {
+  createNetcodePlaygroundView,
+  type NetcodePlaygroundView,
+} from "./netcode-playground-view";
 export { type PreviewRenderTelemetry, renderAssetContactSheet } from "./preview-renderer";
 export {
   createReplayGhostView,

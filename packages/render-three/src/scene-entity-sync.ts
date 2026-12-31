@@ -1,7 +1,7 @@
 import type { EntityId, RenderFrame, SimulationEvent } from "@greyboxed/contracts";
 import type { PerspectiveCamera, Scene } from "three";
 import type { GlbSceneLoader } from "./asset-loader";
-import { createVisual, type ManagedVisual } from "./visual-factory";
+import { createVisual, type ManagedVisual, applyEntityTransform } from "./visual-factory";
 
 const EVENT_HIGHLIGHT_SECONDS = 0.16;
 
@@ -27,13 +27,7 @@ export class SceneEntitySync {
         scene.add(visual.root);
       }
       visual.root.visible = showEntities;
-      visual.root.position.set(entity.position.x, entity.position.y, entity.position.z);
-      visual.root.quaternion.set(
-        entity.rotation.x,
-        entity.rotation.y,
-        entity.rotation.z,
-        entity.rotation.w,
-      );
+      applyEntityTransform(visual, entity);
       this.updateHighlight(entity.id, visual, frame.dtSeconds);
     }
     for (const [id, visual] of this.visuals) {

@@ -28,6 +28,15 @@ export {
   runReplay,
 } from "./replay";
 export {
+  CONTESTED_BALL_ENTITY_ID,
+  PEER_A_ENTITY_ID,
+  PEER_B_ENTITY_ID,
+  type PeerPairInputFrame,
+  type RollbackArenaOptions,
+  RollbackArenaWorld,
+  type RollbackBinaryState,
+} from "./rollback-arena";
+export {
   type SimulationOptions,
   SimulationWorld,
   type SpawnEntitySpec,
