@@ -16,6 +16,14 @@ _Avoid_: Frame, update, step (as a noun)
 The static spatial description of a playable 3D space (collision geometry, visual scenery, gravity, spawn points), known before the first **Tick** and unchanged while it runs.
 _Avoid_: Arena, map, stage
 
+**Trigger Volume**:
+A static, non-solid spatial region of a **Level** that detects **Entity** entry and exit to emit **Simulation Events** or apply deterministic rules such as hazards, checkpoints, or goals.
+_Avoid_: Zone, sensor box, hitbox
+
+**Kinematic Platform**:
+A **Level**-defined **Entity** whose 3D trajectory is driven deterministically by **Tick** count rather than forces, carrying dynamic **Entities** riding on it.
+_Avoid_: Moving prop, elevator script
+
 **Entity**:
 A distinct dynamic thing inside the **Simulation** with its own identity, 3D spatial transform, visual representation, and kind-specific state that changes from **Tick** to **Tick**.
 _Avoid_: Object, actor, game object

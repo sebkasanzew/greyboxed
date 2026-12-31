@@ -1,4 +1,4 @@
-import type { VisualSpec } from "./level";
+import type { TriggerKind, VisualSpec } from "./level";
 import type {
   EntityId,
   MetersPerSecond,
@@ -22,7 +22,11 @@ export interface PropEntityState {
   readonly kind: "prop";
 }
 
-export type EntityState = PlayerEntityState | PropEntityState;
+export interface KinematicPlatformEntityState {
+  readonly kind: "kinematic_platform";
+}
+
+export type EntityState = PlayerEntityState | PropEntityState | KinematicPlatformEntityState;
 
 export interface EntityAnimationState {
   readonly clip: string;
@@ -59,6 +63,20 @@ export type SimulationEvent =
       readonly type: "collided";
       readonly entityA: EntityId;
       readonly entityB: EntityId;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "trigger_entered";
+      readonly triggerId: EntityId;
+      readonly triggerKind: TriggerKind;
+      readonly entityId: EntityId;
+    }
+  | {
+      readonly tick: Tick;
+      readonly type: "trigger_exited";
+      readonly triggerId: EntityId;
+      readonly triggerKind: TriggerKind;
+      readonly entityId: EntityId;
     }
   | {
       readonly tick: Tick;

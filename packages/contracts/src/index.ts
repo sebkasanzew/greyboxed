@@ -37,6 +37,7 @@ export {
   PROP_HALF_EXTENT,
   STEP_PLATFORM_ENTITY_ID,
 } from "./constants";
+export { DEFAULT_LEVEL_CONFIG } from "./default-level";
 export type {
   EntitySpatialDiagnostic,
   FramebufferHealth,
@@ -46,7 +47,8 @@ export {
   assertGlbUrl,
   ColliderShapeSchema,
   type ColliderShapeSpec,
-  DEFAULT_LEVEL_CONFIG,
+  type KinematicPlatformSpec,
+  KinematicPlatformSpecSchema,
   type LevelColliderManifest,
   LevelColliderManifestSchema,
   type LevelConfig,
@@ -59,6 +61,10 @@ export {
   RandomXzRangeSchema,
   type StaticLevelObject,
   StaticLevelObjectSchema,
+  type TriggerKind,
+  TriggerKindSchema,
+  type TriggerVolume,
+  TriggerVolumeSchema,
   type Vec3MetersInput,
   Vec3MetersSchema,
   type VisualSpec,
@@ -106,6 +112,7 @@ export {
   type EntitySnapshot,
   type EntityState,
   isPlayerEntity,
+  type KinematicPlatformEntityState,
   type PlayerEntitySnapshot,
   type PlayerEntityState,
   type PropEntityState,
