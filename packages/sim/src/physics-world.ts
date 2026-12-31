@@ -2,14 +2,12 @@ import {
   ActiveEvents,
   Ball,
   CoefficientCombineRule,
-  type Collider,
-  ColliderDesc,
   EventQueue,
-  type RigidBody,
   RigidBodyDesc,
-  World,
+  type World,
 } from "@dimforge/rapier3d-deterministic-compat";
 import {
+  type CheckpointFixedBodyEntry,
   type ColliderShapeSpec,
   type EntityId,
   IDENTITY_QUAT,
@@ -20,8 +18,16 @@ import {
   vec3Meters,
   vec3MetersPerSecond,
 } from "@greyboxed/contracts";
-
-type PhysicsMotion = "fixed" | "dynamic";
+import {
+  type BodyRecord,
+  buildColliderDesc,
+  collectPhysicsHandles,
+  createRapierWorld,
+  type PhysicsHandlePair,
+  type PhysicsMotion,
+  type PhysicsSnapshotData,
+  restoreBodiesFromSnapshot,
+} from "./physics-snapshot";
 
 interface PhysicsBodyConfig {
   readonly id: EntityId;
@@ -44,35 +50,11 @@ interface CollisionContactPair {
   readonly entityB: EntityId;
 }
 
-interface BodyRecord {
-  readonly body: RigidBody;
-  readonly collider: Collider;
-}
-
-function buildColliderDesc(shape: ColliderShapeSpec): ColliderDesc {
-  if (shape.shape === "box") {
-    return ColliderDesc.cuboid(shape.halfExtents.x, shape.halfExtents.y, shape.halfExtents.z);
-  }
-  if (shape.shape === "sphere") {
-    return ColliderDesc.ball(shape.radius);
-  }
-  if (shape.shape === "capsule") {
-    return ColliderDesc.capsule(shape.halfHeight, shape.radius);
-  }
-  return ColliderDesc.trimesh(Float32Array.from(shape.vertices), Uint32Array.from(shape.indices));
-}
-
-function createRapierWorld(gravityY: number, timestep: Seconds): World {
-  const world = new World({ x: 0, y: gravityY, z: 0 });
-  world.integrationParameters.dt = timestep;
-  return world;
-}
-
 export class DeterministicPhysicsWorld {
   private readonly gravityY: number;
   private readonly timestep: Seconds;
-  private readonly bodies = new Map<EntityId, BodyRecord>();
-  private readonly dynamicColliderOwners = new Map<number, EntityId>();
+  private bodies = new Map<EntityId, BodyRecord>();
+  private dynamicColliderOwners = new Map<number, EntityId>();
   private world: World;
   private eventQueue: EventQueue;
 
@@ -106,7 +88,7 @@ export class DeterministicPhysicsWorld {
     }
 
     const collider = this.world.createCollider(colliderDesc, body);
-    this.bodies.set(spec.id, { body, collider });
+    this.bodies.set(spec.id, { body, collider, motion: spec.motion });
     if (spec.motion === "dynamic") {
       this.dynamicColliderOwners.set(collider.handle, spec.id);
     }
@@ -193,6 +175,27 @@ export class DeterministicPhysicsWorld {
         const pair = pairsByKey.get(key);
         return pair !== undefined ? [pair] : [];
       });
+  }
+
+  takePhysicsSnapshot(): PhysicsSnapshotData {
+    return {
+      bytes: this.world.takeSnapshot(),
+      ...collectPhysicsHandles(this.bodies),
+    };
+  }
+
+  restorePhysicsSnapshot(
+    bytes: Uint8Array,
+    fixedHandles: readonly CheckpointFixedBodyEntry[],
+    dynamicHandles: ReadonlyMap<EntityId, PhysicsHandlePair>,
+  ): void {
+    const restored = restoreBodiesFromSnapshot(bytes, fixedHandles, dynamicHandles);
+    this.eventQueue.free();
+    this.world.free();
+    this.world = restored.world;
+    this.eventQueue = new EventQueue(true);
+    this.bodies = restored.bodies;
+    this.dynamicColliderOwners = restored.dynamicColliderOwners;
   }
 
   reset(): void {

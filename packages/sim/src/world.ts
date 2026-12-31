@@ -14,12 +14,12 @@ import {
   type LevelConfigInput,
   LevelConfigSchema,
   type PhysicsRuntimeIdentity,
-  PLAYER_CAPSULE_HALF_HEIGHT,
-  PLAYER_CAPSULE_RADIUS,
   PLAYER_ENTITY_ID,
   type PlayerEntityState,
   type PlayerIntent,
-  radians,
+  type SimulationCheckpoint,
+  type SimulationCheckpointInput,
+  SimulationCheckpointSchema,
   type SimulationEvent,
   type SimulationSnapshot,
   type SimulationStepOutput,
@@ -28,24 +28,22 @@ import {
   type Vec3Meters,
   type VisualSpec,
 } from "@greyboxed/contracts";
+import {
+  buildEntityRegistryFromCheckpoint,
+  createSimulationCheckpoint,
+  decodeAndValidateCheckpoint,
+  type RegisteredEntityRecord,
+} from "./checkpoint";
 import { sanitizeIntent } from "./input";
 import { DeterministicPhysicsWorld } from "./physics-world";
 import {
   buildPlayerStepEvents,
   computePlayerKinematics,
-  resolvePropSpawnPosition,
+  populateInitialLevel,
+  samplePlayerGrounded,
 } from "./player-kinematics";
 import { SeededPrng } from "./prng";
 import { initRapier, RAPIER_PHYSICS_RUNTIME } from "./rapier-runtime";
-
-const PLAYER_FOOT_RADIUS = PLAYER_CAPSULE_RADIUS * 0.85;
-const PLAYER_FOOT_CAST = PLAYER_CAPSULE_RADIUS - PLAYER_FOOT_RADIUS + 0.08;
-const PLAYER_CAPSULE = {
-  shape: "capsule",
-  halfHeight: PLAYER_CAPSULE_HALF_HEIGHT,
-  radius: PLAYER_CAPSULE_RADIUS,
-} as const;
-const PLAYER_VISUAL: VisualSpec = { ...PLAYER_CAPSULE, colorHex: 0x38bdf8 };
 
 export interface SimulationOptions {
   readonly seed?: number;
@@ -61,19 +59,13 @@ export interface SpawnEntitySpec {
   readonly state?: EntityState;
 }
 
-interface RegisteredEntity {
-  readonly id: EntityId;
-  readonly visual: VisualSpec;
-  state: EntityState;
-}
-
 export class SimulationWorld {
   readonly level: LevelConfig;
   readonly config: GameConfig;
   private readonly physics: DeterministicPhysicsWorld;
   private readonly prng: SeededPrng;
-  private readonly dynamicEntities = new Map<EntityId, RegisteredEntity>();
-  private playerRecord!: RegisteredEntity;
+  private dynamicEntities = new Map<EntityId, RegisteredEntityRecord>();
+  private playerRecord!: RegisteredEntityRecord;
   private playerState!: PlayerEntityState;
   private currentTick: Tick = INITIAL_TICK;
 
@@ -94,6 +86,21 @@ export class SimulationWorld {
       seed: options.seed ?? options.config?.seed ?? DEFAULT_GAME_CONFIG.seed,
     });
     return new SimulationWorld(level, config);
+  }
+
+  static async fromCheckpoint(
+    rawCheckpoint: SimulationCheckpointInput,
+    options: Omit<SimulationOptions, "seed"> = {},
+  ): Promise<SimulationWorld> {
+    const checkpoint = SimulationCheckpointSchema.parse(rawCheckpoint);
+    const world = await SimulationWorld.create({ ...options, seed: checkpoint.seed });
+    try {
+      world.restoreCheckpoint(checkpoint);
+      return world;
+    } catch (error) {
+      world.dispose();
+      throw error;
+    }
   }
 
   get tick(): Tick {
@@ -151,6 +158,42 @@ export class SimulationWorld {
     return { tick: this.currentTick, seed: this.config.seed, entities };
   }
 
+  takeCheckpoint(): SimulationCheckpoint {
+    const snap = this.physics.takePhysicsSnapshot();
+    return createSimulationCheckpoint({
+      tick: this.currentTick,
+      seed: this.config.seed,
+      prngState: this.prng.stateCursor,
+      levelId: this.level.id,
+      tickRate: this.config.tickRate,
+      physicsRuntime: this.physicsRuntime,
+      rapierBytes: snap.bytes,
+      fixedBodies: snap.fixedHandles,
+      records: this.dynamicEntities.values(),
+      dynamicHandles: snap.dynamicHandles,
+    });
+  }
+
+  restoreCheckpoint(rawCheckpoint: SimulationCheckpointInput): void {
+    const decoded = decodeAndValidateCheckpoint(
+      rawCheckpoint,
+      this.level,
+      this.config,
+      this.physicsRuntime,
+    );
+    const registry = buildEntityRegistryFromCheckpoint(decoded.checkpoint.entities);
+    this.physics.restorePhysicsSnapshot(
+      decoded.rapierBytes,
+      decoded.fixedHandles,
+      decoded.dynamicHandles,
+    );
+    this.dynamicEntities = registry.entities;
+    this.playerRecord = registry.playerRecord;
+    this.playerState = registry.playerState;
+    this.prng.restoreStateCursor(decoded.checkpoint.prngState);
+    this.currentTick = decoded.checkpoint.tick;
+  }
+
   dispose(): void {
     this.dynamicEntities.clear();
     this.physics.dispose();
@@ -169,7 +212,7 @@ export class SimulationWorld {
     this.physics.setRotation(PLAYER_ENTITY_ID, kinematics.rotation);
     this.physics.setLinearVelocity(PLAYER_ENTITY_ID, kinematics.velocity);
     const collisions = this.physics.step();
-    const nowGrounded = this.samplePlayerGrounded();
+    const nowGrounded = samplePlayerGrounded(this.physics);
     this.playerState = {
       kind: "player",
       grounded: nowGrounded,
@@ -194,41 +237,10 @@ export class SimulationWorld {
     this.populateInitialWorld();
   }
 
-  private samplePlayerGrounded(): boolean {
-    return this.physics.isFootGrounded(
-      PLAYER_ENTITY_ID,
-      PLAYER_CAPSULE_HALF_HEIGHT,
-      PLAYER_FOOT_RADIUS,
-      PLAYER_FOOT_CAST,
-    );
-  }
-
   private populateInitialWorld(): void {
-    for (const staticObj of this.level.staticObjects) {
-      this.physics.spawnBody({ ...staticObj, motion: "fixed" });
-    }
-    this.physics.spawnBody({
-      id: PLAYER_ENTITY_ID,
-      motion: "dynamic",
-      position: this.level.playerSpawn,
-      collider: PLAYER_CAPSULE,
-      lockRotations: true,
-      frictionless: true,
-    });
-    this.playerState = {
-      kind: "player",
-      grounded: this.samplePlayerGrounded(),
-      lookYaw: radians(0),
-      lookPitch: radians(0),
-    };
-    this.playerRecord = {
-      id: PLAYER_ENTITY_ID,
-      visual: PLAYER_VISUAL,
-      state: this.playerState,
-    };
-    this.dynamicEntities.set(PLAYER_ENTITY_ID, this.playerRecord);
-    for (const propSpec of this.level.props) {
-      this.spawnEntity({ ...propSpec, position: resolvePropSpawnPosition(propSpec, this.prng) });
-    }
+    const initial = populateInitialLevel(this.physics, this.level, this.prng);
+    this.dynamicEntities = initial.entities;
+    this.playerRecord = initial.playerRecord;
+    this.playerState = initial.playerState;
   }
 }

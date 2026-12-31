@@ -1,24 +1,94 @@
 import {
   type EntityId,
+  type LevelConfig,
   type LevelPropSpawn,
   type MetersPerSecond,
   metersPerSecond,
+  PLAYER_CAPSULE_HALF_HEIGHT,
+  PLAYER_CAPSULE_RADIUS,
   PLAYER_ENTITY_ID,
+  type PlayerEntityState,
   type PlayerIntent,
   type Quat,
+  radians,
   type SimulationEvent,
   type Tick,
   type Vec3Meters,
   type Vec3MetersPerSecond,
+  type VisualSpec,
   vec3Meters,
   vec3MetersPerSecond,
   yawToQuat,
 } from "@greyboxed/contracts";
+import type { RegisteredEntityRecord } from "./checkpoint";
+import type { DeterministicPhysicsWorld } from "./physics-world";
 import type { SeededPrng } from "./prng";
+
+const PLAYER_FOOT_RADIUS = PLAYER_CAPSULE_RADIUS * 0.85;
+const PLAYER_FOOT_CAST = PLAYER_CAPSULE_RADIUS - PLAYER_FOOT_RADIUS + 0.08;
+const PLAYER_CAPSULE = {
+  shape: "capsule",
+  halfHeight: PLAYER_CAPSULE_HALF_HEIGHT,
+  radius: PLAYER_CAPSULE_RADIUS,
+} as const;
+const PLAYER_VISUAL: VisualSpec = { ...PLAYER_CAPSULE, colorHex: 0x38bdf8 };
 
 const MAX_JUMP_VERTICAL_VELOCITY = 0.1;
 
-export function resolvePropSpawnPosition(propSpec: LevelPropSpawn, prng: SeededPrng): Vec3Meters {
+export function samplePlayerGrounded(physics: DeterministicPhysicsWorld): boolean {
+  return physics.isFootGrounded(
+    PLAYER_ENTITY_ID,
+    PLAYER_CAPSULE_HALF_HEIGHT,
+    PLAYER_FOOT_RADIUS,
+    PLAYER_FOOT_CAST,
+  );
+}
+
+export function populateInitialLevel(
+  physics: DeterministicPhysicsWorld,
+  level: LevelConfig,
+  prng: SeededPrng,
+): {
+  readonly entities: Map<EntityId, RegisteredEntityRecord>;
+  readonly playerRecord: RegisteredEntityRecord;
+  readonly playerState: PlayerEntityState;
+} {
+  for (const staticObj of level.staticObjects) {
+    physics.spawnBody({ ...staticObj, motion: "fixed" });
+  }
+  physics.spawnBody({
+    id: PLAYER_ENTITY_ID,
+    motion: "dynamic",
+    position: level.playerSpawn,
+    collider: PLAYER_CAPSULE,
+    lockRotations: true,
+    frictionless: true,
+  });
+  const playerState: PlayerEntityState = {
+    kind: "player",
+    grounded: samplePlayerGrounded(physics),
+    lookYaw: radians(0),
+    lookPitch: radians(0),
+  };
+  const playerRecord: RegisteredEntityRecord = {
+    id: PLAYER_ENTITY_ID,
+    visual: PLAYER_VISUAL,
+    state: playerState,
+  };
+  const entities = new Map<EntityId, RegisteredEntityRecord>([[PLAYER_ENTITY_ID, playerRecord]]);
+  for (const propSpec of level.props) {
+    const position = resolvePropSpawnPosition(propSpec, prng);
+    physics.spawnBody({ ...propSpec, position, motion: "dynamic" });
+    entities.set(propSpec.id, {
+      id: propSpec.id,
+      visual: propSpec.visual,
+      state: { kind: "prop" },
+    });
+  }
+  return { entities, playerRecord, playerState };
+}
+
+function resolvePropSpawnPosition(propSpec: LevelPropSpawn, prng: SeededPrng): Vec3Meters {
   const range = propSpec.randomXz;
   if (range === undefined) {
     return propSpec.position;

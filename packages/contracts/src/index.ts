@@ -5,6 +5,16 @@ export {
   PropAssetManifestSchema,
 } from "./assets";
 export {
+  type CheckpointEntityEntry,
+  CheckpointEntityEntrySchema,
+  type CheckpointFixedBodyEntry,
+  CheckpointFixedBodyEntrySchema,
+  EntityStateSchema,
+  type SimulationCheckpoint,
+  type SimulationCheckpointInput,
+  SimulationCheckpointSchema,
+} from "./checkpoint";
+export {
   DEFAULT_GRAVITY_Y,
   DEFAULT_SEED,
   DEFAULT_TICK_RATE,

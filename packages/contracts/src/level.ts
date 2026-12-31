@@ -107,7 +107,7 @@ export const VisualSpecSchema = z.discriminatedUnion("shape", [
 
 export type VisualSpec = z.output<typeof VisualSpecSchema>;
 
-const EntityIdFieldSchema = z
+export const EntityIdFieldSchema = z
   .string()
   .trim()
   .min(1)

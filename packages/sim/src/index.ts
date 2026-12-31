@@ -1,3 +1,4 @@
+export { CheckpointMismatchError } from "./checkpoint";
 export { SimulationHost } from "./host";
 export {
   createInputFrame,
