@@ -1,4 +1,4 @@
-import type { ColliderShapeSpec, VisualSpec } from "@greyboxed/contracts";
+import type { ColliderShapeSpec, EntitySnapshot, VisualSpec } from "@greyboxed/contracts";
 import { BoxGeometry, CapsuleGeometry, Mesh, MeshStandardMaterial, SphereGeometry } from "three";
 import type { GlbSceneLoader } from "./asset-loader";
 import { createGlbVisual, type ManagedVisual } from "./glb-visual";
@@ -40,6 +40,17 @@ function createPrimitiveMesh(spec: Exclude<VisualSpec, { readonly shape: "glb" }
     },
   };
 }
+
+export function applyEntityTransform(visual: ManagedVisual, entity: EntitySnapshot): void {
+  visual.root.position.set(entity.position.x, entity.position.y, entity.position.z);
+  visual.root.quaternion.set(
+    entity.rotation.x,
+    entity.rotation.y,
+    entity.rotation.z,
+    entity.rotation.w,
+  );
+}
+
 
 export function createVisual(spec: VisualSpec, loader: GlbSceneLoader): ManagedVisual {
   if (spec.shape === "glb") {

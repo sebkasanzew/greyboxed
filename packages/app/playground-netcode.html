@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed — rollback netcode playground</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b1220;
+        --panel: rgb(15 23 42 / 90%);
+        --border: #334155;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --danger: #fb7185;
+        --ok: #34d399;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+      }
+      .layout {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+        height: 100%;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 14px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--border);
+      }
+      header h1 {
+        font-size: 13px;
+        margin: 0 8px 0 0;
+        color: var(--accent);
+      }
+      label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        color: var(--muted);
+      }
+      select, button {
+        background: #1e293b;
+        color: var(--text);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 4px 8px;
+        font-family: inherit;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--accent); }
+      button.primary {
+        background: #0284c7;
+        border-color: #38bdf8;
+        color: #ffffff;
+        font-weight: 600;
+      }
+      button:disabled { opacity: 0.55; cursor: wait; }
+      .stage {
+        position: relative;
+        min-height: 360px;
+        overflow: hidden;
+      }
+      #netcode-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .telemetry {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        background: rgb(15 23 42 / 84%);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        display: grid;
+        grid-template-columns: repeat(2, auto);
+        gap: 3px 14px;
+        pointer-events: none;
+      }
+      .telemetry .k { color: var(--muted); }
+      .telemetry .v { text-align: right; font-variant-numeric: tabular-nums; }
+      .telemetry .v.ok { color: var(--ok); }
+      .telemetry .v.bad { color: var(--danger); font-weight: 700; }
+      .legend {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        background: rgb(15 23 42 / 84%);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 10px;
+        line-height: 1.5;
+        pointer-events: none;
+      }
+      .matrix-panel {
+        background: var(--panel);
+        border-top: 1px solid var(--border);
+        padding: 8px 14px;
+        max-height: 220px;
+        overflow: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      th, td {
+        padding: 3px 8px;
+        border-bottom: 1px solid #1e293b;
+        text-align: right;
+      }
+      th:first-child, td:first-child { text-align: left; }
+      .ok-cell { color: var(--ok); font-weight: 600; }
+      .bad-cell { color: var(--danger); font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div class="layout">
+      <header>
+        <h1>GGPO Rollback Spike (60 Hz)</h1>
+        <label>
+          Mode
+          <select id="ctrl-mode" data-testid="ctrl-mode">
+            <option value="rollback" selected>Rollback</option>
+            <option value="naive-predict">Naive Predict</option>
+            <option value="lockstep">Lockstep</option>
+          </select>
+        </label>
+        <label>
+          RTT
+          <select id="ctrl-rtt" data-testid="ctrl-rtt">
+            <option value="0">0 ms</option>
+            <option value="60">60 ms</option>
+            <option value="120" selected>120 ms</option>
+            <option value="200">200 ms</option>
+          </select>
+        </label>
+        <label>
+          Jitter
+          <select id="ctrl-jitter" data-testid="ctrl-jitter">
+            <option value="0">0 ms</option>
+            <option value="15" selected>15 ms</option>
+            <option value="35">35 ms</option>
+          </select>
+        </label>
+        <label>
+          Input Delay
+          <select id="ctrl-delay" data-testid="ctrl-delay">
+            <option value="0">0 ticks</option>
+            <option value="1" selected>1 tick</option>
+            <option value="2">2 ticks</option>
+          </select>
+        </label>
+        <label>
+          Input
+          <select id="ctrl-input" data-testid="ctrl-input">
+            <option value="bots" selected>2-Bot Duel</option>
+            <option value="manual">Manual WASD+Space</option>
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" id="ctrl-ghost" data-testid="ctrl-ghost" checked />
+          Oracle Ghost
+        </label>
+        <button id="btn-reset" type="button" data-testid="btn-reset">Reset</button>
+        <button id="btn-matrix" type="button" class="primary" data-testid="btn-matrix" disabled>
+          Initializing...
+        </button>
+      </header>
+      <div class="stage">
+        <canvas id="netcode-canvas" data-testid="netcode-canvas"></canvas>
+        <div class="telemetry" data-testid="telemetry-panel">
+          <span class="k">Tick / Confirmed</span><span class="v" id="stat-ticks">0 / 0</span>
+          <span class="k">Rollbacks</span><span class="v" id="stat-rollbacks">0</span>
+          <span class="k">Max Depth</span><span class="v" id="stat-depth">0 ticks</span>
+          <span class="k">Avg Rollback ms</span><span class="v" id="stat-ms">0.00 ms</span>
+          <span class="k">Snapshot Bytes</span><span class="v" id="stat-bytes">0 B</span>
+          <span class="k">Desyncs</span><span class="v ok" id="stat-desyncs" data-testid="stat-desyncs">0</span>
+          <span class="k">Oracle Error</span><span class="v" id="stat-err">0.000 m</span>
+          <span class="k">Stall Ticks</span><span class="v" id="stat-stalls">0</span>
+        </div>
+        <div class="legend">
+          <div><strong style="color:#38bdf8">Solid Cyan</strong> Peer A (local)</div>
+          <div><strong style="color:#fb7185">Solid Coral</strong> Peer B (predicted)</div>
+          <div><strong style="color:#fbbf24">Solid Amber</strong> Contested Ball</div>
+          <div><strong style="color:#cbd5e1">Wireframe</strong> Reference Oracle Ghost</div>
+        </div>
+      </div>
+      <section class="matrix-panel">
+        <div id="matrix-status" data-testid="matrix-status">
+          Click "Run Automated Latency Matrix" to benchmark 60 / 120 / 200 ms RTT (jitter 20 ms).
+        </div>
+        <div id="matrix-output" data-testid="matrix-output"></div>
+      </section>
+    </div>
+    <script type="module" src="/src/playground-netcode-main.ts"></script>
+  </body>
+</html>

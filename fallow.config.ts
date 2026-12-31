@@ -5,6 +5,7 @@ export default defineConfig({
   supportEntry: [
     "fallow.config.ts",
     "scripts/*.ts",
+    "packages/app/src/playground-netcode-main.ts",
     "packages/app/src/preview-main.ts",
     "packages/app/examples/ui-sdk-main.ts",
     "packages/app/examples/camera-raycast-main.ts",
