@@ -14,6 +14,19 @@ export class SeededPrng {
     this.state = nextSeed >>> 0;
   }
 
+  get stateCursor(): number {
+    return this.state;
+  }
+
+  restoreStateCursor(cursor: number): void {
+    if (!Number.isInteger(cursor) || cursor < 0 || cursor > 0xffff_ffff) {
+      throw new RangeError(
+        `PRNG state cursor must be a uint32 integer, received ${String(cursor)}`,
+      );
+    }
+    this.state = cursor >>> 0;
+  }
+
   nextUint32(): number {
     this.state = (this.state + MULBERRY_INCREMENT) >>> 0;
     let value = this.state;

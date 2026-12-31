@@ -9,9 +9,21 @@ import {
 } from "./constants";
 import { metersPerSecond, radians, seconds, seed, tick } from "./units";
 
+export const Uint32Schema = z.number().int().min(0).max(0xffff_ffff);
+
+const RawLookYawSchema = z.number().finite();
+const RawLookPitchSchema = z
+  .number()
+  .finite()
+  .min(0 - MAX_LOOK_PITCH_RADIANS)
+  .max(MAX_LOOK_PITCH_RADIANS);
+
+export const LookYawSchema = RawLookYawSchema.transform((value) => radians(value));
+export const LookPitchSchema = RawLookPitchSchema.transform((value) => radians(value));
+
 export const GameConfigSchema = z
   .object({
-    seed: z.number().int().min(0).max(0xffff_ffff).default(DEFAULT_SEED),
+    seed: Uint32Schema.default(DEFAULT_SEED),
     tickRate: z.number().int().positive().default(DEFAULT_TICK_RATE),
     fixedTimestepSeconds: z.number().finite().positive().default(FIXED_TIMESTEP_SECONDS),
     moveSpeed: z.number().finite().positive().default(PLAYER_MOVE_SPEED),
@@ -32,13 +44,8 @@ export const PlayerIntentSchema = z
   .object({
     moveX: z.number().finite().min(-1).max(1),
     moveZ: z.number().finite().min(-1).max(1),
-    lookYaw: z.number().finite().default(0),
-    lookPitch: z
-      .number()
-      .finite()
-      .min(0 - MAX_LOOK_PITCH_RADIANS)
-      .max(MAX_LOOK_PITCH_RADIANS)
-      .default(0),
+    lookYaw: RawLookYawSchema.default(0),
+    lookPitch: RawLookPitchSchema.default(0),
     jump: z.boolean(),
     reset: z.boolean(),
   })
@@ -76,7 +83,7 @@ export type PhysicsRuntimeIdentity = z.output<typeof PhysicsRuntimeIdentitySchem
 
 export const ReplayHeaderSchema = z
   .object({
-    seed: z.number().int().min(0).max(0xffff_ffff),
+    seed: Uint32Schema,
     levelId: z.string().trim().min(1),
     tickRate: z.number().int().positive(),
     physicsRuntime: PhysicsRuntimeIdentitySchema,

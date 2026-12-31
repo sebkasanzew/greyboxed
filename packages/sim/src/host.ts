@@ -3,6 +3,8 @@ import type {
   LevelConfig,
   Replay,
   SimulationBridgeOptions,
+  SimulationCheckpoint,
+  SimulationCheckpointInput,
   SimulationSnapshot,
   SimulationStepOutput,
 } from "@greyboxed/contracts";
@@ -10,22 +12,26 @@ import { InputFrameQueue } from "./input";
 import { ReplayRecorder } from "./replay";
 import { SimulationWorld } from "./world";
 
+function createRecorder(world: SimulationWorld): ReplayRecorder {
+  return new ReplayRecorder({
+    seed: world.config.seed,
+    levelId: world.level.id,
+    tickRate: world.config.tickRate,
+    physicsRuntime: world.physicsRuntime,
+  });
+}
+
 export class SimulationHost {
   readonly level: LevelConfig;
   private readonly world: SimulationWorld;
   private readonly inputQueue: InputFrameQueue;
-  private readonly recorder: ReplayRecorder;
+  private recorder: ReplayRecorder;
 
   private constructor(world: SimulationWorld) {
     this.world = world;
     this.level = world.level;
     this.inputQueue = new InputFrameQueue();
-    this.recorder = new ReplayRecorder({
-      seed: world.config.seed,
-      levelId: world.level.id,
-      tickRate: world.config.tickRate,
-      physicsRuntime: world.physicsRuntime,
-    });
+    this.recorder = createRecorder(world);
   }
 
   static async create(options: SimulationBridgeOptions = {}): Promise<SimulationHost> {
@@ -42,6 +48,17 @@ export class SimulationHost {
     const dueFrame = this.inputQueue.consumeForTick(this.world.tick);
     this.recorder.record(dueFrame);
     return this.world.step(dueFrame);
+  }
+
+  takeCheckpoint(): SimulationCheckpoint {
+    return this.world.takeCheckpoint();
+  }
+
+  restoreCheckpoint(rawCheckpoint: SimulationCheckpointInput): SimulationSnapshot {
+    this.world.restoreCheckpoint(rawCheckpoint);
+    this.inputQueue.clear();
+    this.recorder = createRecorder(this.world);
+    return this.world.getSnapshot();
   }
 
   buildReplay(): Replay {

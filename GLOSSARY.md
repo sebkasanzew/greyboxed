@@ -36,6 +36,10 @@ _Avoid_: Input event, keypress, command
 A recorded seed, **Level** identity, physics runtime identity, and sequence of **Input Frames** that reproduces a run exactly; invalid when the **Level** or physics runtime version differs.
 _Avoid_: Recording, demo, save
 
+**Simulation Checkpoint**:
+A self-contained, restorable capture of the **Simulation** at a specific **Tick** (including its full solver state, deterministic random generator position, and dynamic **Entities**) that allows execution to continue or rewind bit-exactly without replaying prior **Ticks**; invalid when the **Level**, tick rate, or physics runtime identity differs.
+_Avoid_: Save file, state dump, snapshot (as a synonym)
+
 ## Seams
 
 **Simulation Bridge**:

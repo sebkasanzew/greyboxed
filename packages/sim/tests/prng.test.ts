@@ -38,4 +38,28 @@ describe("SeededPrng", () => {
     expect(() => prng.nextRange(Number.NaN, 5)).toThrow(/Invalid range/);
     expect(() => prng.nextRange(0, Number.POSITIVE_INFINITY)).toThrow(/Invalid range/);
   });
+
+  it("captures and restores uint32 state cursor and rejects invalid cursors", () => {
+    const prng = new SeededPrng(seed(99));
+    prng.nextUint32();
+    prng.nextUint32();
+    const cursor = prng.stateCursor;
+    const expected = [prng.nextUint32(), prng.nextUint32(), prng.nextUint32()];
+
+    prng.nextUint32();
+    prng.restoreStateCursor(cursor);
+    expect([prng.nextUint32(), prng.nextUint32(), prng.nextUint32()]).toEqual(expected);
+
+    prng.restoreStateCursor(0);
+    expect(prng.stateCursor).toBe(0);
+    prng.restoreStateCursor(0xffff_ffff);
+    expect(prng.stateCursor).toBe(0xffff_ffff);
+
+    prng.reset(seed(99));
+    expect(prng.stateCursor).toBe(99);
+
+    for (const invalid of [-1, 0x1_0000_0000, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => prng.restoreStateCursor(invalid)).toThrow(RangeError);
+    }
+  });
 });
