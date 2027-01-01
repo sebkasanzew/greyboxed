@@ -128,9 +128,7 @@ export class DevWorkbenchController {
         host.view.setInspectSelectedId(this.state.selectedId);
         this.pushSnapshot();
       },
-      onDropFile: (file) => {
-        void actions.importFile(file);
-      },
+      onDropFile: (file) => void actions.importFile(file),
     });
     publishSpikeState(this.state, this.mode, this.latestFrame, this.lastGlbReport);
   }

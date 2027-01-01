@@ -1,0 +1,224 @@
+@import "../src/dev-workbench/tokens.css";
+
+:root {
+  --gb-ghost: #e879f9;
+  --ri-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ri-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background:
+    radial-gradient(circle at 18% 12%, rgb(56 189 248 / 12%), transparent 42%),
+    radial-gradient(circle at 82% 88%, rgb(20 184 166 / 10%), transparent 40%), #0b1120;
+  color: var(--gb-text);
+  font-family: var(--ri-font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  overflow: hidden;
+}
+
+#app {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  height: 100dvh;
+  min-height: 0;
+}
+
+.ri-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  background: var(--gb-surface);
+  backdrop-filter: var(--gb-blur);
+  -webkit-backdrop-filter: var(--gb-blur);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 7%),
+    inset 0 -1px 0 rgb(0 0 0 / 28%);
+  z-index: 10;
+}
+
+.ri-header-left,
+.ri-header-actions,
+.ri-transport-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ri-divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgb(255 255 255 / 12%);
+  flex-shrink: 0;
+}
+
+.ri-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  color: var(--gb-text);
+  white-space: nowrap;
+}
+
+.ri-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--gb-surface-subtle);
+  color: var(--gb-text);
+  font-family: var(--ri-font-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 90ms ease;
+}
+
+.ri-btn:hover:not(:disabled) {
+  background: var(--gb-surface-hover);
+}
+
+.ri-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.ri-btn:focus-visible {
+  outline: 2px solid var(--gb-accent);
+  outline-offset: 2px;
+}
+
+.ri-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.ri-btn-primary {
+  background: var(--gb-accent);
+  color: #05131f;
+  font-weight: 650;
+}
+
+.ri-btn-primary:hover:not(:disabled) {
+  background: #7dd3fc;
+}
+
+.ri-btn-ghost {
+  background: transparent;
+  color: var(--gb-muted);
+}
+
+.ri-btn-ghost:hover:not(:disabled) {
+  background: var(--gb-surface-subtle);
+  color: var(--gb-text);
+}
+
+.ri-btn-danger {
+  background: rgb(248 113 113 / 16%);
+  color: #fecaca;
+}
+
+.ri-btn-danger:hover:not(:disabled) {
+  background: rgb(248 113 113 / 26%);
+  color: #fee2e2;
+}
+
+.ri-btn-icon {
+  min-width: 30px;
+  padding: 0 8px;
+}
+
+input[type="file"] {
+  display: none;
+}
+
+.ri-error-banner {
+  padding: 7px 14px;
+  background: rgb(248 113 113 / 16%);
+  color: #fecaca;
+  font-size: 11.5px;
+  font-weight: 500;
+  box-shadow: inset 0 -1px 0 rgb(248 113 113 / 28%);
+}
+
+.ri-viewport {
+  position: relative;
+  min-height: 180px;
+  overflow: hidden;
+}
+
+.ri-viewport canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.ri-viewport canvas:active {
+  cursor: grabbing;
+}
+
+.ri-float-pill {
+  position: absolute;
+  top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--gb-surface);
+  backdrop-filter: var(--gb-blur);
+  -webkit-backdrop-filter: var(--gb-blur);
+  box-shadow: var(--gb-shadow), var(--gb-ring);
+  font-size: 11px;
+  color: var(--gb-muted);
+  pointer-events: none;
+}
+
+.ri-legend {
+  left: 12px;
+  color: var(--gb-text);
+}
+
+.ri-orbit-hint {
+  right: 12px;
+}
+
+.ri-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.ri-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}

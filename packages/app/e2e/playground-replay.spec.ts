@@ -65,6 +65,13 @@ test("replay inspector demo diverges at tick 75, scrubs cleanly, and logs empiri
 
   await page.goto("/examples/replay-inspector.html");
 
+  const backGame = page.getByTestId("link-back-game");
+  await expect(backGame).toBeVisible();
+  await expect(backGame).toHaveAttribute("href", "/");
+  const backWorkbench = page.getByTestId("link-back-workbench");
+  await expect(backWorkbench).toBeVisible();
+  await expect(backWorkbench).toHaveAttribute("href", "/?dev=1");
+
   const canvas = page.getByTestId("replay-canvas");
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
