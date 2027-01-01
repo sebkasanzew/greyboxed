@@ -1,19 +1,5 @@
 import { expect, test } from "@playwright/test";
-
-interface SnapshotItem {
-  readonly ref: string;
-  readonly component: string;
-  readonly label?: string;
-  readonly actions: readonly string[];
-  readonly checked?: unknown;
-  readonly value?: unknown;
-  readonly selected?: unknown;
-}
-
-interface AgentActResult {
-  readonly ok: boolean;
-  readonly error?: { readonly step: number; readonly message: string };
-}
+import { actWithUiSdk, getUiSdkSnapshot } from "./ui-sdk-agent-types";
 
 interface PlaygroundState {
   readonly paused: boolean;
@@ -26,12 +12,6 @@ interface PlaygroundState {
 
 declare global {
   interface Window {
-    __UI_SDK_AGENT__?: {
-      snapshot(): SnapshotItem[];
-      act(input: {
-        steps: readonly { ref: string; action: string; args?: readonly unknown[] }[];
-      }): Promise<AgentActResult>;
-    };
     __UI_SDK_PLAYGROUND_STATE__?: PlaygroundState;
   }
 }
@@ -78,13 +58,7 @@ test("exposes 2D HUD and 3D entities via @ui-sdk agent bridge with zero errors",
     )
     .toBeGreaterThanOrEqual(5);
 
-  const snapshot = await page.evaluate(() => {
-    const agent = window["__UI_SDK_AGENT__"];
-    if (agent === undefined) {
-      throw new Error("Missing __UI_SDK_AGENT__");
-    }
-    return agent.snapshot();
-  });
+  const snapshot = await getUiSdkSnapshot(page);
 
   const labels = snapshot.map((item) => item.label);
   expect(labels).toContain("Simulation Paused");
@@ -93,19 +67,11 @@ test("exposes 2D HUD and 3D entities via @ui-sdk agent bridge with zero errors",
   expect(labels).toContain("player-1");
   expect(labels).toContain("prop-landmark-1");
 
-  const actResult = await page.evaluate(async () => {
-    const agent = window["__UI_SDK_AGENT__"];
-    if (agent === undefined) {
-      throw new Error("Missing __UI_SDK_AGENT__");
-    }
-    return agent.act({
-      steps: [
-        { ref: "Simulation Paused", action: "setChecked", args: [true] },
-        { ref: "Camera View Preset", action: "setValue", args: ["top-down"] },
-        { ref: "prop-landmark-1", action: "setSelected", args: [true] },
-      ],
-    });
-  });
+  const actResult = await actWithUiSdk(page, [
+    { ref: "Simulation Paused", action: "setChecked", args: [true] },
+    { ref: "Camera View Preset", action: "setValue", args: ["top-down"] },
+    { ref: "prop-landmark-1", action: "setSelected", args: [true] },
+  ]);
 
   expect(actResult.ok).toBe(true);
 

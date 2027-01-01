@@ -72,6 +72,10 @@ export class KeyboardInputSource implements InputSource {
     target.addEventListener("blur", this.onBlur);
   }
 
+  triggerReset(): void {
+    this.resetLatched = true;
+  }
+
   sampleFrame(targetTick: Tick): InputFrame {
     const yawDelta =
       (this.axis(MOVE_KEYS.turnLeft) - this.axis(MOVE_KEYS.turnRight)) * KEY_YAW_STEP;

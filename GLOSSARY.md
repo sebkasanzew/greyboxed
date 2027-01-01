@@ -62,6 +62,10 @@ _Avoid_: Controller, input handler
 A read-only spatial and visual health telemetry report emitted by the view recording rendered geometry counts, camera frustum visibility of **Entities**, clearance above **Level** surfaces, and framebuffer non-blank status.
 _Avoid_: Render dump, debug overlay, frame stats
 
+**Semantic 3D Bridge**:
+The thin `@greyboxed/app` layer that mirrors 2D HUD controls and a bounded set of interactive **Entities** as accessible, agent-addressable DOM primitives synchronized bidirectionally with canvas picking and selection highlights, without entering **Simulation** or renderer packages.
+_Avoid_: DOM engine, UI-in-3D framework
+
 ## Assets
 
 **Art Bible**:

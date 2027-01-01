@@ -1,59 +1,26 @@
 import {
   DEFAULT_SEED,
-  type InputFrame,
-  type InputSource,
+  FIXED_TIMESTEP_SECONDS,
   LANDMARK_PROP_ENTITY_ID,
   PLAYER_ENTITY_ID,
   type RenderFrame,
-  type Tick,
 } from "@greyboxed/contracts";
-import type { CameraPreset, UiSdkPlaygroundView } from "@greyboxed/render-three";
+import type { CameraPreset, ThreeRenderViewPort } from "@greyboxed/render-three";
 import { createSimulationBridge } from "./bridge";
 import { KeyboardInputSource } from "./keyboard-input";
 import {
-  createPlaygroundAgent,
   type PlaygroundDebugState,
   type PlaygroundEntityTelemetry,
 } from "./playground-ui-sdk-agent";
-import {
-  type EntityBadgeConfig,
-  PlaygroundHud,
-  registerUiSdkHudElements,
-} from "./playground-ui-sdk-hud";
+import { PlaygroundHud } from "./playground-ui-sdk-hud";
+import { createAppUiAgent } from "./ui/agent-bridge";
+import { type EntityBadgeConfig, SceneEntityOverlay } from "./ui/scene-entity-overlay";
+import { registerUiSdkElements } from "./ui/scene-entity-primitive";
 
 const INTERACTIVE_ENTITIES: readonly EntityBadgeConfig[] = [
   { id: PLAYER_ENTITY_ID, label: "player-1", kind: "player" },
   { id: LANDMARK_PROP_ENTITY_ID, label: "prop-landmark-1", kind: "prop" },
 ];
-
-class ResettableInputSource implements InputSource {
-  private readonly base: InputSource;
-  private resetLatched = false;
-
-  constructor(base: InputSource) {
-    this.base = base;
-  }
-
-  triggerReset(): void {
-    this.resetLatched = true;
-  }
-
-  sampleFrame(targetTick: Tick): InputFrame {
-    const frame = this.base.sampleFrame(targetTick);
-    if (!this.resetLatched) {
-      return frame;
-    }
-    this.resetLatched = false;
-    return {
-      tick: frame.tick,
-      intent: { ...frame.intent, reset: true },
-    };
-  }
-
-  dispose(): void {
-    this.base.dispose();
-  }
-}
 
 const ORIGIN = { x: 0, y: 0, z: 0 } as const;
 
@@ -69,13 +36,11 @@ function readScreenCoords(
 function projectTelemetryEntry(
   cfg: EntityBadgeConfig,
   frame: RenderFrame,
-  view: UiSdkPlaygroundView,
-  hud: PlaygroundHud,
+  view: ThreeRenderViewPort,
   width: number,
   height: number,
 ): PlaygroundEntityTelemetry {
   const projected = view.projectEntityToScreen(cfg.id, width, height);
-  hud.updateBadgePosition(cfg.id, projected);
   const pos = frame.entities.find((entry) => entry.id === cfg.id)?.position ?? ORIGIN;
   return {
     id: cfg.id,
@@ -88,24 +53,26 @@ function projectTelemetryEntry(
 
 async function boot(): Promise<void> {
   // Create agent BEFORE mounting any @ui-sdk components so it captures all registrations.
-  const agent = createPlaygroundAgent();
+  const uiAgent = createAppUiAgent();
 
   const canvas = document.querySelector<HTMLCanvasElement>("#pg-canvas");
   const panel = document.querySelector<HTMLElement>("#pg-panel");
-  const overlay = document.querySelector<HTMLElement>("#pg-overlay");
-  if (canvas === null || panel === null || overlay === null) {
+  const overlayEl = document.querySelector<HTMLElement>("#pg-overlay");
+  if (canvas === null || panel === null || overlayEl === null) {
     throw new Error("Missing playground DOM mount nodes");
   }
 
-  const bridge = await createSimulationBridge("local", { seed: DEFAULT_SEED });
-  await registerUiSdkHudElements();
-  const { createUiSdkPlaygroundView } = await import("@greyboxed/render-three");
-  const view = await createUiSdkPlaygroundView({
+  const [bridge, { createThreeView }] = await Promise.all([
+    createSimulationBridge("local", { seed: DEFAULT_SEED }),
+    import("@greyboxed/render-three"),
+    registerUiSdkElements(),
+  ]);
+  const view = await createThreeView({
     canvas,
     level: bridge.level,
     backend: "auto",
   });
-  const input = new ResettableInputSource(new KeyboardInputSource(window));
+  const input = new KeyboardInputSource(window);
 
   let paused = false;
   let cameraPreset: CameraPreset = "follow";
@@ -116,7 +83,7 @@ async function boot(): Promise<void> {
   let width = Math.max(canvas.clientWidth, 1);
   let height = Math.max(canvas.clientHeight, 1);
 
-  const hud = new PlaygroundHud(panel, overlay, agent, INTERACTIVE_ENTITIES, {
+  const hud = new PlaygroundHud(panel, uiAgent.agent, {
     onPausedChange(nextPaused, source): void {
       paused = nextPaused;
       lastEventSource = source;
@@ -131,15 +98,21 @@ async function boot(): Promise<void> {
       resetCount += 1;
       input.triggerReset();
       if (paused) {
-        lastFrame = bridge.advanceFrame(1 / 60, input);
+        lastFrame = bridge.advanceFrame(FIXED_TIMESTEP_SECONDS, input);
         view.applyFrame(lastFrame);
       }
     },
-    onEntitySelect(id, source): void {
+  });
+
+  const overlay = new SceneEntityOverlay(overlayEl, view, {
+    canvas,
+    entities: INTERACTIVE_ENTITIES,
+    badgeClassName: "pg-entity-badge",
+    dotClassName: "pg-dot",
+    onSelect(id, source): void {
       selectedEntityId = id;
       lastEventSource = source;
-      view.setSelectedEntity(id);
-      hud.setSelectedEntity(id);
+      hud.refreshSnapshot();
     },
   });
 
@@ -147,28 +120,16 @@ async function boot(): Promise<void> {
     width = Math.max(canvas.clientWidth, 1);
     height = Math.max(canvas.clientHeight, 1);
     view.resize(width, height);
+    overlay.updatePositions(width, height);
   };
   syncSize();
   const resizeObserver = new ResizeObserver(syncSize);
   resizeObserver.observe(canvas);
 
-  canvas.addEventListener("pointerdown", (event) => {
-    const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) {
-      return;
-    }
-    const ndcX = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    const ndcY = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-    const picked = view.pickEntityAtNdc(ndcX, ndcY);
-    selectedEntityId = picked;
-    lastEventSource = "mouse";
-    view.setSelectedEntity(picked);
-    hud.setSelectedEntity(picked);
-  });
-
   const publishTelemetry = (): void => {
+    overlay.updatePositions(width, height);
     const entities = INTERACTIVE_ENTITIES.map((cfg) =>
-      projectTelemetryEntry(cfg, lastFrame, view, hud, width, height),
+      projectTelemetryEntry(cfg, lastFrame, view, width, height),
     );
     const state: PlaygroundDebugState = {
       paused,
@@ -215,9 +176,11 @@ async function boot(): Promise<void> {
     window.cancelAnimationFrame(rafId);
     resizeObserver.disconnect();
     input.dispose();
+    overlay.dispose();
     hud.dispose();
     view.dispose();
     bridge.dispose();
+    uiAgent.dispose();
   });
 }
 
