@@ -1,0 +1,182 @@
+import type { SubsystemAudit } from "./oss-audit-data";
+
+export const FUTURE_AUDITS: readonly SubsystemAudit[] = [
+  {
+    id: "sculta-quarantine",
+    name: "sculta-3d Asset Compiler",
+    area: "scripts/assets-build.ts",
+    verdict: "Quarantine / Freeze",
+    priority: 2,
+    customLoc: 0,
+    customSummary: "Pinned behind .glb contract; CI tests catch breaking compiler updates.",
+    rationale:
+      "Per PR #29 decision, CI validates outputs instead of removing sculta-3d. Still avoid coupling runtime code to compiler internals; keep manifold-3d or headless Blender bpy as escape hatches.",
+    triggerToRevisit: "Evaluate manifold-3d or Blender bpy if sculta-3d breaks or stalls.",
+    candidates: [
+      {
+        name: "wrong-nebula/sculta",
+        url: "https://github.com/wrong-nebula/sculta",
+        license: "MIT",
+        stars: "~13k-40k+",
+        maintenance: "Active (pre-1.0)",
+        notes: "Validated via normalized .glb contract tests in CI.",
+      },
+      {
+        name: "elalish/manifold (escape hatch)",
+        url: "https://github.com/elalish/manifold",
+        license: "Apache-2.0",
+        stars: "~2.5k",
+        maintenance: "Active (WASM)",
+        notes: "Deterministic CSG boolean fallback.",
+      },
+    ],
+  },
+  {
+    id: "lane-b-ai-gen",
+    name: "Lane B AI Mesh Generation",
+    area: "scripts/assets-generate.ts",
+    verdict: "Quarantine / Freeze",
+    priority: 2,
+    customLoc: 0,
+    customSummary: "Provider glue for optional AI 3D mesh generation.",
+    rationale:
+      "Generative 3D APIs churn rapidly. Keep frozen behind optional CLI script until a real project needs automated mesh generation.",
+    triggerToRevisit: "Unfreeze only for a concrete product requirement.",
+    candidates: [],
+  },
+  {
+    id: "network-transport",
+    name: "Live Network Transport (WebRTC / Rooms)",
+    area: "future networking",
+    verdict: "Adopt Later",
+    priority: 3,
+    customLoc: 0,
+    customSummary: "Local GGPO rollback engine is shipped (#24) using deterministic loop pipe.",
+    rationale:
+      "Pair RollbackArenaWorld with @trystero-p2p/core for serverless P2P or Colyseus for authoritative rooms when shipping online multiplayer.",
+    triggerToRevisit: "When a game built on this template enters online playtesting.",
+    candidates: [
+      {
+        name: "@trystero-p2p/core",
+        url: "https://github.com/dmotz/trystero",
+        license: "MIT",
+        stars: "~2.9k",
+        maintenance: "Active",
+        notes: "Serverless WebRTC P2P lobbies and data channels.",
+      },
+      {
+        name: "colyseus/colyseus",
+        url: "https://github.com/colyseus/colyseus",
+        license: "MIT",
+        stars: "~7.6k",
+        maintenance: "Active",
+        notes: "Authoritative rooms and matchmaking.",
+      },
+    ],
+  },
+  {
+    id: "sampled-audio-music",
+    name: "Sampled Audio & Music Stems",
+    area: "packages/app/src/audio",
+    verdict: "Adopt Later",
+    priority: 3,
+    customLoc: 0,
+    customSummary: "Procedural SFX via ZzFX is shipped (#16).",
+    rationale:
+      "Add howler.js only when a project needs streamed .ogg/.mp3 music, voice acting, or large audio sprites.",
+    triggerToRevisit: "When adding licensed music or voiceover assets.",
+    candidates: [
+      {
+        name: "goldfire/howler.js",
+        url: "https://github.com/goldfire/howler.js",
+        license: "MIT",
+        stars: "~25.5k",
+        maintenance: "Stable (~7 KB gz)",
+        notes: "Complements procedural ZzFX voices.",
+      },
+    ],
+  },
+  {
+    id: "character-controller",
+    name: "Advanced Character Controller (Stairs / Slopes)",
+    area: "packages/sim",
+    verdict: "Adopt Later",
+    priority: 3,
+    customLoc: 0,
+    customSummary: "Grounded kinematic movement + jumping on greybox geometry.",
+    rationale:
+      "Adopt Rapier's built-in KinematicCharacterController (0 KB extra) when levels add autostep stairs and steep ramps.",
+    triggerToRevisit: "When building multi-story stair/slope levels.",
+    candidates: [
+      {
+        name: "Rapier KinematicCharacterController",
+        url: "https://rapier.rs/docs/user_guides/javascript/character_controller/",
+        license: "Apache-2.0",
+        stars: "Already installed",
+        maintenance: "rapier3d-deterministic-compat",
+        notes: "Built-in autostep and snap-to-ground.",
+      },
+    ],
+  },
+  {
+    id: "live-three-mcp",
+    name: "Live Three.js Scene MCP Server",
+    area: "local dev tooling",
+    verdict: "Adopt Later",
+    priority: 3,
+    customLoc: 0,
+    customSummary: "stats-gl (#36) and visual-debug skill cover frame metrics and shader checks.",
+    rationale:
+      "A live Three.js MCP lets agents query the running scene graph interactively, closing the remaining gap with PlayCanvas's editor-mcp-server.",
+    triggerToRevisit: "When debugging complex multi-light/material scenes interactively.",
+    candidates: [
+      {
+        name: "DmitriyGolub/threejs-devtools-mcp",
+        url: "https://github.com/DmitriyGolub/threejs-devtools-mcp",
+        license: "MIT",
+        stars: "~64",
+        maintenance: "Active",
+        notes: "Live Three.js scene-graph inspection MCP.",
+      },
+      {
+        name: "BabylonJS/Spector.js",
+        url: "https://github.com/BabylonJS/Spector.js",
+        license: "MIT",
+        stars: "~1.6k",
+        maintenance: "Stable",
+        notes: "WebGL2 frame capture for draw call debugging.",
+      },
+    ],
+  },
+  {
+    id: "navmesh-webxr-sab",
+    name: "Navmesh AI, WebXR & COOP/COEP SAB",
+    area: "future capabilities",
+    verdict: "Adopt Later",
+    priority: 4,
+    customLoc: 0,
+    customSummary:
+      "Transferable Float32Array ping-pong is shipped (#17) without COOP/COEP headers.",
+    rationale:
+      "Only add ringbuf.js (SharedArrayBuffer), recast-navigation-js, or WebXR when a game explicitly needs them.",
+    triggerToRevisit: "When shipping AI pathfinding, VR/AR, or cross-origin-isolated SAB.",
+    candidates: [
+      {
+        name: "padenot/ringbuf.js",
+        url: "https://github.com/padenot/ringbuf.js",
+        license: "MPL-2.0",
+        stars: "~244",
+        maintenance: "Stable",
+        notes: "Requires COOP/COEP headers.",
+      },
+      {
+        name: "kriszyp/msgpackr",
+        url: "https://github.com/kriszyp/msgpackr",
+        license: "MIT",
+        stars: "~700",
+        maintenance: "Active",
+        notes: "Compact binary encoding if dropping JSON checkpoints.",
+      },
+    ],
+  },
+];

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OSS Replacement Audit &amp; Uniqueness Explorer | greyboxed</title>
+    <link rel="stylesheet" href="../src/ui/select-control.css" />
+    <link rel="stylesheet" href="./oss-audit-base.css" />
+    <link rel="stylesheet" href="./oss-audit-oss.css" />
+    <link rel="stylesheet" href="./oss-audit-competitive.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <header class="site-header">
+        <div>
+          <nav class="nav-links" aria-label="Back navigation">
+            <a class="nav-pill" href="/" data-testid="back-to-game">← Back to Game</a>
+            <a class="nav-pill" href="/?dev=1" data-testid="back-to-workbench">← Dev Workbench</a>
+            <a class="nav-pill" href="/examples/" data-testid="back-to-examples">← Examples</a>
+          </nav>
+          <p class="eyebrow">greyboxed · Living Draft Audit (PR #26)</p>
+          <h1>OSS Replacement Audit &amp; Competitive Uniqueness</h1>
+          <p class="subtitle">
+            Living tracker synced with <code>main</code>: see every OSS replacement already shipped,
+            custom moats kept in-house, quarantined tools, and remaining future candidates.
+          </p>
+        </div>
+        <div class="reality-pill">
+          main: 1,234 contracts · 2,873 sim · 3,558 render · 8 ast-grep rules · 8 example levels
+        </div>
+      </header>
+
+      <main>
+        <div class="tablist" role="tablist" aria-label="OSS Audit Views">
+          <button
+            type="button"
+            role="tab"
+            id="tab-oss"
+            class="tab-btn"
+            data-testid="tab-oss"
+            aria-selected="true"
+            tabindex="0"
+          >
+            OSS Status &amp; Decisions
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-competitive"
+            class="tab-btn"
+            data-testid="tab-competitive"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Competitive Landscape &amp; Uniqueness
+          </button>
+        </div>
+
+        <div role="tabpanel" id="panel-oss" aria-labelledby="tab-oss">
+          <div class="panel-body">
+            <div id="kpi-strip" class="kpi-strip"></div>
+
+            <section class="controls" aria-label="Filter and export controls">
+              <div id="verdict-filters" class="filter-pills" role="group" aria-label="Status filter"></div>
+              <div class="field">
+                <label for="oss-search">Search subsystems or candidates</label>
+                <input
+                  id="oss-search"
+                  data-testid="oss-search"
+                  type="search"
+                  placeholder="e.g. rollback, zzfx, base64, select"
+                />
+              </div>
+              <div class="field field-select">
+                <span class="field-label">Sort by</span>
+                <span id="oss-sort-slot" class="select-slot"></span>
+              </div>
+              <button
+                type="button"
+                id="btn-export-md"
+                class="action-btn"
+                data-testid="btn-export-md"
+              >
+                Export Decision Markdown
+              </button>
+            </section>
+
+            <div id="export-wrap" class="export-wrap" hidden>
+              <div class="export-head">
+                <label for="export-output">Filtered Decision Summary (Markdown)</label>
+                <div>
+                  <span id="copy-status" class="copy-status" role="status" aria-live="polite"></span>
+                  <button type="button" id="btn-copy-md" class="action-btn">Copy</button>
+                </div>
+              </div>
+              <textarea id="export-output" class="export-output" readonly></textarea>
+            </div>
+
+            <p id="result-count" class="result-count"></p>
+
+            <div class="explorer-grid">
+              <div id="subsystem-list" class="subsystem-list" aria-label="Audited subsystems"></div>
+              <aside id="detail-drawer" class="detail-drawer" aria-label="Subsystem comparison"></aside>
+            </div>
+          </div>
+        </div>
+
+        <div role="tabpanel" id="panel-competitive" aria-labelledby="tab-competitive" hidden="until-found">
+          <div class="panel-body">
+            <section class="section-card">
+              <h2>greyboxed Uniqueness Scorecard</h2>
+              <div id="uniqueness-scorecard"></div>
+            </section>
+
+            <section class="section-card">
+              <h2 id="engines-heading">Head-to-Head 3D Engines &amp; Frameworks</h2>
+              <div tabindex="0" role="region" aria-labelledby="engines-heading" class="table-wrapper">
+                <table>
+                  <caption>Verified engine licenses, rendering backends, physics, and standout capabilities</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Engine / Stack</th>
+                      <th scope="col">Maintainer / License</th>
+                      <th scope="col">Stars</th>
+                      <th scope="col">Tech Stack</th>
+                      <th scope="col">Standout</th>
+                    </tr>
+                  </thead>
+                  <tbody id="engines-tbody"></tbody>
+                </table>
+              </div>
+            </section>
+
+            <section class="section-card">
+              <h2>AI-Agent Peer Starters</h2>
+              <ul id="agent-starters-list" class="starter-list"></ul>
+            </section>
+
+            <section class="section-card">
+              <h2>When to Pick greyboxed vs X</h2>
+              <div id="decision-guide" class="guide-grid"></div>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer class="site-footer">
+        Synced report: <code>docs/research/oss-ecosystem-and-uniqueness-audit.md</code> · Draft PR
+        #26 stays unmerged as a living reference updated after major releases.
+      </footer>
+    </div>
+    <script type="module" src="./oss-audit-main.ts"></script>
+  </body>
+</html>
