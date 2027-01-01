@@ -14,7 +14,7 @@ import {
   vec3Meters,
 } from "@greyboxed/contracts";
 
-function makeStaticBox(
+export function makeStaticBox(
   id: string,
   position: { readonly x: number; readonly y: number; readonly z: number },
   halfExtents: { readonly x: number; readonly y: number; readonly z: number },
@@ -30,7 +30,7 @@ function makeStaticBox(
   };
 }
 
-function makePropBox(
+export function makePropBox(
   id: string,
   position: { readonly x: number; readonly y: number; readonly z: number },
   halfExtent: number,
@@ -52,7 +52,7 @@ function makePropBox(
   };
 }
 
-function makeGroundFloor(halfExtent: number, colorHex: number): StaticLevelObject {
+export function makeGroundFloor(halfExtent: number, colorHex: number): StaticLevelObject {
   return makeStaticBox(
     GROUND_ENTITY_ID,
     { x: 0, y: -(GROUND_THICKNESS / 2), z: 0 },

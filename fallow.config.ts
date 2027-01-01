@@ -7,6 +7,7 @@ export default defineConfig({
     "scripts/*.ts",
     "packages/app/src/preview-main.ts",
     "packages/app/src/playground-ui-sdk-main.ts",
+    "packages/app/src/playground-camera-raycast-main.ts",
     "playwright.config.ts",
     "vitest.config.ts",
     "stryker.config.mjs",
