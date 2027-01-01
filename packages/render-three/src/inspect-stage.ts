@@ -4,7 +4,7 @@ import {
   Box3Helper,
   type GridHelper,
   type Object3D,
-  type PerspectiveCamera,
+  PerspectiveCamera,
   Raycaster,
   type Scene,
   Vector2,
@@ -46,16 +46,18 @@ export class InspectStage {
   private readonly selectionBox = new Box3();
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
-  private readonly orbitRig = new OrbitCameraRig();
+  private readonly orbitRig: OrbitCameraRig;
+  private domElement: HTMLElement | null = null;
   private gridHelper: GridHelper | null = null;
   private groundHalfExtent = 12;
   private selectedId: string | null = null;
   private overlays: DebugOverlays = { grid: true, spawn: true, triggers: true };
   private currentMode: ViewMode = "playtest";
 
-  constructor(scene: Scene, assetLoader: GlbSceneLoader) {
+  constructor(scene: Scene, assetLoader: GlbSceneLoader, camera?: PerspectiveCamera) {
     this.scene = scene;
     this.assetLoader = assetLoader;
+    this.orbitRig = new OrbitCameraRig(camera ?? new PerspectiveCamera());
     this.maps = {
       staticVisuals: new Map<string, ManagedVisual>(),
       triggerVisuals: new Map<string, ManagedVisual>(),
@@ -91,10 +93,22 @@ export class InspectStage {
     this.updateSelectionHelper();
   }
 
+  attachControls(domElement: HTMLElement): void {
+    this.domElement = domElement;
+    if (this.currentMode === "inspect") {
+      this.orbitRig.attach(domElement);
+    }
+  }
+
   setViewMode(mode: ViewMode, camera: PerspectiveCamera): void {
     this.currentMode = mode;
     if (mode === "inspect") {
       this.orbitRig.apply(camera);
+      if (this.domElement !== null) {
+        this.orbitRig.attach(this.domElement);
+      }
+    } else {
+      this.orbitRig.detach();
     }
     this.syncGizmoAttachments();
     this.applyVisibility();
@@ -136,10 +150,8 @@ export class InspectStage {
     this.orbitRig.apply(camera);
   }
 
-  applyOrbitCamera(camera: PerspectiveCamera): void {
-    if (this.currentMode === "inspect") {
-      this.orbitRig.apply(camera);
-    }
+  applyOrbitCamera(camera: PerspectiveCamera, dtSeconds?: number): boolean {
+    return this.currentMode === "inspect" ? this.orbitRig.apply(camera, dtSeconds) : false;
   }
 
   pickObjectAtNdc(ndcX: number, ndcY: number, camera: PerspectiveCamera): string | null {
@@ -168,6 +180,8 @@ export class InspectStage {
   }
 
   dispose(): void {
+    this.domElement = null;
+    this.orbitRig.dispose();
     this.clearLevel();
     this.scene.remove(this.spawnMarker);
     this.spawnGizmo.dispose();

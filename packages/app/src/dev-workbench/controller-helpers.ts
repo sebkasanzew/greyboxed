@@ -105,30 +105,25 @@ export function bindInspectPointerAndDrop(ctx: {
   readonly onDropFile: (file: File) => void;
 }): () => void {
   const { canvas, container, win, view, getMode, onPick, onDropFile } = ctx;
-  let dragging = false;
+  let activePointerId: number | null = null;
   let moved = false;
-  let lastX = 0;
-  let lastY = 0;
+  let downX = 0;
+  let downY = 0;
 
   const onDown = (e: PointerEvent): void => {
-    if (e.target !== canvas || getMode() !== "inspect") return;
-    dragging = true;
+    if (!e.isPrimary || e.button !== 0 || e.target !== canvas || getMode() !== "inspect") return;
+    activePointerId = e.pointerId;
     moved = false;
-    lastX = e.clientX;
-    lastY = e.clientY;
+    downX = e.clientX;
+    downY = e.clientY;
   };
   const onMove = (e: PointerEvent): void => {
-    if (!dragging || getMode() !== "inspect") return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    if (Math.hypot(dx, dy) > 2) moved = true;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    view.orbitInspect(-dx * 0.008, dy * 0.006);
+    if (e.pointerId !== activePointerId || getMode() !== "inspect") return;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 2) moved = true;
   };
   const onUp = (e: PointerEvent): void => {
-    if (!dragging) return;
-    dragging = false;
+    if (e.pointerId !== activePointerId) return;
+    activePointerId = null;
     if (!moved && getMode() === "inspect") {
       const rect = canvas.getBoundingClientRect();
       const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -136,10 +131,8 @@ export function bindInspectPointerAndDrop(ctx: {
       onPick(view.pickLevelObjectAtNdc(ndcX, ndcY));
     }
   };
-  const onWheel = (e: WheelEvent): void => {
-    if (e.target !== canvas || getMode() !== "inspect") return;
-    e.preventDefault();
-    view.zoomInspect(e.deltaY * 0.012);
+  const onCancel = (e: PointerEvent): void => {
+    if (e.pointerId === activePointerId) activePointerId = null;
   };
   const onDragOver = (e: DragEvent): void => {
     e.preventDefault();
@@ -158,7 +151,7 @@ export function bindInspectPointerAndDrop(ctx: {
   canvas.addEventListener("pointerdown", onDown);
   win.addEventListener("pointermove", onMove);
   win.addEventListener("pointerup", onUp);
-  canvas.addEventListener("wheel", onWheel, { passive: false });
+  win.addEventListener("pointercancel", onCancel);
   win.addEventListener("dragover", onDragOver);
   win.addEventListener("dragleave", onDragLeave);
   win.addEventListener("drop", onDrop);
@@ -166,7 +159,7 @@ export function bindInspectPointerAndDrop(ctx: {
     canvas.removeEventListener("pointerdown", onDown);
     win.removeEventListener("pointermove", onMove);
     win.removeEventListener("pointerup", onUp);
-    canvas.removeEventListener("wheel", onWheel);
+    win.removeEventListener("pointercancel", onCancel);
     win.removeEventListener("dragover", onDragOver);
     win.removeEventListener("dragleave", onDragLeave);
     win.removeEventListener("drop", onDrop);

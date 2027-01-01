@@ -17,6 +17,7 @@ import {
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 import { type GlbSceneLoader, ThreeSceneView } from "../src";
+import { createStubDomElement } from "./dom-test-helpers";
 
 describe("ThreeSceneView unified playtest & inspect stage", () => {
   it("loads all 5 entity kinds, toggles overlays, applies presets, and raycast-picks", async () => {
@@ -179,5 +180,37 @@ describe("ThreeSceneView unified playtest & inspect stage", () => {
     expect(view.inspectStage.selectionHelper.visible).toBe(false);
     expect(view.inspectStage.spawnMarker.visible).toBe(false);
     view.dispose();
+  });
+
+  it("attaches OrbitControls only in inspect mode and disconnects in playtest/dispose", () => {
+    const stubCanvas = createStubDomElement();
+
+    const view = new ThreeSceneView(DEFAULT_LEVEL_CONFIG);
+    view.attachInspectControls(stubCanvas.element);
+
+    // Playtest mode stays completely disconnected
+    expect(stubCanvas.activeElementListeners.size).toBe(0);
+    expect(stubCanvas.activeDocumentListeners.size).toBe(0);
+    expect(view.updateInspectControls(1 / 60)).toBe(false);
+
+    // Entering inspect mode attaches OrbitControls listeners
+    view.setViewMode("inspect");
+    expect(stubCanvas.activeElementListeners.get("pointerdown")).toBe(1);
+    expect(stubCanvas.activeElementListeners.get("wheel")).toBe(1);
+    expect(stubCanvas.style.touchAction).toBe("none");
+
+    // Returning to playtest mode disconnects all listeners
+    view.setViewMode("playtest");
+    expect(stubCanvas.activeElementListeners.size).toBe(0);
+    expect(stubCanvas.activeDocumentListeners.size).toBe(0);
+    expect(stubCanvas.style.touchAction).toBe("");
+
+    // Disposing while in inspect mode disconnects cleanly
+    view.setViewMode("inspect");
+    expect(stubCanvas.activeElementListeners.get("pointerdown")).toBe(1);
+    view.dispose();
+    expect(stubCanvas.activeElementListeners.size).toBe(0);
+    expect(stubCanvas.activeDocumentListeners.size).toBe(0);
+    expect(stubCanvas.style.touchAction).toBe("");
   });
 });

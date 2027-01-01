@@ -214,6 +214,8 @@ export async function bootstrapGame(
       applyRenderFrame(bridge.advanceFrame(deltaSeconds, input));
     } else if (lastFrame.tick === INITIAL_TICK) {
       view.applyFrame(lastFrame);
+    } else {
+      view.updateInspectControls(deltaSeconds);
     }
     rafId = win.requestAnimationFrame(frame);
   };
