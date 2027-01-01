@@ -90,15 +90,6 @@ describe("read-only playground editor state & inspector", () => {
       platformCount: expectedInitial.kinematicPlatforms.length,
       propCount: expectedInitial.props.length,
     });
-    const gauntlet = BUILTIN_LEVELS.find((entry) => entry.id === "replay-gauntlet");
-    expect(gauntlet).toBeDefined();
-    expect(gauntlet?.level.kinematicPlatforms.length).toBeGreaterThanOrEqual(1);
-    expect(gauntlet?.level.triggerVolumes.length).toBeGreaterThanOrEqual(2);
-    expect(gauntlet?.level.props.length).toBeGreaterThanOrEqual(2);
-    if (gauntlet !== undefined) {
-      const gauntletState = loadBuiltinLevel(state, gauntlet.id);
-      expect(gauntletState.lintFindings.filter((f) => f.severity === "error")).toEqual([]);
-    }
     for (const entry of BUILTIN_LEVELS) {
       state = loadBuiltinLevel(state, entry.id);
       expect(state.schemaValid).toBe(true);
@@ -109,6 +100,19 @@ describe("read-only playground editor state & inspector", () => {
     const obstacle = loadBuiltinLevel(state, "input-obstacle-course");
     expect(obstacle.schemaValid).toBe(true);
     expect(obstacle.lintFindings).toEqual([]);
+  });
+
+  it("includes replay-gauntlet with platforms, triggers, props, and no lint errors", () => {
+    const state = createInitialEditorState();
+    const gauntlet = BUILTIN_LEVELS.find((entry) => entry.id === "replay-gauntlet");
+    expect(gauntlet).toBeDefined();
+    expect(gauntlet?.level.kinematicPlatforms.length).toBeGreaterThanOrEqual(1);
+    expect(gauntlet?.level.triggerVolumes.length).toBeGreaterThanOrEqual(2);
+    expect(gauntlet?.level.props.length).toBeGreaterThanOrEqual(2);
+    if (gauntlet !== undefined) {
+      const gauntletState = loadBuiltinLevel(state, gauntlet.id);
+      expect(gauntletState.lintFindings.filter((f) => f.severity === "error")).toEqual([]);
+    }
   });
 
   it("lists all 5 glTF entity kinds in the outliner and rejects unknown selection", () => {
