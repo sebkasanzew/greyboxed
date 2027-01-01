@@ -26,6 +26,11 @@ async function handleLoadLevel(
   try {
     const level = await currentHost.loadLevel(message.level);
     if (host !== currentHost) {
+      send({
+        type: "error",
+        requestId: message.requestId,
+        message: "Simulation host was replaced before level load completed",
+      });
       return;
     }
     activeEpoch = message.epoch;
