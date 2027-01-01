@@ -1,4 +1,4 @@
-import type { AuditVerdict, SubsystemAudit } from "./playground-oss-audit-data";
+import type { AuditVerdict, SubsystemAudit } from "./oss-audit-data";
 
 export type ActiveTab = "oss" | "competitive";
 export type SortMode = "priority" | "loc" | "name";
@@ -16,14 +16,6 @@ export function getInput(id: string): HTMLInputElement {
   const el = getEl(id);
   if (!(el instanceof HTMLInputElement)) {
     throw new Error(`Expected HTMLInputElement for #${id}`);
-  }
-  return el;
-}
-
-export function getSelect(id: string): HTMLSelectElement {
-  const el = getEl(id);
-  if (!(el instanceof HTMLSelectElement)) {
-    throw new Error(`Expected HTMLSelectElement for #${id}`);
   }
   return el;
 }

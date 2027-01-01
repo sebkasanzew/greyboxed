@@ -1,6 +1,6 @@
-import { DECISION_RULES, UNIQUENESS_DIMENSIONS } from "./playground-oss-audit-competitive";
-import type { AuditVerdict, OssCandidate, SubsystemAudit } from "./playground-oss-audit-data";
-import { AGENT_STARTERS, ENGINE_COMPARISONS } from "./playground-oss-audit-engines";
+import { DECISION_RULES, UNIQUENESS_DIMENSIONS } from "./oss-audit-competitive";
+import type { AuditVerdict, OssCandidate, SubsystemAudit } from "./oss-audit-data";
+import { AGENT_STARTERS, ENGINE_COMPARISONS } from "./oss-audit-engines";
 
 export function clearElement(el: HTMLElement): void {
   el.replaceChildren();
@@ -22,9 +22,8 @@ export function createEl<K extends keyof HTMLElementTagNameMap>(
 }
 
 const VERDICT_BADGE_CLASSES: Readonly<Record<AuditVerdict, string>> = {
-  "Replace Now": "badge badge-replace",
-  "Adopt Now": "badge badge-adopt",
-  "Hybrid / Adopt Later": "badge badge-hybrid",
+  "Shipped / Adopted": "badge badge-shipped",
+  "Adopt Later": "badge badge-hybrid",
   "Keep Custom": "badge badge-keep",
   "Quarantine / Freeze": "badge badge-quarantine",
 };
@@ -35,19 +34,17 @@ export function verdictBadgeClass(verdict: AuditVerdict): string {
 
 export function renderKpiStrip(container: HTMLElement, allItems: readonly SubsystemAudit[]): void {
   clearElement(container);
-  const replaceAdopt = allItems.filter(
-    (item) => item.verdict === "Replace Now" || item.verdict === "Adopt Now",
-  ).length;
-  const hybrid = allItems.filter((item) => item.verdict === "Hybrid / Adopt Later").length;
+  const shipped = allItems.filter((item) => item.verdict === "Shipped / Adopted").length;
+  const later = allItems.filter((item) => item.verdict === "Adopt Later").length;
   const keepCustom = allItems.filter((item) => item.verdict === "Keep Custom").length;
-  const totalLoc = allItems.reduce((sum, item) => sum + item.customLoc, 0);
+  const quarantined = allItems.filter((item) => item.verdict === "Quarantine / Freeze").length;
 
   const metrics: readonly { label: string; value: string; tone: string }[] = [
-    { label: "Total Audited", value: String(allItems.length), tone: "kpi-cyan" },
-    { label: "Replace / Adopt Now", value: String(replaceAdopt), tone: "kpi-emerald" },
-    { label: "Hybrid / Later", value: String(hybrid), tone: "kpi-amber" },
+    { label: "Total Tracked", value: String(allItems.length), tone: "kpi-cyan" },
+    { label: "Shipped / Adopted", value: String(shipped), tone: "kpi-emerald" },
+    { label: "Adopt Later", value: String(later), tone: "kpi-amber" },
     { label: "Keep Custom", value: String(keepCustom), tone: "kpi-slate" },
-    { label: "Audited Custom LoC", value: totalLoc.toLocaleString("en-US"), tone: "kpi-cyan" },
+    { label: "Quarantined", value: String(quarantined), tone: "kpi-slate" },
   ];
 
   for (const metric of metrics) {
@@ -77,7 +74,7 @@ export function renderDetailDrawer(container: HTMLElement, item: SubsystemAudit 
   clearElement(container);
   if (item === undefined) {
     container.append(
-      createEl("p", "empty-state", "Select a subsystem card to inspect custom vs OSS trade-offs."),
+      createEl("p", "empty-state", "Select a subsystem card to inspect status and OSS trade-offs."),
     );
     return;
   }
@@ -95,21 +92,21 @@ export function renderDetailDrawer(container: HTMLElement, item: SubsystemAudit 
   const compareGrid = createEl("div", "detail-compare");
 
   const customBox = createEl("section", "compare-box");
-  customBox.append(createEl("h3", "compare-heading", "Our Custom Implementation"));
+  customBox.append(createEl("h3", "compare-heading", "Current State on main"));
   customBox.append(createEl("p", "compare-text", item.customSummary));
-  customBox.append(createEl("h4", "compare-subhead", "Verdict Rationale"));
+  customBox.append(createEl("h4", "compare-subhead", "Rationale"));
   customBox.append(createEl("p", "compare-text", item.rationale));
   customBox.append(createEl("h4", "compare-subhead", "Trigger to Revisit"));
   customBox.append(createEl("p", "compare-trigger", item.triggerToRevisit));
 
   const ossBox = createEl("section", "compare-box");
-  ossBox.append(createEl("h3", "compare-heading", "Top OSS Candidates"));
+  ossBox.append(createEl("h3", "compare-heading", "OSS Candidates / Adopted Tech"));
   if (item.candidates.length === 0) {
     ossBox.append(
       createEl(
         "p",
         "compare-text",
-        "No drop-in replacement recommended. Keep custom boundary or remain frozen until real product needs arise.",
+        "Implemented natively in-repo behind clean architectural boundaries.",
       ),
     );
   } else {

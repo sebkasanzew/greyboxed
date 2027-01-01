@@ -4,23 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>OSS Replacement Audit &amp; Uniqueness Explorer | greyboxed</title>
-    <link rel="stylesheet" href="/src/playground-oss-audit-base.css" />
-    <link rel="stylesheet" href="/src/playground-oss-audit-oss.css" />
-    <link rel="stylesheet" href="/src/playground-oss-audit-competitive.css" />
+    <link rel="stylesheet" href="../src/ui/select-control.css" />
+    <link rel="stylesheet" href="./oss-audit-base.css" />
+    <link rel="stylesheet" href="./oss-audit-oss.css" />
+    <link rel="stylesheet" href="./oss-audit-competitive.css" />
   </head>
   <body>
     <div class="shell">
       <header class="site-header">
         <div>
-          <p class="eyebrow">greyboxed · PR #26 Research Playground</p>
+          <nav class="nav-links" aria-label="Back navigation">
+            <a class="nav-pill" href="/" data-testid="back-to-game">← Back to Game</a>
+            <a class="nav-pill" href="/?dev=1" data-testid="back-to-workbench">← Dev Workbench</a>
+            <a class="nav-pill" href="/examples/" data-testid="back-to-examples">← Examples</a>
+          </nav>
+          <p class="eyebrow">greyboxed · Living Draft Audit (PR #26)</p>
           <h1>OSS Replacement Audit &amp; Competitive Uniqueness</h1>
           <p class="subtitle">
-            Explore every custom subsystem against maintained open-source candidates, inspect the
-            sculta-3d quarantine, and compare greyboxed against web 3D engines and AI-agent starters.
+            Living tracker synced with <code>main</code>: see every OSS replacement already shipped,
+            custom moats kept in-house, quarantined tools, and remaining future candidates.
           </p>
         </div>
         <div class="reality-pill">
-          main: 3,326 runtime LoC · 2,356 scripts LoC (41.5%) · 1 prop (crate)
+          main: 1,234 contracts · 2,873 sim · 3,558 render · 8 ast-grep rules · 8 example levels
         </div>
       </header>
 
@@ -35,7 +41,7 @@
             aria-selected="true"
             tabindex="0"
           >
-            OSS Replacements
+            OSS Status &amp; Decisions
           </button>
           <button
             type="button"
@@ -55,23 +61,19 @@
             <div id="kpi-strip" class="kpi-strip"></div>
 
             <section class="controls" aria-label="Filter and export controls">
-              <div id="verdict-filters" class="filter-pills" role="group" aria-label="Verdict filter"></div>
+              <div id="verdict-filters" class="filter-pills" role="group" aria-label="Status filter"></div>
               <div class="field">
                 <label for="oss-search">Search subsystems or candidates</label>
                 <input
                   id="oss-search"
                   data-testid="oss-search"
                   type="search"
-                  placeholder="e.g. base64, rapier, sculta"
+                  placeholder="e.g. rollback, zzfx, base64, select"
                 />
               </div>
-              <div class="field">
-                <label for="oss-sort">Sort by</label>
-                <select id="oss-sort">
-                  <option value="priority">Priority (P1 first)</option>
-                  <option value="loc">Custom LoC (high to low)</option>
-                  <option value="name">Name (A–Z)</option>
-                </select>
+              <div class="field field-select">
+                <span class="field-label">Sort by</span>
+                <span id="oss-sort-slot" class="select-slot"></span>
               </div>
               <button
                 type="button"
@@ -143,10 +145,10 @@
       </main>
 
       <footer class="site-footer">
-        Synthesized report: <code>docs/research/oss-ecosystem-and-uniqueness-audit.md</code>. Note:
-        WebGPU shadow parity gap tracked at <code>packages/render-three/src/renderer.ts:54</code>.
+        Synced report: <code>docs/research/oss-ecosystem-and-uniqueness-audit.md</code> · Draft PR
+        #26 stays unmerged as a living reference updated after major releases.
       </footer>
     </div>
-    <script type="module" src="/src/playground-oss-audit-main.ts"></script>
+    <script type="module" src="./oss-audit-main.ts"></script>
   </body>
 </html>

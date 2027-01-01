@@ -1,20 +1,16 @@
-import { buildDecisionMarkdown } from "./playground-oss-audit-competitive";
-import {
-  SUBSYSTEM_AUDITS,
-  type SubsystemAudit,
-  VERDICT_FILTERS,
-} from "./playground-oss-audit-data";
+import { createUiSelect, ensureUiSelectRegistered } from "../src/ui/select-control";
+import { buildDecisionMarkdown } from "./oss-audit-competitive";
+import { SUBSYSTEM_AUDITS, type SubsystemAudit, VERDICT_FILTERS } from "./oss-audit-data";
 import {
   type ActiveTab,
   type FilterValue,
   filterAndSortItems,
   getEl,
   getInput,
-  getSelect,
   getTextArea,
   parseSortMode,
   type SortMode,
-} from "./playground-oss-audit-dom";
+} from "./oss-audit-dom";
 import {
   clearElement,
   createEl,
@@ -22,13 +18,14 @@ import {
   renderDetailDrawer,
   renderKpiStrip,
   verdictBadgeClass,
-} from "./playground-oss-audit-render";
+} from "./oss-audit-render";
 
 interface OssAuditWindowState {
   activeTab: ActiveTab;
   verdictFilter: FilterValue;
   visibleCount: number;
   selectedSubsystemId: string | null;
+  sortMode: SortMode;
   exportedMarkdownLength: number;
 }
 
@@ -48,9 +45,7 @@ function createSubsystemCard(
   card.dataset["subsystemId"] = item.id;
   card.dataset["testid"] = `subsystem-card-${item.id}`;
   card.setAttribute("aria-pressed", String(isSelected));
-  if (isSelected) {
-    card.classList.add("is-selected");
-  }
+  if (isSelected) card.classList.add("is-selected");
   const top = createEl("div", "card-top");
   top.append(createEl("span", "card-title", item.name));
   top.append(createEl("span", verdictBadgeClass(item.verdict), item.verdict));
@@ -90,14 +85,15 @@ function populateSubsystemList(
   );
 }
 
-function init(): void {
+async function init(): Promise<void> {
+  await ensureUiSelectRegistered();
   const tabOss = getEl("tab-oss");
   const tabCompetitive = getEl("tab-competitive");
   const panelOss = getEl("panel-oss");
   const panelCompetitive = getEl("panel-competitive");
   const filterRow = getEl("verdict-filters");
   const searchInput = getInput("oss-search");
-  const sortSelect = getSelect("oss-sort");
+  const sortSlot = getEl("oss-sort-slot");
   const listEl = getEl("subsystem-list");
   const detailEl = getEl("detail-drawer");
   const exportOutput = getTextArea("export-output");
@@ -126,6 +122,7 @@ function init(): void {
       verdictFilter,
       visibleCount: currentVisible.length,
       selectedSubsystemId: selectedId,
+      sortMode,
       exportedMarkdownLength,
     };
   };
@@ -167,6 +164,22 @@ function init(): void {
     publishState();
   };
 
+  const sortSelect = createUiSelect(document, {
+    id: "oss-sort",
+    ariaLabel: "Sort by",
+    initialValue: "priority",
+    options: [
+      { value: "priority", label: "Priority (P1 first)" },
+      { value: "loc", label: "Custom LoC (high to low)" },
+      { value: "name", label: "Name (A–Z)" },
+    ],
+    onChange: (value) => {
+      sortMode = parseSortMode(value);
+      renderListAndDetail();
+    },
+  });
+  sortSlot.replaceChildren(sortSelect.element);
+
   const setActiveTab = (next: ActiveTab): void => {
     activeTab = next;
     const isOss = next === "oss";
@@ -186,9 +199,7 @@ function init(): void {
 
   const onTabKeyDown = (event: KeyboardEvent): void => {
     const next = resolveTabKey(event.key, activeTab);
-    if (next === null) {
-      return;
-    }
+    if (next === null) return;
     event.preventDefault();
     setActiveTab(next);
     (next === "oss" ? tabOss : tabCompetitive).focus();
@@ -201,10 +212,6 @@ function init(): void {
   tabOss.addEventListener("keydown", onTabKeyDown);
   tabCompetitive.addEventListener("keydown", onTabKeyDown);
   searchInput.addEventListener("input", renderListAndDetail);
-  sortSelect.addEventListener("change", () => {
-    sortMode = parseSortMode(sortSelect.value);
-    renderListAndDetail();
-  });
 
   getEl("btn-export-md").addEventListener("click", () => {
     const md = buildDecisionMarkdown(currentVisible, verdictFilter, searchInput.value.trim());
@@ -230,4 +237,4 @@ function init(): void {
   renderListAndDetail();
 }
 
-init();
+void init();

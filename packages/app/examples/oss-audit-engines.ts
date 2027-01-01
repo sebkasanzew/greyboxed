@@ -17,10 +17,11 @@ interface AgentStarter {
 export const ENGINE_COMPARISONS: readonly EngineComparison[] = [
   {
     name: "greyboxed",
-    maintainerLicense: "Solo template",
-    stars: "15 commits",
-    techStack: "Three.js WebGPU/WebGL2 + Rapier3D deterministic",
-    standout: "Zero-AGENTS.md guardrails, golden replays, tiny readable TS core",
+    maintainerLicense: "MIT template",
+    stars: "main @ 68ea521",
+    techStack: "Three.js WebGPU/WebGL2 + Rapier3D deterministic + @ui-sdk/web",
+    standout:
+      "8 ast-grep rules, golden replays, live Ghost Diff, 60 Hz GGPO rollback, ZzFX audio, DCC round-trip",
   },
   {
     name: "PlayCanvas",

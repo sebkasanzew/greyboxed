@@ -1,4 +1,4 @@
-import type { SubsystemAudit } from "./playground-oss-audit-data";
+import type { SubsystemAudit } from "./oss-audit-data";
 
 interface UniquenessDimension {
   readonly label: string;
@@ -15,38 +15,44 @@ interface DecisionRule {
 export const UNIQUENESS_DIMENSIONS: readonly UniquenessDimension[] = [
   {
     label: "Guardrail automation density (zero-AGENTS.md)",
+    score: 9.8,
+    note: "TS + Oxlint + Biome + Fallow (dead/dup/health/zones) + 8 ast-grep rules + check:determinism + Stryker + Playwright",
+    tone: "emerald",
+  },
+  {
+    label: "Architectural discipline & template hygiene",
     score: 9.5,
-    note: "TS 7.1.2 + Oxlint + Biome + Fallow + ast-grep + Stryker + golden replays + Playwright",
+    note: "Strict contracts/sim/render-three/app/examples zones + atomic pnpm template:init cleanup",
     tone: "emerald",
   },
   {
-    label: "Architectural discipline",
+    label: "Determinism, replay & rollback stack",
     score: 9.0,
-    note: "Clean contracts/sim/render-three/app boundaries; Rapier strictly isolated inside sim",
+    note: "Golden replays, live record/load Ghost Diff (#21), and 60 Hz GGPO RollbackArenaWorld (#24)",
     tone: "emerald",
   },
   {
-    label: "Asset contract rigor",
-    score: 8.0,
-    note: "Normalized .glb sole contract, @gltf-transform optimize & validate gates",
+    label: "Asset & DCC round-trip rigor",
+    score: 8.5,
+    note: "Normalized .glb sole contract + Blender 5/Godot/UE5 scene compiler & shared preview pipeline (#25, #32)",
     tone: "cyan",
   },
   {
-    label: "AI interactive loop (MCP / live inspection)",
-    score: 3.5,
-    note: "Strong headless checks, but missing live Three.js/WebGPU MCP scene inspection",
-    tone: "amber",
+    label: "AI interactive loop (live MCP inspection)",
+    score: 6.5,
+    note: "stats-gl (#36), @ui-sdk/web semantic bridge (#30), and visual-debug skill shipped; live Three.js MCP remains optional",
+    tone: "cyan",
   },
   {
-    label: "Game-engine feature completeness",
-    score: 2.5,
-    note: "1 normalized prop (crate), WebGPU shadow parity gap, no editor UI/audio/multiplayer yet",
-    tone: "amber",
+    label: "Game-engine breadth (audio/input/instancing/net)",
+    score: 6.5,
+    note: "ZzFX HRTF audio (#16), InstancedEntityPool (#17), multimodal input (#18), rollback (#24) shipped; live WebRTC & navmesh remain future",
+    tone: "cyan",
   },
   {
     label: "Community maturity",
-    score: 1.0,
-    note: "Early template repo (15 commits, solo maintainer)",
+    score: 1.5,
+    note: "Fast-moving solo-maintained template repo focused on ultra-reliable agent workflows",
     tone: "slate",
   },
 ];
@@ -54,7 +60,7 @@ export const UNIQUENESS_DIMENSIONS: readonly UniquenessDimension[] = [
 export const DECISION_RULES: readonly DecisionRule[] = [
   {
     pick: "greyboxed",
-    when: "You need headless determinism, golden replays, zero-framework TS, and strict AI-agent guardrails.",
+    when: "You need ultra-reliable deterministic 3D sims built by coding agents with strict guardrails, replays, and rollback.",
   },
   {
     pick: "PlayCanvas",
@@ -79,7 +85,7 @@ export const DECISION_RULES: readonly DecisionRule[] = [
 ];
 
 function formatDecisionRow(item: SubsystemAudit): string {
-  const topCandidate = item.candidates[0]?.name ?? "Keep/freeze as-is";
+  const topCandidate = item.candidates[0]?.name ?? "Built in-repo / keep as-is";
   return `| ${item.name} | **${item.verdict}** | ${item.customLoc} | ${topCandidate} |`;
 }
 
@@ -96,7 +102,7 @@ export function buildDecisionMarkdown(
     `- Search: \`${searchLabel}\``,
     `- Count: ${items.length}`,
     "",
-    "| Subsystem | Verdict | Custom LoC | Primary Recommendation |",
+    "| Subsystem | Status | Custom LoC | Primary Candidate / Implementation |",
     "| :--- | :--- | :---: | :--- |",
   ];
   return [...header, ...items.map(formatDecisionRow)].join("\n");

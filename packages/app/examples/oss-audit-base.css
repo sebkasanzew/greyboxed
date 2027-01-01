@@ -45,6 +45,43 @@ a {
   padding-block-end: 16px;
   border-block-end: 1px solid var(--border);
 }
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.nav-pill {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.nav-pill:hover {
+  border-color: var(--cyan);
+}
+.field-select {
+  flex: 0 1 230px;
+}
+.select-slot {
+  display: inline-flex;
+  align-items: center;
+}
+.select-slot .gb-select-root,
+.select-slot .gb-select-trigger {
+  width: 100%;
+  max-width: none;
+  min-block-size: 36px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
 .eyebrow {
   margin: 0;
   font-size: 12px;

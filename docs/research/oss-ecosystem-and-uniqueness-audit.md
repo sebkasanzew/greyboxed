@@ -2,11 +2,36 @@
 
 > **Scope:** Research audit of every custom subsystem in `greyboxed` against actively maintained open-source alternatives, plus an honest uniqueness scorecard and competitive comparison against web 3D engines and AI-agent starter kits.
 >
-> **Interactive companion:** Open `/playground-oss-audit.html` in the Vite dev server to filter verdicts, search subsystems, inspect candidates side-by-side, export filtered decisions as Markdown, and explore the competitive landscape.
+> **Interactive companion:** Open `/examples/oss-audit.html` (linked from `/examples/`) to filter verdicts, search subsystems, inspect candidates side-by-side, export filtered decisions as Markdown, and explore the competitive landscape.
+>
+> **Status — Synced with `main` (`68ea521`):** Draft PR `#26` is intentionally kept **unmerged as a living reference**. Most initial "Replace Now" and "Adopt Now" items have already shipped on `main`.
 
 ---
 
-## Executive Summary (TL;DR)
+## Shipped on `main` (`68ea521`) — Status Ledger
+
+| Area                                                                           |      PR      | Status on `main`                                                            |
+| :----------------------------------------------------------------------------- | :----------: | :-------------------------------------------------------------------------- |
+| Native ES2025 `Uint8Array.toBase64` / `fromBase64`                             |    `#33`     | **Shipped / Adopted** (replaced custom base64 codec)                        |
+| Shared Vite + Chromium asset preview pool & blank probe dedupe                 |    `#32`     | **Shipped / Adopted**                                                       |
+| Built-in `three/addons` `OrbitControls` for inspect mode                       |    `#34`     | **Shipped / Adopted** (gameplay `SpringArmCamera` separate from `#23`)      |
+| Isolated Playwright `toHaveScreenshot()` (`pnpm test:visual`)                  |    `#35`     | **Shipped / Adopted** alongside `SceneDiagnostics` (`#14`)                  |
+| Lazy `stats-gl` GPU/frame monitor (`Perf` toggle + `DEV-INSPECTION.md`)        |    `#36`     | **Shipped / Adopted**                                                       |
+| `@ui-sdk/web` default 2D + 3D bridge + `no-native-select-{html,ts}` guardrails | `#30`, `#24` | **Shipped / Adopted** (shared `createUiSelect` helper)                      |
+| Pure MIT ZzFX v1.4.0 synth + lazy HRTF `WebAudioView` + `no-raw-audio-context` |    `#16`     | **Shipped / Adopted** (`/examples/audio-showcase.html`)                     |
+| `InstancedEntityPool` (`THREE.InstancedMesh`) + transferable `TransformBuffer` |    `#17`     | **Shipped / Adopted** (winning-tech-only, `/examples/crowd-benchmark.html`) |
+| Multimodal `CompositeInputSource` (keyboard + gamepad + touch)                 |    `#18`     | **Shipped / Adopted** (`/examples/input-showcase.html`)                     |
+| `check:determinism` + `visual-debug` skill (`sculta-3d` CI-validated)          |    `#29`     | **Shipped / Adopted**                                                       |
+| Dev Workbench + Blender 5 / Godot / UE5 round-trip scene compiler              |    `#25`     | **Shipped / Adopted** (`/examples/editor.html`)                             |
+| Live Replay Record/Load popover + Ghost Diff inspector                         |    `#21`     | **Shipped / Adopted** (`/examples/replay-inspector.html`)                   |
+| 60 Hz GGPO `RollbackArenaWorld` + bounded arena + Oracle Ghost                 |    `#24`     | **Shipped / Adopted** (`/examples/rollback-duel.html`)                      |
+| Isolated `packages/app/examples/` boundary + atomic `pnpm template:init`       | `#37`, `#38` | **Shipped / Adopted** (8 optional example levels stripped cleanly)          |
+
+**Current `main` footprint (`68ea521`):** `contracts/src` `1,234` LoC · `sim/src` `2,873` LoC · `render-three/src` `3,558` LoC · `app/src` `13,901` LoC · `examples/` `5,951` LoC (8 example levels) · `scripts/` (non-test) `3,488` LoC · `8` `ast-grep` rules.
+
+---
+
+## Original Baseline Executive Summary (Historical Snapshot)
 
 `greyboxed` has unusually strong **engineering guardrails** (`9.5/10`) and **architectural discipline** (`9/10`), but **41.5% of its non-test codebase lives in `scripts/`** and its actual game-engine feature surface is still early (`2.5/10`). The smartest move is **surgical replacement** of generic plumbing while protecting the deterministic simulation core and native guardrail stack as our genuine moat.
 
