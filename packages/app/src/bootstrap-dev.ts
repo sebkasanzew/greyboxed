@@ -6,6 +6,7 @@ import { GamepadInputSource } from "./gamepad-input";
 import { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
 import { LookOrientationState } from "./look-orientation";
+import type { ReplayControllerPort } from "./replay-helpers";
 import { TouchInputSource } from "./touch-input";
 import {
   type DevWorkbenchUiAdapter,
@@ -13,8 +14,16 @@ import {
   isEditableEventTarget,
 } from "./ui/workbench-port";
 
+export function findKnownLevelById(levelId: string): LevelConfig | undefined {
+  return LEVEL_CATALOG.find((entry) => entry.id === levelId);
+}
+
 export function resolveInitialLevel(defaultLevelId: string | undefined): LevelConfig {
-  return LEVEL_CATALOG.find((entry) => entry.id === defaultLevelId) ?? LEVEL_CATALOG[0];
+  if (defaultLevelId !== undefined) {
+    const match = findKnownLevelById(defaultLevelId);
+    if (match !== undefined) return match;
+  }
+  return LEVEL_CATALOG[0];
 }
 
 const LEVEL_KEY_MAP: Readonly<Record<string, number>> = {
@@ -96,8 +105,10 @@ export function readDevQueryParams(win: { readonly location: { readonly search: 
 interface LazyDevHostHandle {
   readonly controller: GreyboxedDevController;
   readonly getMode: () => ViewMode;
+  readonly enterPlaytest: () => void;
   readonly onLevelChanged: (level: LevelConfig) => void;
   readonly onFrame: (frame: RenderFrame, width: number, height: number) => void;
+  readonly onReplayChanged: () => void;
   dispose(): void;
 }
 
@@ -118,6 +129,12 @@ function mountLazyWorkbench(
         loadLevel: ctx.loadLevel,
         onModeChange: onMode,
         onClose,
+        startRecording: () => ctx.replay.startRecording(),
+        stopRecording: () => ctx.replay.stopRecording(),
+        loadReplay: (replay) => ctx.replay.loadReplay(replay),
+        playLoadedReplay: () => ctx.replay.playLoadedReplay(),
+        stopReplayPlayback: () => ctx.replay.stopReplayPlayback(),
+        getReplayState: () => ctx.replay.getReplayState(),
       },
       ctx.customAdapter,
     ),
@@ -134,6 +151,7 @@ export function createLazyDevHost(ctx: {
     getActiveSource(): InputSourceKind;
   };
   readonly runtime: string;
+  readonly replay: ReplayControllerPort;
   readonly customAdapter: DevWorkbenchUiAdapter | undefined;
   readonly isDisposed: () => boolean;
   readonly getCurrentLevel: () => LevelConfig;
@@ -196,11 +214,19 @@ export function createLazyDevHost(ctx: {
   return {
     controller,
     getMode: () => devMode,
+    enterPlaytest: () => {
+      if (mountedDev !== null && devMode !== "playtest") {
+        mountedDev.controller.setMode("playtest");
+      }
+    },
     onLevelChanged: (level) => {
       mountedDev?.controller.onLevelChanged(level);
     },
     onFrame: (frame, width, height) => {
       mountedDev?.controller.onFrame(frame, width, height);
+    },
+    onReplayChanged: () => {
+      mountedDev?.controller.notifyReplayChanged();
     },
     dispose: close,
   };

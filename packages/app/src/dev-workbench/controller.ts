@@ -9,6 +9,7 @@ import {
   loadBuiltinLevel,
   selectEntity,
 } from "../playground-editor-state";
+import type { ReplayControllerPort } from "../replay-helpers";
 import { deriveInteractiveEntities, SceneEntityOverlay } from "../ui/scene-entity-overlay";
 import type {
   DevWorkbenchUiAdapter,
@@ -25,9 +26,15 @@ import {
   savePreferredTool,
   writeClipboardText,
 } from "./controller-helpers";
-import { buildWorkbenchSnapshot, publishSpikeState } from "./controller-state";
+import {
+  buildWorkbenchSnapshot,
+  downloadActiveReplay,
+  loadReplayFileIntoPort,
+  publishSpikeState,
+  routeImportedFile,
+} from "./controller-state";
 
-export interface DevWorkbenchHost {
+export interface DevWorkbenchHost extends ReplayControllerPort {
   readonly root: HTMLElement;
   readonly canvas: HTMLCanvasElement;
   readonly view: ThreeRenderViewPort;
@@ -146,6 +153,18 @@ export class DevWorkbenchController {
     this.pushSnapshot();
   }
 
+  setMode(nextMode: ViewMode): void {
+    this.mode = nextMode;
+    this.overlayEl.hidden = nextMode !== "playtest";
+    this.host.view.setViewMode(nextMode);
+    this.host.onModeChange(nextMode);
+    this.pushSnapshot();
+  }
+
+  notifyReplayChanged(): void {
+    this.pushSnapshot();
+  }
+
   dispose(): void {
     this.perfToggle.dispose();
     this.unbindPointerAndDrop();
@@ -157,36 +176,26 @@ export class DevWorkbenchController {
   }
 
   private createActions(glb: ReturnType<typeof createGlbActionHandlers>): WorkbenchActions {
-    const pick = (id: string | null): void => {
-      this.state = selectEntity(this.state, id);
-      this.host.view.setInspectSelectedId(this.state.selectedId);
-      this.pushSnapshot();
-    };
+    const { host } = this;
     return {
       selectLevel: (levelId) => {
         this.state = loadBuiltinLevel(this.state, levelId);
         this.statusMessage = `Loaded built-in level "${levelId}".`;
         void this.commitState(true);
       },
-      setMode: (nextMode) => {
-        this.mode = nextMode;
-        this.overlayEl.hidden = nextMode !== "playtest";
-        this.host.view.setViewMode(nextMode);
-        this.host.onModeChange(nextMode);
-        this.pushSnapshot();
-      },
-      setCameraPreset: (preset) => {
-        this.host.view.setInspectCameraPreset(preset);
-      },
+      setMode: (nextMode) => this.setMode(nextMode),
+      setCameraPreset: (preset) => host.view.setInspectCameraPreset(preset),
       setOverlay: (partial) => {
         this.overlays = { ...this.overlays, ...partial };
-        this.host.view.setDebugOverlays(this.overlays);
+        host.view.setDebugOverlays(this.overlays);
         this.pushSnapshot();
       },
-      setPerfEnabled: (enabled) => {
-        this.perfToggle.setEnabled(enabled);
+      setPerfEnabled: (enabled) => this.perfToggle.setEnabled(enabled),
+      selectEntity: (id) => {
+        this.state = selectEntity(this.state, id);
+        host.view.setInspectSelectedId(this.state.selectedId);
+        this.pushSnapshot();
       },
-      selectEntity: pick,
       setPreferredTool: (tool) => {
         this.preferredTool = tool;
         savePreferredTool(tool);
@@ -194,16 +203,16 @@ export class DevWorkbenchController {
       },
       downloadGlb: () => glb.exportGlb(),
       runRoundTripSelfTest: () => glb.roundTrip(),
-      importFile: async (file) => {
-        await (file.name.toLowerCase().endsWith(".json")
-          ? glb.importJsonFile(file)
-          : glb.importGlb(file));
-      },
+      importFile: (file) => routeImportedFile(file, host, glb.importJsonFile, glb.importGlb),
+      startReplayRecording: () => host.startRecording(),
+      stopReplayRecording: () => void host.stopRecording(),
+      loadReplayFile: (file) => loadReplayFileIntoPort(host, file),
+      playLoadedReplay: () => host.playLoadedReplay(),
+      stopReplayPlayback: () => host.stopReplayPlayback(),
+      downloadReplay: () => downloadActiveReplay(host),
       copyJson: () => writeClipboardText(this.state.exportedJson),
       copyCli: (cmd) => writeClipboardText(cmd),
-      closeWorkbench: () => {
-        this.host.onClose();
-      },
+      closeWorkbench: () => host.onClose(),
     };
   }
 
@@ -231,6 +240,7 @@ export class DevWorkbenchController {
       exportStatus: this.exportStatus,
       importStatus: this.importStatus,
       lastGlbReport: this.lastGlbReport,
+      replay: this.host.getReplayState(),
     });
   }
 

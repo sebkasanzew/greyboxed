@@ -7,6 +7,8 @@ import { createGlbModals } from "./dcc-guide-content";
 import { createHidableIsland } from "./hidable-island";
 import { createDocSyncer, createTelemetryNodes, formatLintBadge } from "./inspector-panels";
 import { createLevelAndModeControls, createWorkbenchRail } from "./mode-control";
+import { createRailPopoverShell } from "./popover-helpers";
+import { createReplayPopover } from "./replay-popover";
 import { createCloseButton, el } from "./ui-helpers";
 
 interface SchemaViewState {
@@ -43,39 +45,25 @@ function createSchemaIndicator(doc: Document): {
   readonly healthBody: HTMLElement;
   sync(snapshot: WorkbenchSnapshot): void;
 } {
-  const pop = doc.createElement("ui-popover");
-  pop.className = "gbw-schema-popover";
-  const trig = doc.createElement("ui-popover-trigger");
-  const btn = el(doc, "button", "gb-btn gbw-schema-btn", undefined, "btn-health-popover");
-  btn.type = "button";
-  const dot = el(doc, "span", "gb-dot");
-  const countChip = el(doc, "span", "gb-mono gbw-schema-count", "");
-  countChip.hidden = true;
-  btn.append(dot, el(doc, "span", "gbw-schema-label", "Schema"), countChip);
-  trig.append(btn);
-
-  const content = doc.createElement("ui-popover-content");
-  content.setAttribute("side", "right");
-  content.setAttribute("side-offset", "20");
-  content.setAttribute("hidden", "");
-  content.dataset["testid"] = "schema-popover-content";
-  const popBody = el(doc, "div", "gb-popover-wide");
+  const shell = createRailPopoverShell(doc, {
+    label: "Schema",
+    buttonTestId: "btn-health-popover",
+    contentTestId: "schema-popover-content",
+  });
   const schemaErrorBanner = el(doc, "div", "gbw-schema-error", undefined, "schema-error-detail");
   schemaErrorBanner.hidden = true;
   const healthBody = el(doc, "div", "gb-col");
-  popBody.append(schemaErrorBanner, healthBody);
-  content.append(popBody);
-  pop.append(trig, content);
+  shell.body.append(schemaErrorBanner, healthBody);
 
   return {
-    element: pop,
+    element: shell.element,
     healthBody,
     sync(snapshot: WorkbenchSnapshot): void {
       const view = deriveSchemaViewState(snapshot);
-      dot.className = view.dotClass;
-      countChip.hidden = !view.showChip;
-      countChip.textContent = view.chipText;
-      btn.setAttribute("aria-label", view.ariaLabel);
+      shell.dot.className = view.dotClass;
+      shell.chip.hidden = !view.showChip;
+      shell.chip.textContent = view.chipText;
+      shell.button.setAttribute("aria-label", view.ariaLabel);
       schemaErrorBanner.hidden = view.errorText.length === 0;
       schemaErrorBanner.textContent = view.errorText;
     },
@@ -150,7 +138,8 @@ export function mountWorkbenchView(
 
   const railControls = createWorkbenchRail(doc, initial, actions, modals);
   const railIsland = railControls.rail;
-  railIsland.body.append(schema.element);
+  const replayPopover = createReplayPopover(doc, initial, actions);
+  railIsland.body.append(schema.element, replayPopover.element);
   const inspectorIsland = makeBottomIsland(
     doc,
     "toggle-island-inspector",
@@ -192,6 +181,7 @@ export function mountWorkbenchView(
     modeSeg.sync(snapshot.mode);
     railControls.sync(snapshot);
     schema.sync(snapshot);
+    replayPopover.sync(snapshot);
     telemetry.sync(snapshot);
     backendVal.textContent = snapshot.telemetry.backend;
     modals.sync(snapshot);

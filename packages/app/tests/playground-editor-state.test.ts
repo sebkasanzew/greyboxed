@@ -77,7 +77,6 @@ describe("read-only playground editor state & inspector", () => {
     let state = createInitialEditorState();
     expect(state.schemaValid).toBe(true);
     expect(BUILTIN_LEVELS[0]?.id).toBe(DEFAULT_LEVEL_CONFIG.id);
-
     const courtyardEntry = BUILTIN_LEVELS.find((entry) => entry.id === "courtyard");
     const expectedInitial = courtyardEntry?.level ?? DEFAULT_LEVEL_CONFIG;
     expect(state.draft.id).toBe(expectedInitial.id);
@@ -91,7 +90,15 @@ describe("read-only playground editor state & inspector", () => {
       platformCount: expectedInitial.kinematicPlatforms.length,
       propCount: expectedInitial.props.length,
     });
-
+    const gauntlet = BUILTIN_LEVELS.find((entry) => entry.id === "replay-gauntlet");
+    expect(gauntlet).toBeDefined();
+    expect(gauntlet?.level.kinematicPlatforms.length).toBeGreaterThanOrEqual(1);
+    expect(gauntlet?.level.triggerVolumes.length).toBeGreaterThanOrEqual(2);
+    expect(gauntlet?.level.props.length).toBeGreaterThanOrEqual(2);
+    if (gauntlet !== undefined) {
+      const gauntletState = loadBuiltinLevel(state, gauntlet.id);
+      expect(gauntletState.lintFindings.filter((f) => f.severity === "error")).toEqual([]);
+    }
     for (const entry of BUILTIN_LEVELS) {
       state = loadBuiltinLevel(state, entry.id);
       expect(state.schemaValid).toBe(true);

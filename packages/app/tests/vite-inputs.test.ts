@@ -89,6 +89,24 @@ describe("resolveAppHtmlInputs", () => {
     });
   });
 
+  it("discovers optional examples/*.html entries under examples/<stem> and ignores subdirs/non-html", () => {
+    const appDir = createTempAppDir(["index.html", "playground-foo.html"], ["examples"]);
+    writeFileSync(
+      path.join(appDir, "examples", "replay-inspector.html"),
+      "<!doctype html><html><body></body></html>",
+    );
+    writeFileSync(path.join(appDir, "examples", "notes.txt"), "hello");
+    mkdirSync(path.join(appDir, "examples", "nested.html"));
+
+    const inputs = resolveAppHtmlInputs(appDir);
+
+    expect(inputs).toEqual({
+      index: path.join(appDir, "index.html"),
+      "playground-foo": path.join(appDir, "playground-foo.html"),
+      "examples/replay-inspector": path.join(appDir, "examples", "replay-inspector.html"),
+    });
+  });
+
   it("throws a clear error when index.html is missing", () => {
     const appDir = createTempAppDir(["preview.html"], ["index.html"]);
 

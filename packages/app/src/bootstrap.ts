@@ -12,11 +12,13 @@ import {
   bindReleaseKeyHandler,
   createLazyDevHost,
   createMultimodalInput,
+  findKnownLevelById,
   readDevQueryParams,
   resolveInitialLevel,
 } from "./bootstrap-dev";
 import { createSimulationBridge } from "./bridge";
 import { loadRuntimeLevel } from "./level-loader";
+import { createReplayController } from "./replay-controller";
 import type { DevWorkbenchUiAdapter, GreyboxedDevController } from "./ui/workbench-port";
 
 declare global {
@@ -33,6 +35,7 @@ interface BootstrapGameOptions {
 }
 
 const DEFAULT_MANIFEST_URL = "/assets/colliders.manifest.json";
+const noop = (): void => undefined;
 
 interface GameHandle {
   loadLevel(level: LevelConfigInput): Promise<LevelConfig>;
@@ -105,6 +108,7 @@ export async function bootstrapGame(
       const nextLevel = await bridge.loadLevel(level);
       if (disposed) return nextLevel;
       view.setLevel(nextLevel);
+      replayController.onLevelChanged(nextLevel);
       devHost.onLevelChanged(nextLevel);
       applyRenderFrame(bridge.advanceFrame(0, input));
       logger.info(`switched level: ${nextLevel.id}`);
@@ -117,6 +121,18 @@ export async function bootstrapGame(
     return run;
   };
 
+  let onReplayChanged: () => void = noop;
+  let enterPlaytest: () => void = noop;
+  const replayController = createReplayController({
+    defaultSeed: env.VITE_DEFAULT_SEED,
+    getCurrentLevel: () => bridge.level,
+    getLastFrame: () => lastFrame,
+    loadLevel,
+    enterPlaytestMode: () => enterPlaytest(),
+    findLevelById: findKnownLevelById,
+    onChange: () => onReplayChanged(),
+  });
+
   const devHost = createLazyDevHost({
     root,
     canvas,
@@ -124,6 +140,7 @@ export async function bootstrapGame(
     view,
     input,
     runtime: bridge.runtime,
+    replay: replayController,
     customAdapter: options.devWorkbenchUi,
     isDisposed: () => disposed,
     getCurrentLevel: () => bridge.level,
@@ -131,6 +148,8 @@ export async function bootstrapGame(
     getViewportSize: () => [viewportWidth, viewportHeight],
     loadLevel,
   });
+  onReplayChanged = devHost.onReplayChanged;
+  enterPlaytest = devHost.enterPlaytest;
   win["__GREYBOXED_DEV__"] = devHost.controller;
 
   const syncSize = (): void => {
@@ -160,7 +179,7 @@ export async function bootstrapGame(
     const deltaSeconds = (nowMs - lastTimeMs) / 1000;
     lastTimeMs = nowMs;
     if (devHost.getMode() === "playtest") {
-      applyRenderFrame(bridge.advanceFrame(deltaSeconds, input));
+      applyRenderFrame(bridge.advanceFrame(deltaSeconds, replayController.wrapInputSource(input)));
     } else if (lastFrame.tick === INITIAL_TICK) {
       view.applyFrame(lastFrame);
     } else {
@@ -183,6 +202,7 @@ export async function bootstrapGame(
       win.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       devHost.dispose();
+      replayController.dispose();
       if (win["__GREYBOXED_DEV__"] === devHost.controller) delete win["__GREYBOXED_DEV__"];
       input.dispose();
       reticle.remove();

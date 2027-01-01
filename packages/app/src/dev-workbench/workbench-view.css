@@ -43,13 +43,60 @@
 
 .gbw-rail-body {
   width: min(176px, 34vw);
-  max-height: calc(100vh - 384px);
+  max-height: calc(100vh - 344px);
   overflow-y: auto;
   border-radius: 16px;
   padding: 11px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.gb-dot-idle {
+  background: var(--gb-muted);
+}
+
+.gb-dot-rec {
+  background: var(--gb-err);
+  box-shadow: 0 0 8px rgb(248 113 113 / 80%);
+}
+
+.gb-dot-play {
+  background: var(--gb-accent);
+  box-shadow: 0 0 8px rgb(56 189 248 / 75%);
+}
+
+.gbw-replay-status {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--gb-surface-subtle);
+  font-size: 11px;
+  color: var(--gb-text);
+}
+
+.gbw-replay-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.gbw-replay-actions ui-button,
+.gbw-replay-actions .gb-btn {
+  display: flex;
+  width: 100%;
+}
+
+.gbw-replay-link {
+  text-decoration: none;
+  justify-content: center;
+}
+
+.gbw-replay-gauntlet {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
 }
 
 .gbw-rail-body .gb-section-label:not(:first-child) {
