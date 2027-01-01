@@ -44,14 +44,14 @@ function createSchemaIndicator(doc: Document): {
   sync(snapshot: WorkbenchSnapshot): void;
 } {
   const pop = doc.createElement("ui-popover");
-  pop.className = "gbd-schema-popover";
+  pop.className = "gbw-schema-popover";
   const trig = doc.createElement("ui-popover-trigger");
-  const btn = el(doc, "button", "gb-btn gbd-schema-btn", undefined, "btn-health-popover");
+  const btn = el(doc, "button", "gb-btn gbw-schema-btn", undefined, "btn-health-popover");
   btn.type = "button";
   const dot = el(doc, "span", "gb-dot");
-  const countChip = el(doc, "span", "gb-mono gbd-schema-count", "");
+  const countChip = el(doc, "span", "gb-mono gbw-schema-count", "");
   countChip.hidden = true;
-  btn.append(dot, el(doc, "span", "gbd-schema-label", "Schema"), countChip);
+  btn.append(dot, el(doc, "span", "gbw-schema-label", "Schema"), countChip);
   trig.append(btn);
 
   const content = doc.createElement("ui-popover-content");
@@ -60,7 +60,7 @@ function createSchemaIndicator(doc: Document): {
   content.setAttribute("hidden", "");
   content.dataset["testid"] = "schema-popover-content";
   const popBody = el(doc, "div", "gb-popover-wide");
-  const schemaErrorBanner = el(doc, "div", "gbd-schema-error", undefined, "schema-error-detail");
+  const schemaErrorBanner = el(doc, "div", "gbw-schema-error", undefined, "schema-error-detail");
   schemaErrorBanner.hidden = true;
   const healthBody = el(doc, "div", "gb-col");
   popBody.append(schemaErrorBanner, healthBody);
@@ -113,12 +113,12 @@ function makeBottomIsland(
     testId,
     bodyTestId,
     label,
-    className: "gbd-bottom-island",
+    className: "gbw-bottom-island",
     bodyClassName,
   });
 }
 
-function createVariantDRail(
+function createWorkbenchRail(
   doc: Document,
   initial: WorkbenchSnapshot,
   actions: WorkbenchActions,
@@ -132,8 +132,8 @@ function createVariantDRail(
     testId: "toggle-island-rail",
     bodyTestId: "island-rail-body",
     label: "tools rail",
-    className: "gbd-rail-island",
-    bodyClassName: "gbd-rail-body",
+    className: "gbw-rail-island",
+    bodyClassName: "gbw-rail-body",
   });
   const sceneControls = createCameraAndOverlayControls(
     doc,
@@ -150,13 +150,13 @@ function createVariantDRail(
  * top-center minimal hidable pill, left hidable rail with Schema popover,
  * and bottom-left mode-aware hidable Selected Entity / Playtest Status Bar.
  */
-export function mountVariantD(
+export function mountWorkbenchView(
   container: HTMLElement,
   initial: WorkbenchSnapshot,
   actions: WorkbenchActions,
 ): DevWorkbenchUiHandle {
   const doc = container.ownerDocument;
-  const root = el(doc, "div", "gb-variant-root", undefined, "variant-d-root");
+  const root = el(doc, "div", "gb-workbench-root", undefined, "workbench-root");
   const modals = createGlbModals(doc, initial, actions);
   const schema = createSchemaIndicator(doc);
 
@@ -165,8 +165,8 @@ export function mountVariantD(
     testId: "toggle-island-top",
     bodyTestId: "island-top-body",
     label: "top bar",
-    className: "gbd-top-island",
-    bodyClassName: "gbd-top-pill",
+    className: "gbw-top-island",
+    bodyClassName: "gbw-top-pill",
   });
   const { levelSelect, modeSeg } = createLevelAndModeControls(doc, initial, actions);
   topIsland.body.append(
@@ -175,14 +175,14 @@ export function mountVariantD(
     createCloseButton(doc, () => actions.closeWorkbench()),
   );
 
-  const { rail: railIsland, sceneControls } = createVariantDRail(doc, initial, actions, modals);
+  const { rail: railIsland, sceneControls } = createWorkbenchRail(doc, initial, actions, modals);
   railIsland.body.append(schema.element);
   const inspectorIsland = makeBottomIsland(
     doc,
     "toggle-island-inspector",
     "island-inspector-body",
     "selection inspector",
-    "gbd-inspector-body",
+    "gbw-inspector-body",
   );
   const outliner = createOutlinerPopover(doc);
   const inspectorHead = el(doc, "div", "gb-row-between");
@@ -196,7 +196,7 @@ export function mountVariantD(
     "toggle-island-status",
     "island-status-body",
     "playtest status bar",
-    "gbd-status-body",
+    "gbw-status-body",
   );
   const telemetry = createTelemetryNodes(doc);
   const backendVal = el(doc, "strong", "gb-mono", initial.telemetry.backend, "telemetry-backend");

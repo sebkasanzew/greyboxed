@@ -147,7 +147,7 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   await page.keyboard.press("Backquote");
   await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => window["__GREYBOXED_DEV__"]?.isOpen() ?? false)).toBe(true);
-  await expect(page.getByTestId("variant-d-root")).toBeVisible();
+  await expect(page.getByTestId("workbench-root")).toBeVisible();
 
   await expect
     .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""), {
@@ -190,7 +190,7 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   await page.evaluate(async () => {
     await window["__GREYBOXED_DEV__"]?.open();
   });
-  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => {
     window["__GREYBOXED_DEV__"]?.close();
   });
