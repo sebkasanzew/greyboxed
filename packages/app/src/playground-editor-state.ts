@@ -83,7 +83,10 @@ export function evaluateDraft(
 }
 
 export function createInitialEditorState(): EditorDocumentState {
-  const initial = LEVEL_CATALOG_ENTRIES[1] ?? LEVEL_CATALOG_ENTRIES[0];
+  const initial =
+    LEVEL_CATALOG_ENTRIES.find((entry) => entry.id === "courtyard") ??
+    LEVEL_CATALOG_ENTRIES[1] ??
+    LEVEL_CATALOG_ENTRIES[0];
   return evaluateDraft(levelToDraft(initial.level), null, `builtin:${initial.id}`);
 }
 

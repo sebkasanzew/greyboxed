@@ -39,11 +39,15 @@ afterEach(() => {
 });
 
 describe("resolveAppHtmlInputs", () => {
-  it("discovers index.html and examples/*.html while excluding preview.html, root extras, and directories", () => {
+  it("discovers index.html and examples/*.html while excluding preview.html, root playground/extras, and nested dirs", () => {
     const appDir = createTempAppDir(
-      ["index.html", "preview.html", "other.html", "notes.txt"],
-      ["ui-sdk.html", "camera-raycast.html", "index.html", "notes.md"],
-      ["examples/nested.html"],
+      ["index.html", "preview.html", "playground-legacy.html", "other.html", "notes.txt"],
+      ["ui-sdk.html", "camera-raycast.html", "index.html", "preview.html", "notes.md"],
+      ["examples/nested.html", "examples/sub"],
+    );
+    writeFileSync(
+      path.join(appDir, "examples/sub/nested.html"),
+      "<!doctype html><html><body></body></html>",
     );
 
     const inputs = resolveAppHtmlInputs(appDir);

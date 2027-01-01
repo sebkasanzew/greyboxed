@@ -1,6 +1,5 @@
 import {
   createLogger,
-  DEFAULT_LEVEL_CONFIG,
   INITIAL_TICK,
   type LevelConfig,
   type LevelConfigInput,
@@ -60,7 +59,6 @@ export async function bootstrapGame(
 
   const loadInitialLevel = async (): Promise<LevelConfig> => {
     const base = resolveInitialLevel(options.defaultLevelId);
-    if (base.id !== DEFAULT_LEVEL_CONFIG.id) return base;
     return loadRuntimeLevel(base, { manifestUrl: DEFAULT_MANIFEST_URL, manifestOptional: true });
   };
   const initialLevel = await loadInitialLevel();

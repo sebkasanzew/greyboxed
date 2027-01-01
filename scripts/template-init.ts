@@ -3,11 +3,13 @@ import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
 import { fileURLToPath } from "node:url";
+import { stripExamplesFromFallowConfig } from "./lib/fallow-config-cleaner.ts";
+
+export { stripExamplesFromFallowConfig };
 
 const USAGE = "Usage: pnpm template:init [--name <slug>] [--dry-run] [--yes]";
 const PACKAGE_NAME_RE =
   /^(?:@[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?\/)?[a-z0-9](?:[a-z0-9._-]*[a-z0-9])?$/;
-const FALLOW_EXAMPLE_ENTRY_RE = /^\s*["']packages\/app\/examples\/[^"']*["'],?\s*$/;
 const PLAYGROUND_SPEC_RE = /^playground-.+\.spec\.ts$/;
 
 export interface TemplateInitArgs {
@@ -59,21 +61,16 @@ export function parseTemplateInitArgs(argv: readonly string[]): TemplateInitArgs
   return name === undefined ? { dryRun, yes } : { name, dryRun, yes };
 }
 
-export function stripExamplesFromFallowConfig(source: string): {
-  readonly content: string;
-  readonly removedLines: readonly string[];
-} {
-  const eol = source.includes("\r\n") ? "\r\n" : "\n";
-  const hasTrailingNewline = source.endsWith("\n");
-  const lines = source.split(/\r?\n/);
-  if (hasTrailingNewline) lines.pop();
-  const kept: string[] = [];
-  const removedLines: string[] = [];
-  for (const line of lines) {
-    if (FALLOW_EXAMPLE_ENTRY_RE.test(line)) removedLines.push(line.trim());
-    else kept.push(line);
+function assertRepoRoot(rootDir: string): void {
+  const hasAppDir = existsSync(path.join(rootDir, "packages/app"));
+  const hasRootMarker =
+    existsSync(path.join(rootDir, "fallow.config.ts")) ||
+    existsSync(path.join(rootDir, "package.json"));
+  if (!hasAppDir || !hasRootMarker) {
+    throw new Error(
+      `Refusing to run template:init: "${rootDir}" does not look like a greyboxed repo root (expected packages/app and fallow.config.ts or package.json).`,
+    );
   }
-  return { content: kept.join(eol) + (hasTrailingNewline ? eol : ""), removedLines };
 }
 
 async function listRemovalTargets(rootDir: string): Promise<readonly string[]> {
@@ -111,30 +108,37 @@ function updatePackageJsonName(
 }
 
 export async function runTemplateInit(options: TemplateInitOptions): Promise<TemplateInitReport> {
-  const removedPaths = await listRemovalTargets(options.rootDir);
+  assertRepoRoot(options.rootDir);
+
   const fallowPath = path.join(options.rootDir, "fallow.config.ts");
   const fallow = existsSync(fallowPath)
     ? { filePath: fallowPath, ...stripExamplesFromFallowConfig(await readFile(fallowPath, "utf8")) }
     : null;
   const pkgPath = path.join(options.rootDir, "package.json");
+  if (options.name !== undefined && !existsSync(pkgPath)) {
+    throw new Error(
+      `Cannot rename package to "${options.name}": root package.json is missing at ${pkgPath}`,
+    );
+  }
   const pkg =
-    options.name !== undefined && existsSync(pkgPath)
+    options.name !== undefined
       ? {
           filePath: pkgPath,
           ...updatePackageJsonName(await readFile(pkgPath, "utf8"), options.name),
         }
       : null;
+  const removedPaths = await listRemovalTargets(options.rootDir);
 
   if (!options.dryRun) {
+    if (fallow !== null && fallow.removedLines.length > 0) {
+      await writeFile(fallow.filePath, fallow.content, "utf8");
+    }
+    if (pkg !== null && pkg.changed) await writeFile(pkg.filePath, pkg.content, "utf8");
     await Promise.all(
       removedPaths.map((rel) =>
         rm(path.join(options.rootDir, rel), { recursive: true, force: true }),
       ),
     );
-    if (fallow !== null && fallow.removedLines.length > 0) {
-      await writeFile(fallow.filePath, fallow.content, "utf8");
-    }
-    if (pkg !== null && pkg.changed) await writeFile(pkg.filePath, pkg.content, "utf8");
   }
 
   return {
