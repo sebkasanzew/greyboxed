@@ -58,7 +58,7 @@ function drawKeyValueRows(
 }
 
 function buildBlenderImportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 198, "Blender 4 import and Custom Properties guide");
+  const svg = createSvgFrame(doc, 600, 198, "Blender 5 import and Custom Properties guide");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "File  →  Import  →  glTF 2.0 (.glb/.gltf)", {
     fill: "#fde68a",
@@ -107,7 +107,7 @@ function buildBlenderImportSvg(doc: Document): SVGSVGElement {
 }
 
 function buildGodotImportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 198, "Godot 4 import and Node Metadata guide");
+  const svg = createSvgFrame(doc, 600, 198, "Godot 4 (4.8) import and Node Metadata guide");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "FileSystem: res://levels/courtyard.glb  →  New Inherited Scene", {
     fill: "#fde68a",
@@ -151,7 +151,7 @@ function buildGodotImportSvg(doc: Document): SVGSVGElement {
 }
 
 function buildUe5ImportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 198, "Unreal Engine 5 Interchange glTF import guide");
+  const svg = createSvgFrame(doc, 600, 198, "Unreal Engine 5 (5.9) Interchange glTF import guide");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "Content Drawer → Import → Courtyard.glb (Interchange / glTF)", {
     fill: "#fde68a",
@@ -200,7 +200,7 @@ function buildUe5ImportSvg(doc: Document): SVGSVGElement {
 export const EXPORT_GUIDE_CONTENT = {
   blender: {
     steps: [
-      "Open Blender 4 and choose File → Import → glTF 2.0 (.glb/.gltf).",
+      "Open Blender 5 (5.3 / 5.2 LTS) and choose File → Import → glTF 2.0 (.glb/.gltf).",
       "In the Outliner, move/scale SPAWN_PLAYER, COL_*, TRIG_*, PLAT_*, and PROP_* nodes freely (1 unit = 1 m).",
       "Open Object Properties (orange square) → Custom Properties to inspect or edit gb_* keys.",
     ],
@@ -208,15 +208,15 @@ export const EXPORT_GUIDE_CONTENT = {
   },
   godot: {
     steps: [
-      "Drop the exported .glb into res://levels/ inside your Godot 4 project.",
+      "Drop the exported .glb into res://levels/ inside your Godot 4 (4.8) project.",
       "Right-click the .glb → New Inherited Scene to inspect the Node3D hierarchy.",
-      "Select any node and edit gb_* entries under Inspector → Node → Metadata.",
+      "Map glTF extras to Node Metadata via GLTFDocumentExtension._import_node (see docs/LEVEL-AUTHORING.md) to edit gb_* in Inspector.",
     ],
     buildSvg: buildGodotImportSvg,
   },
   ue5: {
     steps: [
-      "Open Content Drawer → Import and pick the exported .glb (Interchange / glTF).",
+      "Open Content Drawer → Import and pick the exported .glb (UE 5.9 Interchange / glTF).",
       "Place the imported meshes in your Level at origin (100 cm in UE5 = 1 m in greyboxed).",
       "Keep exact actor names in Outliner: SPAWN_PLAYER, COL_*, TRIG_*, PLAT_*, PROP_*.",
     ],

@@ -5,7 +5,7 @@ import type { ExternalToolId } from "../ui/workbench-port";
 import { el, setElementProp } from "./ui-helpers";
 
 const TOOL_ITEMS: readonly (readonly [ExternalToolId, string])[] = [
-  ["blender", "Blender 4"],
+  ["blender", "Blender 5"],
   ["godot", "Godot 4"],
   ["ue5", "Unreal Engine 5"],
 ];
