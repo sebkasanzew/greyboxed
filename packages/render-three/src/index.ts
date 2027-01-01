@@ -17,6 +17,16 @@ export {
   InspectStage,
   type ViewMode,
 } from "./inspect-stage";
+export {
+  InstancedEntityPool,
+  type InstancedEntityPoolOptions,
+} from "./instanced-entity-pool";
+export {
+  createInstancedPoolView,
+  type InstancedPoolStats,
+  type InstancedPoolView,
+  type InstancedPoolViewOptions,
+} from "./instanced-pool-view";
 export { type PreviewRenderTelemetry, renderAssetContactSheet } from "./preview-renderer";
 export { ThreeSceneView } from "./scene-view";
 export type { CameraArmTelemetry } from "./spring-arm-camera";
