@@ -103,6 +103,48 @@
   margin-top: 3px;
 }
 
+.gbw-audio-section {
+  gap: 5px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(255 255 255 / 8%);
+}
+
+.gbw-audio-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.gbw-audio-state {
+  font-size: 10px;
+  color: var(--gb-muted);
+}
+
+.gbw-audio-test-btn {
+  width: 100%;
+}
+
+.gbw-dot-live {
+  background: var(--gb-accent);
+  box-shadow: 0 0 0 3px rgb(56 189 248 / 32%);
+}
+
+.gbw-audio-meter-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  overflow: hidden;
+}
+
+.gbw-audio-meter-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gb-ok), var(--gb-accent));
+  transition: width 60ms linear;
+}
+
 .gbw-rail-body > .gb-col > .gb-row-wrap {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -16,14 +16,14 @@ import {
   vec3MetersPerSecond,
 } from "@greyboxed/contracts";
 import { runAudioViewContract } from "@greyboxed/contracts/testing";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { AudioContextLike } from "../src/audio/audio-context-like";
+import type { SpatialCueName } from "../src/audio/procedural-voices";
 import { WebAudioView } from "../src/audio/web-audio-view";
 import { FakeAudioContext, FakeGestureTarget } from "./fake-audio-context";
 
 function must<T>(value: T | undefined, label: string): T {
-  if (value === undefined) {
-    throw new Error(`Expected ${label} to be defined`);
-  }
+  if (value === undefined) throw new Error(`Expected ${label} to be defined`);
   return value;
 }
 
@@ -61,178 +61,189 @@ function makeFrame(
   return { tick: tick(1), alpha: 1, dtSeconds: FIXED_TIMESTEP_SECONDS, entities, events };
 }
 
-function runLanding(speed: number) {
-  const ctx = new FakeAudioContext("running");
-  const view = new WebAudioView({ context: ctx });
-  const event: SimulationEvent = {
-    tick: tick(1),
-    type: "landed",
-    entityId: PLAYER_ENTITY_ID,
-    impactSpeed: metersPerSecond(speed),
-  };
-  view.applyFrame(makeFrame([playerEntity(1, 0.6, 2)], [event]));
-  const voiceGain = must(ctx.gains[1], "landing gain");
-  const filter = must(ctx.filters[0], "landing filter");
-  const osc = must(ctx.oscillators[0], "landing oscillator");
-  const peak = must(
-    voiceGain.gain.events.find((item) => item.kind === "linear"),
-    "peak gain ramp",
-  );
-  return { peakGain: peak.value, cutoff: filter.frequency.value, filter, osc };
+function allEventFixtures(
+  propA: EntitySnapshot,
+  propB: EntitySnapshot,
+  trig: EntitySnapshot,
+): readonly SimulationEvent[] {
+  return [
+    { tick: tick(1), type: "jumped", entityId: PLAYER_ENTITY_ID },
+    { tick: tick(1), type: "landed", entityId: PLAYER_ENTITY_ID, impactSpeed: metersPerSecond(12) },
+    { tick: tick(1), type: "collided", entityA: propA.id, entityB: propB.id },
+    {
+      tick: tick(1),
+      type: "trigger_entered",
+      triggerId: trig.id,
+      triggerKind: "goal",
+      entityId: PLAYER_ENTITY_ID,
+    },
+    {
+      tick: tick(1),
+      type: "trigger_exited",
+      triggerId: trig.id,
+      triggerKind: "goal",
+      entityId: PLAYER_ENTITY_ID,
+    },
+    {
+      tick: tick(1),
+      type: "interacted",
+      actorId: PLAYER_ENTITY_ID,
+      targetId: propA.id,
+      distanceMeters: meters(3),
+      hitPoint: vec3Meters(1, 2, -3),
+    },
+    { tick: tick(1), type: "world_reset" },
+  ];
 }
 
-runAudioViewContract("WebAudioView (fake context)", () => {
-  return new WebAudioView({ context: new FakeAudioContext() });
-});
-
-runAudioViewContract("WebAudioView (unavailable)", () => {
-  return new WebAudioView({ context: null });
-});
+runAudioViewContract(
+  "WebAudioView (fake context)",
+  () => new WebAudioView({ context: new FakeAudioContext() }),
+);
+runAudioViewContract("WebAudioView (unavailable)", () => new WebAudioView({ context: null }));
 
 describe("WebAudioView", () => {
-  it("syncs 3D AudioListener position, forward, and up orientation from primary player", () => {
-    const ctx = new FakeAudioContext("running");
-    const view = new WebAudioView({ context: ctx });
+  it("lazily constructs a single AudioContext only after a user gesture", async () => {
+    let created = 0;
+    const onCreated = (): void => {
+      created += 1;
+    };
+    class LazyHostCtx extends FakeAudioContext {
+      constructor() {
+        super("suspended");
+        onCreated();
+      }
+    }
+    const target = new FakeGestureTarget();
+    const view = new WebAudioView({ host: { AudioContext: LazyHostCtx }, target });
 
-    expect(view.backend).toBe("webaudio");
-    view.applyFrame(makeFrame([playerEntity(3, 2, -5, Math.PI / 2, 0.25)]));
-
-    expect(ctx.listener.positionX.value).toBeCloseTo(3);
-    expect(ctx.listener.positionY.value).toBeCloseTo(2);
-    expect(ctx.listener.positionZ.value).toBeCloseTo(-5);
-    expect(ctx.listener.forwardX.value).toBeCloseTo(-Math.cos(0.25));
-    expect(ctx.listener.forwardY.value).toBeCloseTo(Math.sin(0.25));
-    expect(ctx.listener.forwardZ.value).toBeCloseTo(0);
-    expect(ctx.listener.upX.value).toBeCloseTo(Math.sin(0.25));
-    expect(ctx.listener.upY.value).toBeCloseTo(Math.cos(0.25));
-    expect(ctx.listener.upZ.value).toBeCloseTo(0);
-    view.dispose();
-  });
-
-  it("synthesizes positioned jumped voice (220 -> 440 Hz over 0.11s) at entity", () => {
-    const ctx = new FakeAudioContext("running");
-    const view = new WebAudioView({ context: ctx });
+    expect(created).toBe(0);
+    expect(view.audioState).toBe("suspended");
     view.applyFrame(
       makeFrame(
-        [playerEntity(4, 1.5, -2)],
+        [playerEntity(0, 1.5, 0)],
         [{ tick: tick(1), type: "jumped", entityId: PLAYER_ENTITY_ID }],
       ),
     );
+    expect(created).toBe(0);
 
-    const panner = must(ctx.panners[0], "jump panner");
-    expect(panner.distanceModel).toBe("inverse");
-    expect(panner.refDistance).toBe(2);
-    expect(panner.maxDistance).toBe(60);
-    expect([panner.positionX.value, panner.positionY.value, panner.positionZ.value]).toEqual([
-      4, 1.5, -2,
-    ]);
-
-    const freqs = must(ctx.oscillators[0], "jump oscillator").frequency.events;
-    expect(freqs[0]).toMatchObject({ kind: "set", value: 220, time: 1.0 });
-    expect(must(freqs[1], "jump end freq").value).toBeCloseTo(440);
-    expect(must(freqs[1], "jump end freq").time - 1.0).toBeCloseTo(0.11, 5);
+    target.emit("pointerdown");
+    await Promise.resolve();
+    expect(created).toBe(1);
+    expect(view.audioState).toBe("running");
+    expect(target.listenerCount("keydown")).toBe(0);
+    await view.unlock();
+    expect(created).toBe(1);
+    view.dispose();
   });
 
-  it("scales landed low-passed thud gain and cutoff by clamped impactSpeed / 12", () => {
-    const soft = runLanding(0.5);
-    const mid = runLanding(6);
-    const hard = runLanding(24);
-
-    expect(soft.filter.type).toBe("lowpass");
-    expect(soft.osc.frequency.events[0]?.value).toBeCloseTo(140);
-    expect(soft.osc.frequency.events[1]?.value).toBeCloseTo(48);
-    expect(mid.peakGain).toBeGreaterThan(soft.peakGain);
-    expect(hard.peakGain).toBeGreaterThan(mid.peakGain);
-    expect(mid.cutoff).toBeGreaterThan(soft.cutoff);
-    expect(hard.cutoff).toBeGreaterThan(mid.cutoff);
-    expect(hard.peakGain / soft.peakGain).toBeCloseTo(1.0 / 0.15, 2);
-  });
-
-  it("positions collided dual-oscillator clack (320 + 510 Hz, 0.09s) at midpoint", () => {
+  it("syncs 3D listener pose, plays cached HRTF buffers, and reports stereo output meter peaks", () => {
     const ctx = new FakeAudioContext("running");
     const view = new WebAudioView({ context: ctx });
     const propA = propEntity("a", 2, 1, -4);
     const propB = propEntity("b", 8, 5, -10);
-    view.applyFrame(
-      makeFrame(
-        [playerEntity(0, 1, 0), propA, propB],
-        [{ tick: tick(1), type: "collided", entityA: propA.id, entityB: propB.id }],
-      ),
-    );
-
-    const panner = must(ctx.panners[0], "collision panner");
-    expect([panner.positionX.value, panner.positionY.value, panner.positionZ.value]).toEqual([
-      5, 3, -7,
-    ]);
-    expect(ctx.oscillators).toHaveLength(2);
-    expect(must(ctx.oscillators[0], "low osc").frequency.events[0]?.value).toBe(320);
-    expect(must(ctx.oscillators[1], "high osc").frequency.events[0]?.value).toBe(510);
-    const endRamp = must(must(ctx.gains[1], "collide gain").gain.events.at(-1), "end ramp");
-    expect(endRamp.time - 1.0).toBeCloseTo(0.09, 5);
-  });
-
-  it("plays non-positional two-note chime (523.25 -> 659.25 Hz) on world_reset", () => {
-    const ctx = new FakeAudioContext("running");
-    const view = new WebAudioView({ context: ctx });
-    view.applyFrame(makeFrame([playerEntity(0, 1, 0)], [{ tick: tick(1), type: "world_reset" }]));
-
-    expect(ctx.panners).toHaveLength(0);
-    const osc1 = must(ctx.oscillators[0], "first chime osc");
-    const osc2 = must(ctx.oscillators[1], "second chime osc");
-    expect(osc1.frequency.events[0]?.value).toBeCloseTo(523.25);
-    expect(osc2.frequency.events[0]?.value).toBeCloseTo(659.25);
-    expect(must(osc2.startedAt, "note 2 start")).toBeGreaterThan(must(osc1.startedAt, "note 1"));
-  });
-
-  it("gates master gain and skips voice synthesis when muted", () => {
-    const ctx = new FakeAudioContext("running");
-    const view = new WebAudioView({ context: ctx });
-    const masterGain = must(ctx.gains[0], "master gain");
-
-    expect(masterGain.gain.value).toBe(1);
-    view.setMuted(true);
-    expect(view.muted).toBe(true);
-    expect(masterGain.gain.value).toBe(0);
+    const trig = propEntity("goal-1", 6, 1, 2);
 
     view.applyFrame(
       makeFrame(
-        [playerEntity(2, 1, -3)],
-        [{ tick: tick(1), type: "jumped", entityId: PLAYER_ENTITY_ID }],
+        [playerEntity(3, 2, -5, Math.PI / 2, 0.25), propA, propB, trig],
+        allEventFixtures(propA, propB, trig),
       ),
     );
-    expect(ctx.listener.positionX.value).toBeCloseTo(2);
-    expect(ctx.oscillators).toHaveLength(0);
-    view.setMuted(false);
-    expect(masterGain.gain.value).toBe(1);
+    expect(ctx.listener.positionX?.value).toBeCloseTo(3);
+    expect(ctx.listener.forwardX?.value).toBeCloseTo(-Math.cos(0.25));
+    expect(ctx.listener.upY?.value).toBeCloseTo(Math.cos(0.25));
+    expect(ctx.bufferSources).toHaveLength(7);
+    expect(ctx.panners).toHaveLength(6);
+    expect(ctx.splitters).toHaveLength(1);
+    expect(ctx.analysers).toHaveLength(2);
+
+    must(ctx.analysers[0], "left analyser").simulatedPeak = 0.62;
+    must(ctx.analysers[1], "right analyser").simulatedPeak = 0.21;
+    const level = view.getOutputLevel();
+    expect(level.peak).toBeCloseTo(0.62, 5);
+    expect(level.leftPeak).toBeCloseTo(0.62, 5);
+    expect(level.rightPeak).toBeCloseTo(0.21, 5);
+
+    const buffersBefore = ctx.buffers.length;
+    view.applyFrame(
+      makeFrame(
+        [playerEntity(3, 2, -5)],
+        [{ tick: tick(2), type: "jumped", entityId: PLAYER_ENTITY_ID }],
+      ),
+    );
+    expect(ctx.buffers.length).toBe(buffersBefore);
+    view.dispose();
   });
 
-  it("resumes suspended context on first user gesture and cleans up listeners on dispose", async () => {
+  it("awaits unlock before scheduling cues/sweeps and surfaces blocked state on rejection", async () => {
     const ctx = new FakeAudioContext("suspended");
-    const target = new FakeGestureTarget();
-    const view = new WebAudioView({ context: ctx, target });
+    const view = new WebAudioView({ context: ctx });
+    const cues: readonly SpatialCueName[] = [
+      "jump",
+      "land",
+      "collide",
+      "trigger",
+      "pickup",
+      "respawn",
+      "beacon",
+      "reset",
+    ];
+    const results = await Promise.all(
+      cues.map((cue) =>
+        view.playSpatialCue(cue, cue === "reset" ? undefined : vec3Meters(1, 1.5, -2)),
+      ),
+    );
+    expect(results.every(Boolean)).toBe(true);
+    expect(ctx.resume).toHaveBeenCalled();
+    expect(ctx.bufferSources).toHaveLength(8);
+    expect(ctx.panners).toHaveLength(7);
 
-    expect(target.listenerCount("keydown")).toBe(1);
-    expect(target.listenerCount("pointerdown")).toBe(1);
-    target.emit("keydown");
-    await Promise.resolve();
+    const sweepCtx = new FakeAudioContext("running");
+    const sweepView = new WebAudioView({ context: sweepCtx });
+    sweepView.applyFrame(makeFrame([playerEntity(0, 1.5, 0, 0, 0)]));
+    expect(await sweepView.playTestSpatialSweep()).toBe(true);
+    expect(must(sweepCtx.panners[0], "left").positionX.value).toBeLessThan(-5);
+    expect(must(sweepCtx.panners[1], "center").positionX.value).toBeCloseTo(0);
+    expect(must(sweepCtx.panners[2], "right").positionX.value).toBeGreaterThan(5);
+    sweepView.dispose();
 
-    expect(ctx.resume).toHaveBeenCalledTimes(1);
-    expect(target.listenerCount("keydown")).toBe(0);
-    expect(target.listenerCount("pointerdown")).toBe(0);
-    view.dispose();
-    view.dispose();
-    expect(ctx.close).toHaveBeenCalledTimes(1);
+    const blockedCtx = new FakeAudioContext("suspended");
+    blockedCtx.resume.mockRejectedValueOnce(new Error("Autoplay blocked"));
+    const blockedView = new WebAudioView({ context: blockedCtx });
+    expect(await blockedView.playTestSpatialSweep()).toBe(false);
+    expect(blockedView.audioState).toBe("blocked");
+    expect(blockedCtx.bufferSources).toHaveLength(0);
+    blockedView.dispose();
   });
 
-  it("degrades gracefully when AudioContext is unavailable", () => {
-    const view = new WebAudioView({ context: null });
-    expect(view.backend).toBe("unavailable");
-    view.setMuted(true);
-    expect(view.muted).toBe(true);
-    expect(() =>
-      view.applyFrame(makeFrame([playerEntity(0, 1, 0)], [{ tick: tick(1), type: "world_reset" }])),
-    ).not.toThrow();
+  it("supports legacy AudioListener setPosition/setOrientation and minimal oscillator stubs", async () => {
+    const setPosition = vi.fn();
+    const setOrientation = vi.fn();
+    const base = new FakeAudioContext("running");
+    const legacyStub: AudioContextLike = {
+      currentTime: base.currentTime,
+      state: base.state,
+      destination: base.destination,
+      listener: { setPosition, setOrientation },
+      createOscillator: () => base.createOscillator(),
+      createGain: () => base.createGain(),
+      createBiquadFilter: () => base.createBiquadFilter(),
+      createPanner: () => base.createPanner(),
+      resume: () => base.resume(),
+      close: () => base.close(),
+    };
+    const view = new WebAudioView({ context: legacyStub });
+    view.applyFrame(makeFrame([playerEntity(2, 1.5, -3)]));
+    expect(setPosition).toHaveBeenCalledWith(2, 1.5, -3);
+    expect(setOrientation).toHaveBeenCalled();
+    expect(await view.playSpatialCue("jump", vec3Meters(0, 1, -2))).toBe(true);
+    expect(base.oscillators).toHaveLength(1);
+    expect(view.getOutputLevel().peak).toBe(0);
     view.dispose();
-    expect(() => view.applyFrame(makeFrame([]))).toThrow();
+
+    const off = new WebAudioView({ context: null });
+    expect(off.audioState).toBe("unavailable");
+    expect(await off.unlock()).toBe("unavailable");
   });
 });

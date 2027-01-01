@@ -37,6 +37,15 @@ export interface WorkbenchLevelOption {
   readonly detail: string;
 }
 
+type WorkbenchAudioState = "running" | "suspended" | "blocked" | "unavailable";
+
+export interface WorkbenchAudioStatus {
+  readonly state: WorkbenchAudioState;
+  readonly muted: boolean;
+  readonly peak?: number;
+  readonly testing?: boolean;
+}
+
 export interface WorkbenchTelemetry {
   readonly tick: number;
   readonly posText: string;
@@ -63,6 +72,7 @@ export interface WorkbenchSnapshot {
   readonly selectedEntity: InspectedEntityView | null;
   readonly overlays: DebugOverlays;
   readonly perfEnabled: boolean;
+  readonly audio: WorkbenchAudioStatus;
   readonly exportedJson: string;
   readonly telemetry: WorkbenchTelemetry;
   readonly preferredTool: ExternalToolId;
@@ -78,6 +88,8 @@ export interface WorkbenchActions {
   setCameraPreset(preset: InspectCameraPreset): void;
   setOverlay(partial: Partial<DebugOverlays>): void;
   setPerfEnabled(enabled: boolean): void;
+  setAudioMuted(muted: boolean): void;
+  testAudio(): void;
   selectEntity(id: string | null): void;
   setPreferredTool(tool: ExternalToolId): void;
   downloadGlb(): Promise<void>;

@@ -1,5 +1,6 @@
 import type { LevelConfig, LevelConfigInput, RenderFrame } from "@greyboxed/contracts";
 import type { DebugOverlays, ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
+import type { DevAudioBridge } from "../bootstrap-dev";
 import type { RoundTripReport } from "../level-gltf/browser-io";
 import { createGlbActionHandlers } from "../playground-editor-glb";
 import {
@@ -39,6 +40,7 @@ export interface DevWorkbenchHost extends ReplayControllerPort {
   readonly canvas: HTMLCanvasElement;
   readonly view: ThreeRenderViewPort;
   readonly runtime: string;
+  readonly audio: DevAudioBridge;
   readonly getCurrentLevel: () => LevelConfig;
   readonly getActiveInputSource?: () => string;
   readonly loadLevel: (level: LevelConfigInput) => Promise<LevelConfig>;
@@ -143,6 +145,10 @@ export class DevWorkbenchController {
     this.pushSnapshot();
   }
 
+  onAudioChanged(): void {
+    this.pushSnapshot();
+  }
+
   onFrame(frame: RenderFrame, width: number, height: number): void {
     this.latestFrame = frame;
     const latest = frame.events.at(-1);
@@ -189,6 +195,10 @@ export class DevWorkbenchController {
         this.pushSnapshot();
       },
       setPerfEnabled: (enabled) => this.perfToggle.setEnabled(enabled),
+      setAudioMuted: (muted) => host.audio.setMuted(muted),
+      testAudio: () => {
+        void host.audio.testSpatialSweep();
+      },
       selectEntity: (id) => {
         this.state = selectEntity(this.state, id);
         host.view.setInspectSelectedId(this.state.selectedId);
@@ -229,6 +239,7 @@ export class DevWorkbenchController {
       statusMessage: this.statusMessage,
       overlays: this.overlays,
       perfEnabled: this.perfToggle.isEnabled(),
+      audio: this.host.audio.getStatus(),
       latestFrame: this.latestFrame,
       lastEventText: this.lastEventText,
       activeInput: this.host.getActiveInputSource?.() ?? "keyboard",

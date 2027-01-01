@@ -1,6 +1,7 @@
 import type { ViewMode } from "@greyboxed/render-three";
 import { readEventDetail } from "../ui/scene-entity-primitive";
 import type { WorkbenchActions, WorkbenchSnapshot } from "../ui/workbench-port";
+import { createAudioRailSection } from "./audio-controls";
 import { createHidableIsland } from "./hidable-island";
 import {
   createActionButton,
@@ -103,12 +104,19 @@ export function createWorkbenchRail(
     (on) => actions.setPerfEnabled(on),
     "toggle-perf",
   );
-  rail.body.append(sceneControls.element, perfSwitch.element, ...createGlbIoSection(doc, modals));
+  const audioSection = createAudioRailSection(doc, initial.audio, actions);
+  rail.body.append(
+    sceneControls.element,
+    perfSwitch.element,
+    audioSection.element,
+    ...createGlbIoSection(doc, modals),
+  );
   return {
     rail,
     sync(snapshot: WorkbenchSnapshot): void {
       sceneControls.sync(snapshot.overlays);
       perfSwitch.sync(snapshot.perfEnabled);
+      audioSection.sync(snapshot.audio);
     },
   };
 }

@@ -1,5 +1,8 @@
 import { vi } from "vitest";
 import type {
+  AnalyserNodeLike,
+  AudioBufferLike,
+  AudioBufferSourceNodeLike,
   AudioContextLike,
   AudioContextStateLike,
   AudioListenerLike,
@@ -10,7 +13,6 @@ import type {
   OscillatorNodeLike,
   PannerNodeLike,
 } from "../src/audio/audio-context-like";
-
 import type { AudioGestureTarget } from "../src/audio/web-audio-view";
 
 interface RecordedRamp {
@@ -38,9 +40,7 @@ class FakeAudioParam implements AudioParamLike {
   }
 
   exponentialRampToValueAtTime(value: number, endTime: number): void {
-    if (value <= 0) {
-      throw new RangeError("exponentialRampToValueAtTime target must be positive");
-    }
+    if (value <= 0) throw new RangeError("exponentialRampToValueAtTime target must be positive");
     this.value = value;
     this.events.push({ kind: "exponential", value, time: endTime });
   }
@@ -59,9 +59,25 @@ class FakeAudioNode implements AudioNodeLike {
   }
 }
 
-class FakeOscillatorNode extends FakeAudioNode implements OscillatorNodeLike {
-  type: "sine" | "square" | "sawtooth" | "triangle" = "sine";
-  readonly frequency = new FakeAudioParam(440);
+class FakeAudioBuffer implements AudioBufferLike {
+  readonly sampleRate: number;
+  readonly length: number;
+  private readonly channels: Float32Array[];
+
+  constructor(channelCount: number, length: number, sampleRate: number) {
+    this.length = length;
+    this.sampleRate = sampleRate;
+    this.channels = Array.from({ length: channelCount }, () => new Float32Array(length));
+  }
+
+  getChannelData(channel: number): Float32Array {
+    const data = this.channels[channel];
+    if (data === undefined) throw new RangeError(`Channel ${channel} out of bounds`);
+    return data;
+  }
+}
+
+class FakeEndedNode extends FakeAudioNode {
   private readonly endedListeners: (() => void)[] = [];
   startedAt: number | undefined;
   stoppedAt: number | undefined;
@@ -69,13 +85,33 @@ class FakeOscillatorNode extends FakeAudioNode implements OscillatorNodeLike {
   addEventListener(_type: "ended", listener: () => void): void {
     this.endedListeners.push(listener);
   }
-
   start(when = 0): void {
     this.startedAt = when;
   }
-
   stop(when = 0): void {
     this.stoppedAt = when;
+  }
+}
+
+class FakeAudioBufferSourceNode extends FakeEndedNode implements AudioBufferSourceNodeLike {
+  buffer: AudioBufferLike | null = null;
+  readonly playbackRate = new FakeAudioParam(1);
+  loop = false;
+}
+
+class FakeOscillatorNode extends FakeEndedNode implements OscillatorNodeLike {
+  type: "sine" | "square" | "sawtooth" | "triangle" = "sine";
+  readonly frequency = new FakeAudioParam(440);
+}
+
+class FakeAnalyserNode extends FakeAudioNode implements AnalyserNodeLike {
+  fftSize = 256;
+  readonly frequencyBinCount = 128;
+  simulatedPeak = 0;
+
+  getFloatTimeDomainData(array: Float32Array<ArrayBuffer>): void {
+    array.fill(0);
+    if (array.length > 0) array[0] = this.simulatedPeak;
   }
 }
 
@@ -113,10 +149,15 @@ class FakeAudioListener implements AudioListenerLike {
 
 export class FakeAudioContext implements AudioContextLike {
   currentTime = 1.0;
+  sampleRate = 44_100;
   state: AudioContextStateLike;
   readonly destination = new FakeAudioNode();
   readonly listener = new FakeAudioListener();
+  readonly buffers: FakeAudioBuffer[] = [];
+  readonly bufferSources: FakeAudioBufferSourceNode[] = [];
   readonly oscillators: FakeOscillatorNode[] = [];
+  readonly analysers: FakeAnalyserNode[] = [];
+  readonly splitters: FakeAudioNode[] = [];
   readonly gains: FakeGainNode[] = [];
   readonly filters: FakeBiquadFilterNode[] = [];
   readonly panners: FakePannerNode[] = [];
@@ -133,9 +174,33 @@ export class FakeAudioContext implements AudioContextLike {
     this.state = initialState;
   }
 
+  createBuffer(channels: number, length: number, sampleRate: number): AudioBufferLike {
+    const buffer = new FakeAudioBuffer(channels, length, sampleRate);
+    this.buffers.push(buffer);
+    return buffer;
+  }
+
+  createBufferSource(): AudioBufferSourceNodeLike {
+    const src = new FakeAudioBufferSourceNode();
+    this.bufferSources.push(src);
+    return src;
+  }
+
   createOscillator(): OscillatorNodeLike {
     const node = new FakeOscillatorNode();
     this.oscillators.push(node);
+    return node;
+  }
+
+  createAnalyser(): AnalyserNodeLike {
+    const node = new FakeAnalyserNode();
+    this.analysers.push(node);
+    return node;
+  }
+
+  createChannelSplitter(): AudioNodeLike {
+    const node = new FakeAudioNode();
+    this.splitters.push(node);
     return node;
   }
 
@@ -162,12 +227,9 @@ export class FakeGestureTarget implements AudioGestureTarget {
   private readonly listeners = new Map<string, Set<() => void>>();
 
   addEventListener(type: "keydown" | "pointerdown", listener: () => void): void {
-    let set = this.listeners.get(type);
-    if (set === undefined) {
-      set = new Set();
-      this.listeners.set(type, set);
-    }
+    const set = this.listeners.get(type) ?? new Set<() => void>();
     set.add(listener);
+    this.listeners.set(type, set);
   }
 
   removeEventListener(type: "keydown" | "pointerdown", listener: () => void): void {
@@ -176,12 +238,8 @@ export class FakeGestureTarget implements AudioGestureTarget {
 
   emit(type: "keydown" | "pointerdown"): void {
     const set = this.listeners.get(type);
-    if (set === undefined) {
-      return;
-    }
-    for (const listener of set) {
-      listener();
-    }
+    if (set === undefined) return;
+    for (const listener of set) listener();
   }
 
   listenerCount(type: "keydown" | "pointerdown"): number {
