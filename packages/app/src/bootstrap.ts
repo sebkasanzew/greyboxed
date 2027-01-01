@@ -1,5 +1,6 @@
 import {
   createLogger,
+  DEFAULT_LEVEL_CONFIG,
   INITIAL_TICK,
   type LevelConfig,
   type LevelConfigInput,
@@ -12,7 +13,6 @@ import { createLazyDevHost, readDevQueryParams, resolveInitialLevel } from "./bo
 import { createSimulationBridge } from "./bridge";
 import { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
-import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
 import { loadRuntimeLevel } from "./level-loader";
 import {
   type DevWorkbenchUiAdapter,
@@ -109,7 +109,7 @@ export async function bootstrapGame(
 
   const loadInitialLevel = async (): Promise<LevelConfig> => {
     const base = resolveInitialLevel(options.defaultLevelId);
-    if (base.id === COURTYARD_SAMPLE_LEVEL.id) return base;
+    if (base.id !== DEFAULT_LEVEL_CONFIG.id) return base;
     return loadRuntimeLevel(base, { manifestUrl: DEFAULT_MANIFEST_URL, manifestOptional: true });
   };
   const initialLevel = await loadInitialLevel();

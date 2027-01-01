@@ -38,7 +38,7 @@ test("switches levels, displays live spring-arm telemetry, and logs real raycast
     pageErrors.push(error.message);
   });
 
-  await page.goto("/playground-camera-raycast.html");
+  await page.goto("/examples/camera-raycast.html");
 
   await expect(page.getByTestId("playground-canvas")).toBeVisible();
   await expect(page.getByTestId("pg-reticle")).toHaveText("+");

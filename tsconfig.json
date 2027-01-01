@@ -11,6 +11,7 @@
     "packages/contracts/testing/**/*.ts",
     "packages/app/e2e/**/*.ts",
     "packages/app/e2e-visual/**/*.ts",
+    "packages/app/src/vite-env.d.ts",
     "packages/app/vite.config.ts",
     "*.config.ts"
   ]

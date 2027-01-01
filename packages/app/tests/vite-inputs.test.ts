@@ -6,14 +6,25 @@ import { resolveAppHtmlInputs } from "../vite.config";
 
 const tempDirs: string[] = [];
 
-function createTempAppDir(files: readonly string[], dirs: readonly string[] = []): string {
+function createTempAppDir(
+  files: readonly string[],
+  exampleFiles: readonly string[] = [],
+  dirs: readonly string[] = [],
+): string {
   const dir = mkdtempSync(path.join(tmpdir(), "greyboxed-vite-inputs-"));
   tempDirs.push(dir);
   for (const file of files) {
     writeFileSync(path.join(dir, file), "<!doctype html><html><body></body></html>");
   }
+  if (exampleFiles.length > 0) {
+    const examplesDir = path.join(dir, "examples");
+    mkdirSync(examplesDir);
+    for (const file of exampleFiles) {
+      writeFileSync(path.join(examplesDir, file), "<!doctype html><html><body></body></html>");
+    }
+  }
   for (const subdir of dirs) {
-    mkdirSync(path.join(dir, subdir));
+    mkdirSync(path.join(dir, subdir), { recursive: true });
   }
   return dir;
 }
@@ -28,31 +39,39 @@ afterEach(() => {
 });
 
 describe("resolveAppHtmlInputs", () => {
-  it("includes index.html and playground-*.html files while excluding preview.html and other entries", () => {
+  it("discovers index.html and examples/*.html while excluding preview.html, root extras, and directories", () => {
     const appDir = createTempAppDir(
-      [
-        "index.html",
-        "playground-foo.html",
-        "playground-bar.html",
-        "preview.html",
-        "other.html",
-        "notes.txt",
-      ],
-      ["playground-dir.html"],
+      ["index.html", "preview.html", "other.html", "notes.txt"],
+      ["ui-sdk.html", "camera-raycast.html", "index.html", "notes.md"],
+      ["examples/nested.html"],
     );
 
     const inputs = resolveAppHtmlInputs(appDir);
 
     expect(inputs).toEqual({
       index: path.join(appDir, "index.html"),
-      "playground-bar": path.join(appDir, "playground-bar.html"),
-      "playground-foo": path.join(appDir, "playground-foo.html"),
+      "examples/camera-raycast": path.join(appDir, "examples/camera-raycast.html"),
+      "examples/index": path.join(appDir, "examples/index.html"),
+      "examples/ui-sdk": path.join(appDir, "examples/ui-sdk.html"),
     });
-    expect(Object.keys(inputs)).toEqual(["index", "playground-bar", "playground-foo"]);
+    expect(Object.keys(inputs)).toEqual([
+      "index",
+      "examples/camera-raycast",
+      "examples/index",
+      "examples/ui-sdk",
+    ]);
+  });
+
+  it("returns only index.html cleanly when examples/ directory does not exist", () => {
+    const appDir = createTempAppDir(["index.html", "preview.html"]);
+
+    expect(resolveAppHtmlInputs(appDir)).toEqual({
+      index: path.join(appDir, "index.html"),
+    });
   });
 
   it("throws a clear error when index.html is missing", () => {
-    const appDir = createTempAppDir(["playground-foo.html", "preview.html"]);
+    const appDir = createTempAppDir(["preview.html"], ["index.html"]);
 
     expect(() => resolveAppHtmlInputs(appDir)).toThrow(/index\.html/i);
   });

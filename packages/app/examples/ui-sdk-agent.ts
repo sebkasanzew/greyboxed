@@ -1,7 +1,7 @@
 import { LANDMARK_PROP_ENTITY_ID } from "@greyboxed/contracts";
 import type { CameraPreset } from "@greyboxed/render-three";
 import type { AgentComponent } from "@ui-sdk/web/agent";
-import type { AppUiAgent } from "./ui/agent-bridge";
+import type { AppUiAgent } from "../src/ui/agent-bridge";
 
 export interface PlaygroundEntityTelemetry {
   readonly id: string;

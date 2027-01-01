@@ -6,8 +6,9 @@ import {
   LevelConfigSchema,
   PLAYER_SPAWN_Y,
 } from "@greyboxed/contracts";
+import type { ExampleLevelDefinition } from "../../src/example-levels";
 
-export const COURTYARD_SAMPLE_LEVEL: LevelConfig = LevelConfigSchema.parse({
+const COURTYARD_SAMPLE_LEVEL: LevelConfig = LevelConfigSchema.parse({
   id: "courtyard",
   groundHalfExtent: 14,
   gravityY: DEFAULT_GRAVITY_Y,
@@ -94,3 +95,10 @@ export const COURTYARD_SAMPLE_LEVEL: LevelConfig = LevelConfigSchema.parse({
     },
   ],
 });
+
+export const exampleLevel: ExampleLevelDefinition = {
+  level: COURTYARD_SAMPLE_LEVEL,
+  label: "Courtyard",
+  detail: "5S · 3T · 1P · 2D",
+  features: ["triggers", "kinematic-platforms", "glb-prop", "random-xz"],
+};

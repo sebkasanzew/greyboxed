@@ -4,6 +4,6 @@
     "lib": ["ES2023", "ES2026.TypedArrays", "DOM", "DOM.Iterable"],
     "types": []
   },
-  "include": ["src/**/*.ts"],
+  "include": ["src/**/*.ts", "examples/**/*.ts"],
   "exclude": ["src/**/*.worker.ts"]
 }

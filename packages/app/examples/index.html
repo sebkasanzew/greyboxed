@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed — Examples Gallery</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0f172a;
+        --surface: #1e293b;
+        --surface-hover: #263449;
+        --border: rgb(148 163 184 / 24%);
+        --text: #f8fafc;
+        --muted: #94a3b8;
+        --accent: #38bdf8;
+        --badge-bg: rgb(56 189 248 / 12%);
+        --badge-border: rgb(56 189 248 / 38%);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 18% 12%, rgb(56 189 248 / 12%), transparent 42%),
+          radial-gradient(circle at 82% 85%, rgb(20 184 166 / 10%), transparent 40%),
+          var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        line-height: 1.5;
+      }
+      .shell {
+        max-width: 920px;
+        margin: 0 auto;
+        padding: 56px 24px 72px;
+      }
+      .eyebrow {
+        display: inline-block;
+        padding: 4px 10px;
+        border: 1px solid var(--badge-border);
+        border-radius: 999px;
+        background: var(--badge-bg);
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+      }
+      h1 {
+        margin: 16px 0 10px;
+        font-size: clamp(28px, 4vw, 40px);
+        letter-spacing: -0.025em;
+      }
+      .lead {
+        margin: 0 0 36px;
+        max-width: 62ch;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 20px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        background: var(--surface);
+        color: inherit;
+        text-decoration: none;
+        transition:
+          transform 140ms ease,
+          border-color 140ms ease,
+          background-color 140ms ease;
+      }
+      .card:hover {
+        transform: translateY(-2px);
+        border-color: rgb(56 189 248 / 58%);
+        background: var(--surface-hover);
+      }
+      .card:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      .card-tag {
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .card h2 {
+        margin: 0;
+        font-size: 18px;
+        letter-spacing: -0.015em;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        flex: 1;
+      }
+      .card-route {
+        color: #cbd5e1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+      }
+      .footer {
+        margin-top: 36px;
+        padding: 16px 20px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: rgb(15 23 42 / 70%);
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .footer code {
+        padding: 2px 6px;
+        border-radius: 6px;
+        background: rgb(148 163 184 / 14%);
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .card {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <span class="eyebrow">greyboxed · optional examples</span>
+      <h1>Example Scenes &amp; Playgrounds</h1>
+      <p class="lead">
+        Core starter code stays free of example imports. Explore the starter runtime and isolated
+        showcase pages below, or strip all examples in one command when starting your own game.
+      </p>
+
+      <section class="grid" aria-label="Available entry points">
+        <a class="card" href="/">
+          <span class="card-tag">Starter</span>
+          <h2>Clean Release Game</h2>
+          <p>Minimal greybox sandbox with zero debug UI, overlays, or example dependencies.</p>
+          <span class="card-route">/</span>
+        </a>
+
+        <a class="card" href="/?dev=1">
+          <span class="card-tag">Starter + Dev Tools</span>
+          <h2>Starter Dev Workbench</h2>
+          <p>Opens the built-in hidden inspection workbench directly over the starter scene.</p>
+          <span class="card-route">/?dev=1</span>
+        </a>
+
+        <a class="card" href="/examples/camera-raycast.html">
+          <span class="card-tag">Example Lab</span>
+          <h2>Camera &amp; Raycast Lab</h2>
+          <p>Spring-arm occlusion telemetry and 6 m deterministic eye-ray interaction presets.</p>
+          <span class="card-route">/examples/camera-raycast.html</span>
+        </a>
+
+        <a class="card" href="/examples/ui-sdk.html">
+          <span class="card-tag">Example Lab</span>
+          <h2>@ui-sdk 2D + 3D Bridge</h2>
+          <p>Shared semantic agent snapshot and actions across HUD controls and 3D entities.</p>
+          <span class="card-route">/examples/ui-sdk.html</span>
+        </a>
+
+        <a class="card" href="/examples/editor.html">
+          <span class="card-tag">Example Showcase</span>
+          <h2>Courtyard Workbench Showcase</h2>
+          <p>Boots the read-only Dev Workbench directly on the multi-feature Courtyard sample.</p>
+          <span class="card-route">/examples/editor.html</span>
+        </a>
+      </section>
+
+      <p class="footer">
+        Ready to start your own project? Run <code>pnpm template:init --name my-game</code> (or
+        preview removals first with <code>--dry-run</code>) to remove
+        <code>packages/app/examples/</code> and example-only E2E specs.
+      </p>
+    </main>
+  </body>
+</html>
