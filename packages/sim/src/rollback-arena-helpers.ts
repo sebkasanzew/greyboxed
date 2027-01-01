@@ -32,9 +32,11 @@ export const PEER_A_ENTITY_ID = PLAYER_ENTITY_ID;
 export const PEER_B_ENTITY_ID = entityId("player-2");
 export const CONTESTED_BALL_ENTITY_ID = entityId("contested-ball");
 
+export const ARENA_HALF_EXTENT = 8.5;
 const ARENA_WALL_HALF_THICKNESS = 0.5;
-const ARENA_WALL_HEIGHT = 1.6;
-const ARENA_BOUND = 8.5;
+const ARENA_WALL_COLLIDER_HALF_HEIGHT = 6.0;
+const ARENA_WALL_COLLIDER_CENTER_Y = 5.5;
+const ARENA_WALL_SPAN = ARENA_HALF_EXTENT + ARENA_WALL_HALF_THICKNESS;
 const BALL_RADIUS = meters(0.55);
 
 const PLAYER_FOOT_RADIUS = PLAYER_CAPSULE_RADIUS * 0.85;
@@ -79,10 +81,10 @@ export interface ArenaRigidBodies {
 }
 
 const WALL_SPECS = [
-  { x: 0, z: -ARENA_BOUND, hx: ARENA_BOUND, hz: ARENA_WALL_HALF_THICKNESS },
-  { x: 0, z: ARENA_BOUND, hx: ARENA_BOUND, hz: ARENA_WALL_HALF_THICKNESS },
-  { x: -ARENA_BOUND, z: 0, hx: ARENA_WALL_HALF_THICKNESS, hz: ARENA_BOUND },
-  { x: ARENA_BOUND, z: 0, hx: ARENA_WALL_HALF_THICKNESS, hz: ARENA_BOUND },
+  { x: 0, z: -ARENA_HALF_EXTENT, hx: ARENA_WALL_SPAN, hz: ARENA_WALL_HALF_THICKNESS },
+  { x: 0, z: ARENA_HALF_EXTENT, hx: ARENA_WALL_SPAN, hz: ARENA_WALL_HALF_THICKNESS },
+  { x: -ARENA_HALF_EXTENT, z: 0, hx: ARENA_WALL_HALF_THICKNESS, hz: ARENA_WALL_SPAN },
+  { x: ARENA_HALF_EXTENT, z: 0, hx: ARENA_WALL_HALF_THICKNESS, hz: ARENA_WALL_SPAN },
 ] as const;
 
 function spawnPlayerBody(
@@ -126,10 +128,10 @@ export function buildArenaWorld(prng: SeededPrng): { world: World; bodies: Arena
   );
   for (const wall of WALL_SPECS) {
     const wallBody = world.createRigidBody(
-      RigidBodyDesc.fixed().setTranslation(wall.x, ARENA_WALL_HEIGHT / 2, wall.z),
+      RigidBodyDesc.fixed().setTranslation(wall.x, ARENA_WALL_COLLIDER_CENTER_Y, wall.z),
     );
     world.createCollider(
-      ColliderDesc.cuboid(wall.hx, ARENA_WALL_HEIGHT / 2, wall.hz)
+      ColliderDesc.cuboid(wall.hx, ARENA_WALL_COLLIDER_HALF_HEIGHT, wall.hz)
         .setRestitution(0.7)
         .setFriction(0.1),
       wallBody,

@@ -28,6 +28,7 @@ export {
   runReplay,
 } from "./replay";
 export {
+  ARENA_HALF_EXTENT,
   CONTESTED_BALL_ENTITY_ID,
   PEER_A_ENTITY_ID,
   PEER_B_ENTITY_ID,

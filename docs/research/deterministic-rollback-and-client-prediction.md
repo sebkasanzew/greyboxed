@@ -49,7 +49,9 @@ By contrast, client-side prediction without rollback (`naive-predict`) desynchro
 
 ## Empirical Benchmark Results (300 Ticks / Case, 60 Hz, Seed `2026`)
 
-Collected from `pnpm test:e2e` running `/examples/rollback-duel.html` in headless Chromium (SwiftShader) via the automated 9-scenario matrix (`packages/app/src/rollback-matrix.ts`):
+> Note: After confirming GGPO rollback is the clear winner, the losing comparison modes (`naive-predict`, `lockstep`) and the 9-scenario matrix runner were removed from template core. This table preserves the original empirical comparison data for reference.
+
+Collected from the initial `pnpm test:e2e` spike run on `/examples/rollback-duel.html` in headless Chromium (SwiftShader) via the 9-scenario comparison matrix:
 
 ### `chromium-local`
 

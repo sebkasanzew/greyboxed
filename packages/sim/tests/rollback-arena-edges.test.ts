@@ -7,8 +7,10 @@ import {
 } from "@greyboxed/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  ARENA_HALF_EXTENT,
   CONTESTED_BALL_ENTITY_ID,
   EMPTY_INTENT,
+  hashSnapshot,
   PEER_A_ENTITY_ID,
   PEER_B_ENTITY_ID,
   type PeerPairInputFrame,
@@ -181,4 +183,51 @@ describe("RollbackArenaWorld edge cases and physics invariants", () => {
       world.dispose();
     }
   });
+
+  it("keeps peerA, peerB, and contested ball strictly inside arena walls across 600 jump-spam ticks and rollback", async () => {
+    const world = await RollbackArenaWorld.create({ seed: 2026 });
+    const reference = await RollbackArenaWorld.create({ seed: 2026 });
+    try {
+      runBoundsStressSequence(world, reference, 600);
+      expect(hashSnapshot(world.getSnapshot())).toBe(hashSnapshot(reference.getSnapshot()));
+    } finally {
+      world.dispose();
+      reference.dispose();
+    }
+  });
 });
+
+const CORNER_PUSH_DIRS: readonly (readonly [number, number])[] = [
+  [1, 1],
+  [-1, 1],
+  [1, -1],
+  [-1, -1],
+];
+
+function assertEntitiesInArenaBounds(entities: readonly EntitySnapshot[]): void {
+  for (const entity of entities) {
+    expect(Math.abs(entity.position.x)).toBeLessThanOrEqual(ARENA_HALF_EXTENT);
+    expect(Math.abs(entity.position.z)).toBeLessThanOrEqual(ARENA_HALF_EXTENT);
+    expect(entity.position.y).toBeGreaterThanOrEqual(0);
+  }
+}
+
+function runBoundsStressSequence(
+  world: RollbackArenaWorld,
+  reference: RollbackArenaWorld,
+  totalTicks: number,
+): void {
+  let checkpoint = world.takeBinaryState();
+  for (let t = 0; t < totalTicks; t += 1) {
+    const dir = CORNER_PUSH_DIRS[Math.floor(t / 150) % 4] ?? [1, 1];
+    const peerA = intentWith(dir[0], dir[1], 0, 0, t % 18 === 0);
+    const peerB = intentWith(-dir[0], -dir[1], 0, 0, t % 16 === 0);
+    const stepFrame = frame(t, peerA, peerB);
+    assertEntitiesInArenaBounds(world.stepPair(stepFrame).snapshot.entities);
+    reference.stepPair(stepFrame);
+    if (t === 299) {
+      checkpoint = world.takeBinaryState();
+    }
+  }
+  expect(checkpoint.tick).toBe(tick(300));
+}

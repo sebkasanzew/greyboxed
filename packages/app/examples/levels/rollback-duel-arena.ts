@@ -4,13 +4,10 @@ import {
   LevelConfigSchema,
   PLAYER_SPAWN_Y,
 } from "@greyboxed/contracts";
-import { makeGroundFloor, makePropBox, makeStaticBox } from "../../src/level-catalog";
+import type { ExampleLevelDefinition } from "../../src/example-levels";
+import { makeGroundFloor, makePropBox, makeStaticBox } from "../level-helpers";
 
-export const label = "Rollback Duel Arena";
-export const detail = "Symmetrical duel · 4 pillars · moving dais · goals";
-export const features = ["pillars", "kinematic-platform", "checkpoint", "goal", "props"] as const;
-
-export const level: LevelConfig = LevelConfigSchema.parse({
+const ROLLBACK_DUEL_ARENA_LEVEL: LevelConfig = LevelConfigSchema.parse({
   id: "rollback-duel-arena",
   groundHalfExtent: 14,
   gravityY: DEFAULT_GRAVITY_Y,
@@ -63,3 +60,10 @@ export const level: LevelConfig = LevelConfigSchema.parse({
     makePropBox("prop-cube-east", { x: 7.5, y: 0.45, z: 3.2 }, 0.45, 0xfb7185),
   ],
 });
+
+export const exampleLevel: ExampleLevelDefinition = {
+  level: ROLLBACK_DUEL_ARENA_LEVEL,
+  label: "Rollback Duel Arena",
+  detail: "9S · 3T · 1P · 4D",
+  features: ["pillars", "kinematic-platform", "checkpoint", "goal", "props"],
+};

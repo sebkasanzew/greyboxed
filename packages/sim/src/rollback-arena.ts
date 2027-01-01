@@ -18,6 +18,7 @@ import { drainStepEvents } from "./physics-helpers";
 import { SeededPrng } from "./prng";
 import { initRapier } from "./rapier-runtime";
 import {
+  ARENA_HALF_EXTENT,
   type ArenaRigidBodies,
   BALL_VISUAL,
   buildArenaWorld,
@@ -39,7 +40,7 @@ import {
   serveResetBodies,
 } from "./rollback-arena-step";
 
-export { CONTESTED_BALL_ENTITY_ID, PEER_A_ENTITY_ID, PEER_B_ENTITY_ID };
+export { ARENA_HALF_EXTENT, CONTESTED_BALL_ENTITY_ID, PEER_A_ENTITY_ID, PEER_B_ENTITY_ID };
 
 const EMPTY_SENSOR_OWNERS: ReadonlyMap<number, EntityId> = new Map();
 
