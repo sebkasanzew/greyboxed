@@ -60,4 +60,19 @@ export default defineConfig({
   server: {
     port: 5173,
   },
+  optimizeDeps: {
+    include: [
+      "@ui-sdk/web/button",
+      "@ui-sdk/web/collapsible",
+      "@ui-sdk/web/dialog",
+      "@ui-sdk/web/drawer",
+      "@ui-sdk/web/popover",
+      "@ui-sdk/web/segmented-control",
+      "@ui-sdk/web/select",
+      "@ui-sdk/web/switch",
+      "@ui-sdk/web/tabs",
+      "@ui-sdk/web/agent",
+      "@gltf-transform/core",
+    ],
+  },
 });

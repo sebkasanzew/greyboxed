@@ -64,6 +64,7 @@ export class KeyboardInputSource implements InputSource {
   private resetLatched = false;
   private lookYaw = 0;
   private lookPitch = 0;
+  private enabled = true;
 
   constructor(target: InputEventTarget) {
     this.target = target;
@@ -71,6 +72,16 @@ export class KeyboardInputSource implements InputSource {
     target.addEventListener("keyup", this.onKeyUp);
     target.addEventListener("mousemove", this.onMouseMove);
     target.addEventListener("blur", this.onBlur);
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (!enabled) {
+      this.pressed.clear();
+      this.jumpLatched = false;
+      this.interactLatched = false;
+      this.resetLatched = false;
+    }
   }
 
   triggerInteract(): void {
@@ -121,16 +132,23 @@ export class KeyboardInputSource implements InputSource {
     return codes.some((code) => this.pressed.has(code)) ? 1 : 0;
   }
 
-  private readonly onKeyDown = (event: KeyInputEventLike): void => {
-    this.pressed.add(event.code);
-    if (event.code === "Space" && event.repeat !== true) {
+  private latchOneShotKey(code: string): void {
+    if (code === "Space") {
       this.jumpLatched = true;
-    }
-    if (event.code === "KeyF" && event.repeat !== true) {
+    } else if (code === "KeyF") {
       this.interactLatched = true;
-    }
-    if (event.code === "KeyR" && event.repeat !== true) {
+    } else if (code === "KeyR") {
       this.resetLatched = true;
+    }
+  }
+
+  private readonly onKeyDown = (event: KeyInputEventLike): void => {
+    if (!this.enabled) {
+      return;
+    }
+    this.pressed.add(event.code);
+    if (event.repeat !== true) {
+      this.latchOneShotKey(event.code);
     }
     if (PREVENT_DEFAULT_CODES.has(event.code)) {
       event.preventDefault?.();
@@ -142,6 +160,9 @@ export class KeyboardInputSource implements InputSource {
   };
 
   private readonly onMouseMove = (event: PointerMoveEventLike): void => {
+    if (!this.enabled) {
+      return;
+    }
     const pointerLocked = this.target.document?.pointerLockElement !== null;
     const primaryDragging = (event.buttons & 1) === 1;
     if (!pointerLocked && !primaryDragging) {

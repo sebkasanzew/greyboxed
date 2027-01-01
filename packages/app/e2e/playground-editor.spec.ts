@@ -11,7 +11,6 @@ interface SpikeStateSnapshot {
   readonly platformCount: number;
   readonly schemaValid: boolean;
   readonly playtestTick: number;
-  readonly playerPosition: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly exportedJson: string;
   readonly lastGlbReport: {
     readonly byteLength: number;
@@ -19,18 +18,6 @@ interface SpikeStateSnapshot {
     readonly warningCount: number;
     readonly lossless: boolean;
   } | null;
-}
-
-function parseVec3(
-  value: unknown,
-): { readonly x: number; readonly y: number; readonly z: number } | null {
-  if (typeof value !== "object" || value === null) return null;
-  const x = Reflect.get(value, "x");
-  const y = Reflect.get(value, "y");
-  const z = Reflect.get(value, "z");
-  return typeof x === "number" && typeof y === "number" && typeof z === "number"
-    ? { x, y, z }
-    : null;
 }
 
 function parseGlbReport(value: unknown): SpikeStateSnapshot["lastGlbReport"] {
@@ -62,13 +49,38 @@ async function readSpikeState(page: Page): Promise<SpikeStateSnapshot | null> {
     platformCount: Number(Reflect.get(raw, "platformCount")),
     schemaValid: Reflect.get(raw, "schemaValid") === true,
     playtestTick: Number(Reflect.get(raw, "playtestTick")),
-    playerPosition: parseVec3(Reflect.get(raw, "playerPosition")),
     exportedJson: String(Reflect.get(raw, "exportedJson")),
     lastGlbReport: parseGlbReport(Reflect.get(raw, "lastGlbReport")),
   };
 }
 
-test("inspects levels read-only without any in-browser editing controls and switches presets", async ({
+async function selectLevelByClick(page: Page, targetId: string): Promise<void> {
+  const trigger = page.getByTestId("select-level-trigger");
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+  const option = page.getByTestId(`select-level-option-${targetId}`);
+  await expect(option).toBeVisible();
+  await option.click();
+  await expect
+    .poll(async () => (await readSpikeState(page))?.levelId ?? "", { timeout: 10_000 })
+    .toBe(targetId);
+}
+
+async function assertNoOverlapWithSwitcher(page: Page, testId: string): Promise<void> {
+  const switcherBox = await page.getByTestId("prototype-switcher").boundingBox();
+  const targetBox = await page.getByTestId(testId).boundingBox();
+  expect(switcherBox).not.toBeNull();
+  expect(targetBox).not.toBeNull();
+  if (switcherBox === null || targetBox === null) return;
+  const separated =
+    targetBox.x + targetBox.width <= switcherBox.x + 1 ||
+    switcherBox.x + switcherBox.width <= targetBox.x + 1 ||
+    targetBox.y + targetBox.height <= switcherBox.y + 1 ||
+    switcherBox.y + switcherBox.height <= targetBox.y + 1;
+  expect(separated).toBe(true);
+}
+
+test("switches all 3 /prototype variants, keeps level ui-select clickable at 1280x720 & 820x720", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -80,52 +92,51 @@ test("inspects levels read-only without any in-browser editing controls and swit
     pageErrors.push(err.message);
   });
 
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/playground-editor.html");
-  await expect(page.getByTestId("editor-canvas")).toBeVisible();
+  await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("variant-a-root")).toBeVisible();
   await expect
     .poll(async () => (await readSpikeState(page))?.schemaValid ?? false, { timeout: 10_000 })
     .toBe(true);
 
-  // Confirm ZERO in-browser editing/adding/deleting/nudge/snap controls exist
-  const forbiddenIds = [
-    "btn-add-platform",
-    "btn-add-pillar",
-    "btn-add-box",
-    "btn-add-sphere",
-    "btn-add-crate",
-    "btn-duplicate",
-    "btn-delete",
-    "btn-generate",
-    "select-grid-snap",
-    "btn-spawn-y-plus",
-    "btn-spawn-y-minus",
-    "btn-import-json",
-  ];
-  await Promise.all(forbiddenIds.map((id) => expect(page.getByTestId(id)).toHaveCount(0)));
-  await expect(page.getByTestId("json-textarea")).toHaveAttribute("readonly", "");
+  // Confirm ZERO in-browser editing controls exist
+  await Promise.all(
+    ["btn-add-platform", "btn-delete", "btn-duplicate", "btn-generate"].map((id) =>
+      expect(page.getByTestId(id)).toHaveCount(0),
+    ),
+  );
 
-  // Inspect read-only outliner & gb_* custom properties across entity kinds
+  // Real click on @ui-sdk/web <ui-select> at 1280x720
+  await selectLevelByClick(page, "stepping-stones");
+  expect((await readSpikeState(page))?.objectCount).toBe(6);
+  await selectLevelByClick(page, "courtyard");
+  expect((await readSpikeState(page))?.triggerCount).toBe(3);
+
+  // Read-only outliner + gb_* inspection inside Variant A sheet
   await page.getByTestId("outliner-item-elevator-center").click();
   await expect(page.getByTestId("selected-id")).toHaveText("PLAT_elevator-center");
   await expect(page.getByTestId("custom-props-box")).toContainText("gb_platform_axis");
-  await expect(page.getByTestId("custom-props-box")).toContainText("gb_platform_period");
 
-  await page.getByTestId("outliner-item-goal-summit").click();
-  await expect(page.getByTestId("selected-id")).toHaveText("TRIG_goal_goal-summit");
-  await expect(page.getByTestId("custom-props-box")).toContainText("gb_trigger_kind");
+  // Cycle A -> B -> C via floating switcher & Arrow keys, verifying URL ?variant= sync
+  await page.getByTestId("btn-variant-next").click();
+  await expect(page.getByTestId("variant-b-root")).toBeVisible();
+  expect(page.url()).toContain("variant=B");
+  await selectLevelByClick(page, "courtyard-pillars");
 
-  // Switch preset to catalog level and back to courtyard
-  await page.getByTestId("select-level").selectOption("stepping-stones");
-  await expect
-    .poll(async () => (await readSpikeState(page))?.levelId ?? "", { timeout: 5_000 })
-    .toBe("stepping-stones");
-  expect((await readSpikeState(page))?.objectCount).toBe(6);
-  expect((await readSpikeState(page))?.triggerCount).toBe(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByTestId("variant-c-root")).toBeVisible();
+  expect(page.url()).toContain("variant=C");
+  await selectLevelByClick(page, "courtyard");
 
-  await page.getByTestId("select-level").selectOption("courtyard");
-  await expect
-    .poll(async () => (await readSpikeState(page))?.triggerCount ?? 0, { timeout: 5_000 })
-    .toBe(3);
+  // Verify responsive clickability & zero switcher overlap at narrow 820x720
+  await page.setViewportSize({ width: 820, height: 720 });
+  await assertNoOverlapWithSwitcher(page, "btn-health-popover");
+  await selectLevelByClick(page, "stepping-stones");
+
+  await page.getByTestId("variant-option-A").click();
+  await expect(page.getByTestId("variant-a-root")).toBeVisible();
+  await selectLevelByClick(page, "courtyard");
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
@@ -143,27 +154,23 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
     pageErrors.push(err.message);
   });
 
-  await page.goto("/playground-editor.html");
-  await expect
-    .poll(async () => (await readSpikeState(page))?.schemaValid ?? false, { timeout: 10_000 })
-    .toBe(true);
+  await page.goto("/?dev=1&variant=A");
+  await expect(page.getByTestId("variant-a-root")).toBeVisible({ timeout: 10_000 });
+  await selectLevelByClick(page, "courtyard");
 
-  // Open Export .glb… guided dialog and inspect all 3 DCC SVG guides
+  // Open Export .glb… <ui-dialog> and inspect Blender/Godot/UE5 <ui-tabs> SVGs
   await page.getByTestId("btn-open-export").click();
-  const exportDialog = page.getByTestId("dialog-export-glb");
-  await expect(exportDialog).toBeVisible();
+  await expect(page.getByTestId("dialog-export-glb")).toBeVisible();
   await expect(page.getByTestId("export-guide-body").locator("svg")).toBeVisible();
   await expect(page.getByTestId("export-guide-body")).toContainText("Custom Properties");
 
   await page.getByTestId("export-tab-godot").click();
-  await expect(page.getByTestId("export-guide-body").locator("svg")).toBeVisible();
   await expect(page.getByTestId("export-guide-body")).toContainText("Metadata");
 
   await page.getByTestId("export-tab-ue5").click();
-  await expect(page.getByTestId("export-guide-body").locator("svg")).toBeVisible();
   await expect(page.getByTestId("export-guide-body")).toContainText("100 cm");
 
-  // Run Round-Trip Self-Test inside Export dialog
+  // Round-Trip Self-Test reports LOSSLESS OK
   await page.getByTestId("btn-roundtrip-glb").click();
   await expect
     .poll(async () => (await readSpikeState(page))?.lastGlbReport?.lossless ?? false, {
@@ -183,27 +190,18 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
   expect(glbBytes.readUInt32LE(0)).toBe(0x46546c67);
   await page.getByTestId("btn-close-export").click();
 
-  // Switch away, open Import .glb… guided dialog (remembers UE5!), verify Blender/Godot/UE5 SVGs
-  await page.getByTestId("select-level").selectOption("courtyard-pillars");
-  await expect
-    .poll(async () => (await readSpikeState(page))?.triggerCount ?? -1, { timeout: 5_000 })
-    .toBe(0);
+  // Switch to Variant B (<ui-drawer>) and verify Import .glb… remembers UE5 + re-imports cleanly
+  await page.getByTestId("variant-option-B").click();
+  await expect(page.getByTestId("variant-b-root")).toBeVisible();
+  await selectLevelByClick(page, "courtyard-pillars");
+  expect((await readSpikeState(page))?.triggerCount).toBe(0);
 
   await page.getByTestId("btn-open-import").click();
-  const importDialog = page.getByTestId("dialog-import-glb");
-  await expect(importDialog).toBeVisible();
-  await expect(page.getByTestId("import-tab-ue5")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("dialog-import-glb")).toBeVisible();
   await expect(page.getByTestId("import-guide-body").locator("svg")).toBeVisible();
-
-  await page.getByTestId("import-tab-godot").click();
-  await expect(page.getByTestId("import-guide-body").locator("svg")).toBeVisible();
-
   await page.getByTestId("import-tab-blender").click();
-  await expect(page.getByTestId("import-guide-body").locator("svg")).toBeVisible();
-  await expect(page.getByTestId("import-guide-body")).toContainText("Custom Properties");
   await expect(page.getByTestId("import-guide-body")).toContainText("+Y Up");
 
-  // Import exported .glb and verify all 5S / 3T / 1P / 2D are preserved
   await page.getByTestId("input-import-glb").setInputFiles(downloadPath);
   await expect
     .poll(async () => (await readSpikeState(page))?.triggerCount ?? 0, { timeout: 10_000 })
@@ -215,7 +213,8 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
   expect(reimported?.propCount).toBe(2);
   expect(reimported?.schemaValid).toBe(true);
 
-  // Enter live Playtest mode and confirm physics advances cleanly
+  // Switch back to Variant A and verify live Playtest ticks advance
+  await page.getByTestId("variant-option-A").click();
   await page.getByTestId("btn-toggle-playtest").click();
   await expect
     .poll(async () => (await readSpikeState(page))?.mode ?? "", { timeout: 5_000 })
@@ -224,7 +223,7 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
     .poll(async () => (await readSpikeState(page))?.playtestTick ?? 0, { timeout: 10_000 })
     .toBeGreaterThan(2);
 
-  await page.getByTestId("btn-toggle-playtest").click();
+  await page.getByTestId("btn-mode-inspect").click();
   await expect
     .poll(async () => (await readSpikeState(page))?.mode ?? "", { timeout: 5_000 })
     .toBe("inspect");

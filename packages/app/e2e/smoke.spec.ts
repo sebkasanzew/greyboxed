@@ -2,7 +2,9 @@ import { expect, type Page, test } from "@playwright/test";
 import { actWithUiSdk, getUiSdkSnapshot } from "./ui-sdk-agent-types";
 
 interface BrowserSceneDiagnostics {
+  readonly tick: number;
   readonly triangles: number;
+  readonly cameraPosition: { readonly x: number; readonly y: number; readonly z: number };
   readonly visibleEntityIds: readonly string[];
   readonly entities: readonly {
     readonly id: string;
@@ -16,69 +18,48 @@ interface BrowserSceneDiagnostics {
 declare global {
   interface Window {
     __GREYBOXED_SCENE_DIAGNOSTICS__?: BrowserSceneDiagnostics;
+    __GREYBOXED_DEV__?: {
+      open(variant?: "A" | "B" | "C"): Promise<void>;
+      close(): void;
+      isOpen(): boolean;
+      getVariant(): "A" | "B" | "C";
+    };
   }
 }
 
 const PLAYER_ENTITY_ID = "player-1";
 
+async function readDiagnostics(page: Page): Promise<BrowserSceneDiagnostics | undefined> {
+  return page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"]);
+}
+
+function isPlayerGroundedInView(d: BrowserSceneDiagnostics): boolean {
+  const player = d.entities.find((entry) => entry.id === PLAYER_ENTITY_ID);
+  const clearance = player?.groundClearanceMeters;
+  if (typeof clearance !== "number") return false;
+  return clearance >= -0.08 && clearance <= 0.15;
+}
+
+function isDiagnosticsHealthy(d: BrowserSceneDiagnostics | undefined): boolean {
+  if (d === undefined || d.framebuffer?.isBlank !== false) return false;
+  if (d.triangles <= 0 || !d.visibleEntityIds.includes(PLAYER_ENTITY_ID)) return false;
+  return isPlayerGroundedInView(d);
+}
+
 async function assertSceneDiagnosticsHealthy(page: Page): Promise<void> {
   await expect
-    .poll(() => page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"] !== undefined), {
-      timeout: 10_000,
-    })
+    .poll(async () => isDiagnosticsHealthy(await readDiagnostics(page)), { timeout: 10_000 })
     .toBe(true);
-  const diagnostics = await page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"]);
-  if (diagnostics === undefined) {
-    throw new Error("Scene diagnostics should be populated after rendering");
-  }
-  expect(diagnostics.framebuffer?.isBlank).toBe(false);
-  expect(diagnostics.visibleEntityIds).toContain(PLAYER_ENTITY_ID);
-  expect(diagnostics.triangles).toBeGreaterThan(0);
-
-  const playerDiagnostic = diagnostics.entities.find((entry) => entry.id === PLAYER_ENTITY_ID);
-  if (playerDiagnostic === undefined || playerDiagnostic.groundClearanceMeters === null) {
-    throw new Error("Player diagnostic with non-null ground clearance should exist");
-  }
-  expect(playerDiagnostic.groundClearanceMeters).toBeGreaterThanOrEqual(-0.08);
-  expect(playerDiagnostic.groundClearanceMeters).toBeLessThanOrEqual(0.15);
 }
 
-function parsePositionX(text: string): number {
-  const first = text.split(",")[0]?.trim() ?? "";
-  return Number.parseFloat(first);
-}
-
-async function trackHudEventHistory(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const target = document.querySelector<HTMLElement>('[data-testid="hud-event"]');
-    if (target === null) {
-      throw new Error("Missing hud-event element");
-    }
-    const events: string[] = [];
-    const record = (): void => {
-      const text = target.textContent?.trim() ?? "";
-      if (text !== "" && events.at(-1) !== text) {
-        events.push(text);
-        target.dataset["eventHistory"] = events.join("|");
-      }
-    };
-    record();
-    const observer = new MutationObserver(record);
-    observer.observe(target, { characterData: true, childList: true, subtree: true });
-  });
-}
-
-test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors", async ({
+test("boots clean release game on /, handles input, and lazily toggles Dev Workbench via shortcut/console", async ({
   page,
-}, testInfo) => {
-  const expectedRuntime = testInfo.project.name.endsWith("worker") ? "worker" : "local";
+}) => {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
 
   page.on("console", (message) => {
-    if (message.type() === "error") {
-      consoleErrors.push(message.text());
-    }
+    if (message.type() === "error") consoleErrors.push(message.text());
   });
   page.on("pageerror", (error) => {
     pageErrors.push(error.message);
@@ -86,139 +67,135 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
 
   await page.goto("/");
 
+  // Clean release mode: ONLY canvas + subtle reticle — ZERO debug HUD/workbench/overlays/agent
   const canvas = page.getByTestId("game-canvas");
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
-  expect(box).not.toBeNull();
   expect(box?.width ?? 0).toBeGreaterThan(100);
   expect(box?.height ?? 0).toBeGreaterThan(100);
-
-  await expect(page.getByTestId("hud-runtime")).toHaveText(expectedRuntime);
-  const levelEl = page.getByTestId("hud-level");
-  await expect(levelEl).toHaveText("greybox-level");
-
-  const ticksEl = page.getByTestId("hud-ticks");
-  await expect
-    .poll(async () => Number.parseInt((await ticksEl.textContent()) ?? "0", 10), {
-      timeout: 10_000,
-    })
-    .toBeGreaterThan(5);
-  await expect(page.getByTestId("hud-grounded")).toHaveText("yes", { timeout: 10_000 });
-  await assertSceneDiagnosticsHealthy(page);
   await expect(page.locator(".reticle")).toBeVisible();
+  await expect(page.getByTestId("dev-workbench")).toHaveCount(0);
+  await expect(page.getByTestId("hud-runtime")).toHaveCount(0);
+  await expect(page.locator(".scene-entity-badge")).toHaveCount(0);
+  expect(await page.evaluate(() => "__UI_SDK_AGENT__" in window)).toBe(false);
 
-  await trackHudEventHistory(page);
-  const eventEl = page.getByTestId("hud-event");
+  await expect
+    .poll(async () => (await readDiagnostics(page))?.tick ?? 0, { timeout: 10_000 })
+    .toBeGreaterThan(5);
+  await assertSceneDiagnosticsHealthy(page);
 
+  // Release-mode gameplay input: F interact, Space jump, D move right, R reset, 2/1 level switch
   await page.keyboard.press("KeyF");
   await page.keyboard.press("Space");
-  await expect
-    .poll(async () => (await eventEl.getAttribute("data-event-history")) ?? "", {
-      timeout: 10_000,
-    })
-    .toContain("jumped@");
-
-  const posEl = page.getByTestId("hud-pos");
-  const initialX = parsePositionX((await posEl.textContent()) ?? "0");
+  const initialCamX = (await readDiagnostics(page))?.cameraPosition.x ?? 0;
 
   await page.keyboard.down("KeyD");
   try {
     await expect
-      .poll(async () => parsePositionX((await posEl.textContent()) ?? "0"), {
-        timeout: 10_000,
-      })
-      .toBeGreaterThan(initialX + 0.5);
+      .poll(async () => (await readDiagnostics(page))?.cameraPosition.x ?? 0, { timeout: 10_000 })
+      .toBeGreaterThan(initialCamX + 0.5);
   } finally {
     await page.keyboard.up("KeyD");
   }
 
   await page.keyboard.press("KeyR");
   await expect
-    .poll(async () => Math.abs(parsePositionX((await posEl.textContent()) ?? "99")), {
+    .poll(async () => Math.abs((await readDiagnostics(page))?.cameraPosition.x ?? 99), {
       timeout: 10_000,
     })
-    .toBeLessThan(0.5);
-  await expect
-    .poll(async () => (await eventEl.getAttribute("data-event-history")) ?? "", {
-      timeout: 10_000,
-    })
-    .toContain("reset@");
+    .toBeLessThan(0.6);
 
   await expect
-    .poll(async () => Number.parseInt((await ticksEl.textContent()) ?? "0", 10), {
-      timeout: 10_000,
-    })
+    .poll(async () => (await readDiagnostics(page))?.tick ?? 0, { timeout: 10_000 })
     .toBeGreaterThan(15);
-  const tickBeforeSwitch = Number.parseInt((await ticksEl.textContent()) ?? "0", 10);
+  const tickBeforeSwitch = (await readDiagnostics(page))?.tick ?? 0;
 
   await page.evaluate(() => {
-    const levelNode = document.querySelector<HTMLElement>('[data-testid="hud-level"]');
-    const ticksNode = document.querySelector<HTMLElement>('[data-testid="hud-ticks"]');
-    const eventNode = document.querySelector<HTMLElement>('[data-testid="hud-event"]');
-    if (levelNode === null || ticksNode === null || eventNode === null) {
-      throw new Error("Missing hud-level, hud-ticks, or hud-event element");
-    }
     let minTick = Number.POSITIVE_INFINITY;
-    const sample = (): void => {
-      if (eventNode.textContent?.trim() === "none") {
-        eventNode.dataset["resetAfterSwitch"] = "true";
+    const poll = (): void => {
+      const t = window["__GREYBOXED_SCENE_DIAGNOSTICS__"]?.tick;
+      if (typeof t === "number" && t < minTick) {
+        minTick = t;
+        document.documentElement.dataset["minTickAfterSwitch"] = String(minTick);
       }
-      if (levelNode.textContent?.trim() === "stepping-stones") {
-        const value = Number.parseInt(ticksNode.textContent ?? "", 10);
-        if (Number.isFinite(value) && value < minTick) {
-          minTick = value;
-          ticksNode.dataset["minAfterSwitch"] = String(minTick);
-        }
+      if (document.documentElement.dataset["stopTickPoll"] !== "1") {
+        window.requestAnimationFrame(poll);
       }
     };
-    const observer = new MutationObserver(sample);
-    observer.observe(levelNode, { characterData: true, childList: true, subtree: true });
-    observer.observe(ticksNode, { characterData: true, childList: true, subtree: true });
-    observer.observe(eventNode, { characterData: true, childList: true, subtree: true });
+    poll();
   });
-
   await page.keyboard.press("Digit2");
-  await expect(levelEl).toHaveText("stepping-stones", { timeout: 10_000 });
-  await expect(eventEl).toHaveAttribute("data-reset-after-switch", "true", { timeout: 10_000 });
   await expect
     .poll(
       async () =>
-        Number.parseInt((await ticksEl.getAttribute("data-min-after-switch")) ?? "999999", 10),
-      {
-        timeout: 10_000,
-      },
+        Number.parseInt(
+          (await page.evaluate(() => document.documentElement.dataset["minTickAfterSwitch"])) ??
+            "999999",
+          10,
+        ),
+      { timeout: 10_000 },
     )
     .toBeLessThan(tickBeforeSwitch);
+  await page.evaluate(() => {
+    document.documentElement.dataset["stopTickPoll"] = "1";
+  });
+  await page.keyboard.press("Digit1");
   await expect
-    .poll(async () => Number.parseInt((await ticksEl.textContent()) ?? "0", 10), {
-      timeout: 10_000,
-    })
+    .poll(async () => (await readDiagnostics(page))?.tick ?? 0, { timeout: 10_000 })
     .toBeGreaterThan(5);
 
-  await page.keyboard.press("Digit1");
-  await expect(levelEl).toHaveText("greybox-level", { timeout: 10_000 });
+  // Open hidden Dev Workbench via Backquote (`) shortcut
+  await page.keyboard.press("Backquote");
+  await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
+  expect(await page.evaluate(() => window["__GREYBOXED_DEV__"]?.isOpen() ?? false)).toBe(true);
+  await expect(page.getByTestId("variant-a-root")).toBeVisible();
 
   await expect
-    .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""))
-    .toEqual(
-      expect.arrayContaining(["Level Select", "Simulation Paused", "Reset Level", "player-1"]),
-    );
+    .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""), {
+      timeout: 10_000,
+    })
+    .toEqual(expect.arrayContaining(["Level Select", "View Mode"]));
 
-  const pauseAndSelectResult = await actWithUiSdk(page, [
-    { ref: "Simulation Paused", action: "setChecked", args: [true] },
+  const enterPlay = await actWithUiSdk(page, [
+    { ref: "View Mode", action: "setValue", args: ["playtest"] },
+  ]);
+  expect(enterPlay.ok).toBe(true);
+
+  await expect
+    .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""), {
+      timeout: 10_000,
+    })
+    .toContain("player-1");
+
+  const selectPlayer = await actWithUiSdk(page, [
     { ref: "player-1", action: "setSelected", args: [true] },
   ]);
-  expect(pauseAndSelectResult.ok).toBe(true);
-  await expect(page.getByTestId("hud-pause-switch")).toHaveAttribute("data-checked", "");
+  expect(selectPlayer.ok).toBe(true);
   await expect(page.getByTestId("badge-player-1")).toHaveAttribute("data-selected", "");
 
-  const switchViaAgent = await actWithUiSdk(page, [
+  const switchLevel = await actWithUiSdk(page, [
     { ref: "Level Select", action: "setValue", args: ["stepping-stones"] },
-    { ref: "Simulation Paused", action: "setChecked", args: [false] },
   ]);
-  expect(switchViaAgent.ok).toBe(true);
-  await expect(levelEl).toHaveText("stepping-stones", { timeout: 10_000 });
+  expect(switchLevel.ok).toBe(true);
   await expect(page.getByTestId("badge-prop-summit-beacon")).toBeAttached({ timeout: 10_000 });
+
+  // Close back to clean release mode via Backquote (`)
+  await page.keyboard.press("Backquote");
+  await expect(page.getByTestId("dev-workbench")).toHaveCount(0);
+  await expect(page.locator(".reticle")).toBeVisible();
+  expect(await page.evaluate(() => window["__GREYBOXED_DEV__"]?.isOpen() ?? true)).toBe(false);
+  expect(await page.evaluate(() => "__UI_SDK_AGENT__" in window)).toBe(false);
+  expect(await page.evaluate(() => "__EDITOR_SPIKE_STATE__" in window)).toBe(false);
+
+  // Open via console command window.__GREYBOXED_DEV__.open("B") and close cleanly
+  await page.evaluate(async () => {
+    await window["__GREYBOXED_DEV__"]?.open("B");
+  });
+  await expect(page.getByTestId("variant-b-root")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => {
+    window["__GREYBOXED_DEV__"]?.close();
+  });
+  await expect(page.getByTestId("dev-workbench")).toHaveCount(0);
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

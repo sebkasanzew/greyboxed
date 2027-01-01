@@ -6,6 +6,7 @@ import type {
   RenderViewPort,
   SceneDiagnostics,
 } from "@greyboxed/contracts";
+import type { DebugOverlays, InspectCameraPreset, ViewMode } from "./inspect-stage";
 import { createRenderer, type GameRenderer } from "./renderer";
 import { ThreeSceneView } from "./scene-view";
 import type { CameraArmTelemetry } from "./spring-arm-camera";
@@ -23,6 +24,13 @@ export interface ThreeViewOptions {
 }
 
 export interface ThreeRenderViewPort extends RenderViewPort {
+  setViewMode(mode: ViewMode): void;
+  setDebugOverlays(overlays: Partial<DebugOverlays>): void;
+  setInspectCameraPreset(preset: InspectCameraPreset): void;
+  orbitInspect(deltaYaw: number, deltaPitch: number): void;
+  zoomInspect(deltaDistance: number): void;
+  pickLevelObjectAtNdc(ndcX: number, ndcY: number): string | null;
+  setInspectSelectedId(id: string | null): void;
   setCameraPreset(preset: CameraPreset): void;
   pickEntityAtNdc(ndcX: number, ndcY: number): EntityId | null;
   projectEntityToScreen(id: string, width: number, height: number): ProjectedEntityPoint | null;
@@ -68,8 +76,46 @@ class ThreeRenderView implements ThreeRenderViewPort {
     this.sceneView.setLevel(level);
   }
 
+  setViewMode(mode: ViewMode): void {
+    this.sceneView.setViewMode(mode);
+    this.lifecycle.render();
+  }
+
+  setDebugOverlays(overlays: Partial<DebugOverlays>): void {
+    this.sceneView.setDebugOverlays(overlays);
+    this.lifecycle.render();
+  }
+
+  setInspectCameraPreset(preset: InspectCameraPreset): void {
+    this.sceneView.setInspectCameraPreset(preset);
+    this.lifecycle.render();
+  }
+
+  orbitInspect(deltaYaw: number, deltaPitch: number): void {
+    this.sceneView.orbitInspect(deltaYaw, deltaPitch);
+    this.lifecycle.render();
+  }
+
+  zoomInspect(deltaDistance: number): void {
+    this.sceneView.zoomInspect(deltaDistance);
+    this.lifecycle.render();
+  }
+
+  pickLevelObjectAtNdc(ndcX: number, ndcY: number): string | null {
+    return this.sceneView.pickLevelObjectAtNdc(ndcX, ndcY);
+  }
+
+  setInspectSelectedId(id: string | null): void {
+    this.sceneView.setInspectSelectedId(id);
+    this.lifecycle.render();
+  }
+
   applyFrame(frame: RenderFrame): void {
-    this.inspector.applyFrame(frame);
+    if (this.sceneView.viewMode === "inspect") {
+      this.sceneView.applyFrame(frame);
+    } else {
+      this.inspector.applyFrame(frame);
+    }
     this.lifecycle.render();
   }
 

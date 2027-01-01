@@ -18,18 +18,27 @@ interface OutlinerEntry {
 interface BuiltinLevelEntry {
   readonly id: string;
   readonly label: string;
+  readonly detail: string;
   readonly level: LevelConfig;
 }
+
+const LEVEL_DETAILS: Readonly<Record<string, string>> = {
+  "greybox-level": "Default sandbox",
+  "stepping-stones": "Jump course",
+  "courtyard-pillars": "Pillars & sightlines",
+};
 
 export const BUILTIN_LEVELS: readonly BuiltinLevelEntry[] = [
   {
     id: COURTYARD_SAMPLE_LEVEL.id,
-    label: "courtyard (static + triggers + platform + props)",
+    label: "Courtyard",
+    detail: "5S · 3T · 1P · 2D",
     level: COURTYARD_SAMPLE_LEVEL,
   },
   ...LEVEL_CATALOG.map((level) => ({
     id: level.id,
     label: level.id,
+    detail: LEVEL_DETAILS[level.id] ?? "Built-in level",
     level,
   })),
 ];

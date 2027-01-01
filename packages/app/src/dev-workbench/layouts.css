@@ -1,0 +1,226 @@
+/* Scene Entity Overlay (mounted only while Dev Workbench is open) */
+.scene-entity-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 10;
+}
+
+.scene-entity-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(12 18 30 / 84%);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 48%),
+    0 0 0 1px rgb(56 189 248 / 38%);
+  color: #f8fafc;
+  font: 11px / 1.2 var(--ui-font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translate3d(-50%, -100%, 0);
+}
+
+.scene-entity-badge[data-entity-kind="prop"] {
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 48%),
+    0 0 0 1px rgb(245 158 11 / 48%);
+}
+
+.scene-entity-badge[data-selected] {
+  background: rgb(14 165 233 / 28%);
+  box-shadow:
+    0 0 0 2px #38bdf8,
+    0 8px 22px rgb(0 0 0 / 56%);
+}
+
+.scene-entity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #38bdf8;
+}
+
+.scene-entity-badge[data-entity-kind="prop"] .scene-entity-dot {
+  background: #f59e0b;
+}
+
+/* Variant A — Glass Pill + Floating Sheet */
+.gba-top-pill {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 24px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+}
+
+.gba-brand {
+  padding: 0 8px 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gb-accent);
+  white-space: nowrap;
+}
+
+.gba-sheet {
+  position: fixed;
+  top: 66px;
+  right: 16px;
+  bottom: 64px;
+  width: min(308px, calc(100vw - 32px));
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.gba-telemetry {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+/* Variant B — Left Command Rail + Bottom Collapsible Dock */
+.gbb-rail {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: min(192px, 34vw);
+  max-height: calc(100vh - 210px);
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gbb-rail .gb-select-trigger {
+  width: 100%;
+  max-width: none;
+}
+
+.gbb-dock-wrap {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 62px;
+  border-radius: 16px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gbb-dock-grid {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.9fr) minmax(190px, 1.1fr) minmax(190px, 1fr);
+  gap: 14px;
+  max-height: 188px;
+  overflow-y: auto;
+  padding-top: 4px;
+}
+
+/* Variant C — Corner Islands + Command Popovers */
+.gbc-tl,
+.gbc-tr,
+.gbc-bl,
+.gbc-br {
+  position: fixed;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 16px;
+  max-width: calc(50vw - 24px);
+}
+
+.gbc-tl {
+  top: 16px;
+  left: 16px;
+}
+
+.gbc-tr {
+  top: 16px;
+  right: 16px;
+}
+
+.gbc-bl {
+  left: 16px;
+  bottom: 16px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 12px;
+  max-width: min(290px, calc(50vw - 24px));
+}
+
+.gbc-br {
+  right: 16px;
+  bottom: 16px;
+  gap: 10px;
+  padding: 7px 12px;
+  font-size: 11px;
+}
+
+/* Floating Prototype Switcher */
+.gb-switcher {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(5 10 20 / 88%);
+  backdrop-filter: var(--gb-blur);
+  box-shadow:
+    0 12px 32px rgb(0 0 0 / 58%),
+    0 0 0 1px rgb(56 189 248 / 28%);
+  pointer-events: auto;
+  z-index: 30;
+}
+
+@media (max-width: 1080px) {
+  .gba-brand {
+    display: none;
+  }
+  .gba-telemetry,
+  .gbc-bl,
+  .gbc-br {
+    bottom: 62px;
+  }
+  .gbb-dock-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .gbb-dock-grid {
+    grid-template-columns: 1fr;
+  }
+}
