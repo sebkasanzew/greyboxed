@@ -119,16 +119,18 @@ test("reveals touch overlay on touch pointerdown, drives stick/look/jump, and re
 
   await dragStickRightAndAssertMove(page);
   await dragLookPadRightAndAssertYawMove(page);
-  await tapTouchControl(page, "touch-btn-jump", 3);
 
   // Open Dev Workbench -> playtest mode and verify telemetry-input + jump event
   await page.keyboard.press("Backquote");
   await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
   await page.getByTestId("btn-toggle-playtest").click();
   await expect(page.getByTestId("telemetry-input")).toBeVisible();
+  await expect(page.getByTestId("telemetry-event")).toHaveText("none");
 
   await tapTouchControl(page, "touch-btn-jump", 5);
-  await expect(page.getByTestId("telemetry-event")).toContainText("jumped@", { timeout: 10_000 });
+  await expect(page.getByTestId("telemetry-event")).toHaveText(/^(jumped|landed)@\d+$/, {
+    timeout: 10_000,
+  });
   await tapTouchControl(page, "touch-btn-interact", 6);
   await expect(page.getByTestId("telemetry-input")).toHaveText("touch");
 

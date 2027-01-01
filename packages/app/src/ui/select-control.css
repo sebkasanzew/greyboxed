@@ -1,0 +1,95 @@
+.gb-select-root {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.gb-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  min-width: 92px;
+  max-width: 190px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--gb-surface-subtle, rgb(255 255 255 / 6%));
+  color: var(--gb-text, #f1f5f9);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.gb-select-trigger:hover {
+  background: var(--gb-surface-hover, rgb(255 255 255 / 12%));
+}
+
+.gb-select-trigger:focus-visible {
+  outline: 2px solid var(--gb-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+.gb-select-trigger ui-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gb-select-chevron {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.gb-select-detail {
+  color: var(--gb-muted, #a8b8ce);
+  font-size: 10.5px;
+}
+
+ui-select-content,
+ui-popover-content,
+[data-slot="select-content"],
+[data-slot="popover-content"] {
+  pointer-events: auto;
+  z-index: 60;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gb-surface-popup, rgb(12 18 30 / 88%));
+  backdrop-filter: var(--gb-blur-popup, blur(22px) saturate(150%));
+  -webkit-backdrop-filter: var(--gb-blur-popup, blur(22px) saturate(150%));
+  box-shadow:
+    0 20px 56px rgb(0 0 0 / 60%),
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 0 0 1px rgb(255 255 255 / 10%);
+  isolation: isolate;
+  padding: 6px;
+  color: var(--gb-text, #f1f5f9);
+  font-family: var(--gb-font-sans, ui-sans-serif, system-ui, -apple-system, sans-serif);
+}
+
+[data-slot="select-item"] {
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+[data-slot="select-item"]:hover,
+[data-slot="select-item"][data-highlighted] {
+  background: var(--gb-surface-hover, rgb(255 255 255 / 12%));
+}
+
+[data-slot="select-item"][data-selected] {
+  background: var(--gb-surface-active, rgb(56 189 248 / 22%));
+  color: #bae6fd;
+}

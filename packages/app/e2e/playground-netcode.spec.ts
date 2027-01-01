@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 interface VerificationRow {
   readonly rttMs: number;
@@ -55,6 +55,71 @@ function assertVerificationResults(results: readonly VerificationRow[]): void {
   }
 }
 
+const SELECT_CHECKS_WIDE: readonly (readonly [string, string, string])[] = [
+  ["ctrl-rtt", "200", "200 ms"],
+  ["ctrl-jitter", "35", "35 ms"],
+  ["ctrl-delay", "2", "2 ticks"],
+  ["ctrl-input", "manual", "Manual WASD+Space"],
+];
+
+const SELECT_CHECKS_COMPACT: readonly (readonly [string, string, string])[] = [
+  ["ctrl-rtt", "60", "60 ms"],
+  ["ctrl-jitter", "0", "0 ms"],
+  ["ctrl-delay", "0", "0 ticks"],
+  ["ctrl-input", "bots", "2-Bot Duel"],
+];
+
+async function assertSingleSelectWorks(
+  page: Page,
+  width: number,
+  height: number,
+  id: string,
+  optionValue: string,
+  expectedLabel: string,
+): Promise<void> {
+  const trigger = page.getByTestId(`${id}-trigger`);
+  await trigger.scrollIntoViewIfNeeded();
+  await expect(trigger).toBeVisible();
+  const box = await trigger.boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  const hitMatches = await trigger.evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return hit !== null && (hit === el || el.contains(hit));
+  });
+  expect(hitMatches, `${id} trigger blocked at ${width}x${height}`).toBe(true);
+
+  await trigger.click();
+  const content = page.getByTestId(`${id}-content`);
+  await expect(content).toBeVisible();
+  const popBox = await content.boundingBox();
+  expect(popBox).not.toBeNull();
+  if (popBox !== null) {
+    expect(popBox.x).toBeGreaterThanOrEqual(-1);
+    expect(popBox.y).toBeGreaterThanOrEqual(-1);
+    expect(popBox.x + popBox.width).toBeLessThanOrEqual(width + 1);
+    expect(popBox.y + popBox.height).toBeLessThanOrEqual(height + 1);
+  }
+
+  await page.getByTestId(`${id}-option-${optionValue}`).click();
+  await expect(trigger).toContainText(expectedLabel);
+}
+
+async function assertTopSelectsWorkAtViewport(
+  page: Page,
+  width: number,
+  height: number,
+  checks: readonly (readonly [string, string, string])[],
+): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await checks.reduce<Promise<void>>(
+    (prev, [id, optionValue, expectedLabel]) =>
+      prev.then(() => assertSingleSelectWorks(page, width, height, id, optionValue, expectedLabel)),
+    Promise.resolve(),
+  );
+}
+
 test("verifies GGPO rollback duel, back navigation, and arena bounds with zero errors", async ({
   page,
 }, testInfo) => {
@@ -101,6 +166,9 @@ test("verifies GGPO rollback duel, back navigation, and arena bounds with zero e
   expect(live?.desyncCount).toBe(0);
   expect(live?.stayedInBounds).toBe(true);
   expect(live?.maxAbsCoordMeters ?? ARENA_HALF_EXTENT + 1).toBeLessThanOrEqual(ARENA_HALF_EXTENT);
+
+  await assertTopSelectsWorkAtViewport(page, 1024, 640, SELECT_CHECKS_WIDE);
+  await assertTopSelectsWorkAtViewport(page, 800, 600, SELECT_CHECKS_COMPACT);
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
