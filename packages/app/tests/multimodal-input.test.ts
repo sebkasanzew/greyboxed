@@ -95,16 +95,18 @@ describe("GamepadInputSource", () => {
     expect(f0b.intent.lookYaw).toBeCloseTo(-0.1, 6);
     expect(f0b.intent.lookPitch).toBeCloseTo(0.05, 6);
 
-    // Held jump emits true every tick; held reset (button 3) only latches on rising edge
-    pads = [padWithButtons([0, 3])];
+    // Held jump emits true every tick; interact (button 2) and reset (button 3) latch on rising edge
+    pads = [padWithButtons([0, 2, 3])];
     const f1 = source.sampleFrame(tick(1));
     expect(f1.intent.jump).toBe(true);
+    expect(f1.intent.interact).toBe(true);
     expect(f1.intent.reset).toBe(true);
     expect(f1.intent.lookYaw).toBe(0);
     expect(f1.intent.lookPitch).toBe(0);
 
     const f2 = source.sampleFrame(tick(2));
     expect(f2.intent.jump).toBe(true);
+    expect(f2.intent.interact).toBe(false);
     expect(f2.intent.reset).toBe(false);
 
     // Button 8 also triggers rising-edge reset even on same tick button 3 releases
@@ -200,12 +202,31 @@ describe("TouchInputSource", () => {
     source.dispose();
   });
 
-  it("auto-activates immediately when (pointer: coarse) matches", () => {
+  it("auto-activates immediately when (pointer: coarse) matches or alwaysVisible is set", () => {
     const win = new FakeWindow(true);
     const doc = new FakeDocument(win);
     const root = doc.createElement("div");
     const source = new TouchInputSource(root);
     expect(root.findByTestId("touch-controls")?.classList.contains("is-visible")).toBe(true);
+    source.setEnabled(false);
+    expect(root.findByTestId("touch-controls")?.classList.contains("is-disabled")).toBe(true);
+    source.setEnabled(true);
+    expect(root.findByTestId("touch-controls")?.classList.contains("is-disabled")).toBe(false);
     source.dispose();
+
+    const fineWin = new FakeWindow(false);
+    const fineDoc = new FakeDocument(fineWin);
+    const stage = fineDoc.createElement("div");
+    const showcaseTouch = new TouchInputSource(stage, { alwaysVisible: true });
+    expect(stage.findByTestId("touch-controls")?.classList.contains("is-visible")).toBe(true);
+    const interactBtn = stage.findByTestId("touch-btn-interact");
+    interactBtn?.dispatch("pointerdown", makePointer(20, 10, 10, "mouse"));
+    expect(showcaseTouch.getActivityVersion()).toBeGreaterThan(0);
+    expect(showcaseTouch.hasActivePointer()).toBe(true);
+    expect(showcaseTouch.sampleFrame(tick(0)).intent.interact).toBe(true);
+    expect(showcaseTouch.sampleFrame(tick(1)).intent.interact).toBe(false);
+    fineWin.dispatch("pointerup", makePointer(20, 10, 10, "mouse"));
+    expect(showcaseTouch.hasActivePointer()).toBe(false);
+    showcaseTouch.dispose();
   });
 });

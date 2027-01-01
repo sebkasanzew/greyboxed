@@ -1,15 +1,90 @@
 import type { LevelConfig, LevelConfigInput, RenderFrame } from "@greyboxed/contracts";
 import type { ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
+import { CompositeInputSource, type InputSourceKind } from "./composite-input";
 import type { MountedDevWorkbench } from "./dev-workbench/mount";
-import type { KeyboardInputSource } from "./keyboard-input";
+import { GamepadInputSource } from "./gamepad-input";
+import { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
-import type { DevWorkbenchUiAdapter, GreyboxedDevController } from "./ui/workbench-port";
+import { LookOrientationState } from "./look-orientation";
+import { TouchInputSource } from "./touch-input";
+import {
+  type DevWorkbenchUiAdapter,
+  type GreyboxedDevController,
+  isEditableEventTarget,
+} from "./ui/workbench-port";
 
 export function resolveInitialLevel(defaultLevelId: string | undefined): LevelConfig {
   return LEVEL_CATALOG.find((entry) => entry.id === defaultLevelId) ?? LEVEL_CATALOG[0];
 }
 
-export function readDevQueryParams(win: Window): {
+const LEVEL_KEY_MAP: Readonly<Record<string, number>> = {
+  Digit1: 0,
+  Digit2: 1,
+  Digit3: 2,
+};
+
+export function createMultimodalInput(win: Window, root: HTMLElement): CompositeInputSource {
+  const orientation = new LookOrientationState();
+  const touch = new TouchInputSource<HTMLElement>(root, { orientation });
+  const keyboard = new KeyboardInputSource(win, orientation, {
+    canMouseLook: () => !touch.hasActivePointer(),
+  });
+  const gamepad = new GamepadInputSource({ orientation });
+  return new CompositeInputSource(
+    [
+      { kind: "keyboard", source: keyboard },
+      { kind: "gamepad", source: gamepad },
+      { kind: "touch", source: touch },
+    ],
+    orientation,
+  );
+}
+
+function isPlainBackquote(event: KeyboardEvent): boolean {
+  return event.code === "Backquote" && !event.metaKey && !event.altKey;
+}
+
+function isDevChord(event: KeyboardEvent): boolean {
+  return event.ctrlKey && event.shiftKey && event.code === "KeyD";
+}
+
+function isDevToggleEvent(event: KeyboardEvent): boolean {
+  return isPlainBackquote(event) || isDevChord(event);
+}
+
+function tryLoadShortcutLevel(
+  code: string,
+  getMode: () => string,
+  loadLevel: (level: LevelConfig) => Promise<LevelConfig>,
+): void {
+  if (getMode() === "inspect") return;
+  const index = LEVEL_KEY_MAP[code];
+  const targetLevel = index === undefined ? undefined : LEVEL_CATALOG[index];
+  if (targetLevel !== undefined) void loadLevel(targetLevel);
+}
+
+export function bindReleaseKeyHandler(
+  win: Window,
+  toggleDev: () => Promise<void>,
+  getMode: () => string,
+  loadLevel: (level: LevelConfig) => Promise<LevelConfig>,
+): () => void {
+  const onKeyDown = (event: KeyboardEvent): void => {
+    if (event.repeat || isEditableEventTarget(event.target)) return;
+    if (isDevToggleEvent(event)) {
+      event.preventDefault();
+      void toggleDev();
+      return;
+    }
+    tryLoadShortcutLevel(event.code, getMode, loadLevel);
+  };
+  win.addEventListener("keydown", onKeyDown);
+  return () => {
+    win.removeEventListener("keydown", onKeyDown);
+  };
+}
+
+export function readDevQueryParams(win: { readonly location: { readonly search: string } }): {
   readonly devRequested: boolean;
 } {
   const params = new URLSearchParams(win.location.search);
@@ -39,6 +114,7 @@ function mountLazyWorkbench(
         view: ctx.view,
         runtime: ctx.runtime,
         getCurrentLevel: ctx.getCurrentLevel,
+        getActiveInputSource: () => ctx.input.getActiveSource(),
         loadLevel: ctx.loadLevel,
         onModeChange: onMode,
         onClose,
@@ -53,7 +129,10 @@ export function createLazyDevHost(ctx: {
   readonly canvas: HTMLCanvasElement;
   readonly reticle: HTMLElement;
   readonly view: ThreeRenderViewPort;
-  readonly input: KeyboardInputSource;
+  readonly input: {
+    setEnabled(enabled: boolean): void;
+    getActiveSource(): InputSourceKind;
+  };
   readonly runtime: string;
   readonly customAdapter: DevWorkbenchUiAdapter | undefined;
   readonly isDisposed: () => boolean;

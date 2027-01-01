@@ -41,6 +41,7 @@ export function buildWorkbenchSnapshot(input: {
   readonly perfEnabled: boolean;
   readonly latestFrame: RenderFrame | null;
   readonly lastEventText: string;
+  readonly activeInput: string;
   readonly backend: string;
   readonly runtime: string;
   readonly preferredTool: ExternalToolId;
@@ -69,6 +70,7 @@ export function buildWorkbenchSnapshot(input: {
       input.lastEventText,
       input.backend,
       input.runtime,
+      input.activeInput,
     ),
     preferredTool: input.preferredTool,
     exportStatus: input.exportStatus,

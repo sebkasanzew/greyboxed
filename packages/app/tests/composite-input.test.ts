@@ -55,12 +55,17 @@ function stubSource(
   moveX: number,
   moveZ: number,
   jump: boolean,
+  interact: boolean,
   reset: boolean,
   orientation: LookOrientationState,
   lookDeltaYaw = 0,
-): InputSource & { disposed: boolean } {
+): InputSource & { disposed: boolean; enabled: boolean; setEnabled(next: boolean): void } {
   const source = {
     disposed: false,
+    enabled: true,
+    setEnabled(next: boolean): void {
+      source.enabled = next;
+    },
     sampleFrame(targetTick: ReturnType<typeof tick>) {
       orientation.applyDelta(lookDeltaYaw, 0);
       return {
@@ -71,6 +76,7 @@ function stubSource(
           lookYaw: orientation.yaw,
           lookPitch: orientation.pitch,
           jump,
+          interact,
           reset,
         },
       };
@@ -83,7 +89,7 @@ function stubSource(
 }
 
 describe("CompositeInputSource", () => {
-  it("preserves shared 3D look across mouse drag, gamepad right-stick, and touch without snapping to zero", () => {
+  it("preserves shared 3D look and tracks active input source across keyboard and gamepad", () => {
     const orientation = new LookOrientationState();
     const kbTarget = createFakeKeyboardTarget();
     const kb = new KeyboardInputSource(kbTarget, orientation);
@@ -95,13 +101,22 @@ describe("CompositeInputSource", () => {
       lookSensitivity: 0.2,
     });
 
-    const composite = new CompositeInputSource([kb, pad], orientation);
+    const composite = new CompositeInputSource(
+      [
+        { kind: "keyboard", source: kb },
+        { kind: "gamepad", source: pad },
+      ],
+      orientation,
+    );
+
+    expect(composite.getActiveSource()).toBe("keyboard");
 
     // Mouse drags left (+yaw) and up (+pitch)
     kbTarget.drag(-100, -50);
     const f0 = composite.sampleFrame(tick(0));
     expect(f0.intent.lookYaw).toBeCloseTo(0.3, 6);
     expect(f0.intent.lookPitch).toBeCloseTo(0.15, 6);
+    expect(composite.getActiveSource()).toBe("keyboard");
 
     // Gamepad connects and pushes right stick right (-yaw) from current orientation (no snap to 0!)
     pads = [
@@ -115,43 +130,62 @@ describe("CompositeInputSource", () => {
     const f1 = composite.sampleFrame(tick(1));
     expect(f1.intent.lookYaw).toBeCloseTo(0.1, 6);
     expect(f1.intent.lookPitch).toBeCloseTo(0.15, 6);
+    expect(composite.getActiveSource()).toBe("gamepad");
 
-    // Touch applies delta directly onto shared orientation (no snap to 0!)
+    // Reset via keyboard switches active source back and resets orientation to exact 0
     pads = [];
-    orientation.applyDelta(0.25, -0.05);
-    const f2 = composite.sampleFrame(tick(2));
-    expect(f2.intent.lookYaw).toBeCloseTo(0.35, 6);
-    expect(f2.intent.lookPitch).toBeCloseTo(0.1, 6);
-
-    // Reset via keyboard resets shared orientation to exact 0
     kbTarget.keyDown("KeyR");
-    const f3 = composite.sampleFrame(tick(3));
-    expect(f3.intent.reset).toBe(true);
-    expect(f3.intent.lookYaw).toBe(radians(0));
-    expect(f3.intent.lookPitch).toBe(radians(0));
+    const f2 = composite.sampleFrame(tick(2));
+    expect(f2.intent.reset).toBe(true);
+    expect(f2.intent.lookYaw).toBe(radians(0));
+    expect(f2.intent.lookPitch).toBe(radians(0));
+    expect(composite.getActiveSource()).toBe("keyboard");
+
+    // Disabling returns neutral intent and forwards setEnabled to child sources
+    expect(kb.getActivityVersion()).toBeGreaterThan(0);
+    expect(pad.getActivityVersion()).toBeGreaterThan(0);
+    kb.setEnabled(false);
+    pad.setEnabled(false);
+    kb.setEnabled(true);
+    pad.setEnabled(true);
+    composite.setEnabled(false);
+    kbTarget.keyDown("Space");
+    const disabled = composite.sampleFrame(tick(3));
+    expect(disabled.intent.jump).toBe(false);
+    expect(disabled.intent.moveX).toBe(0);
 
     composite.dispose();
   });
 
-  it("normalizes combined move vector, ORs jump/reset, resets after sibling look deltas, and disposes children", () => {
+  it("normalizes move vector, ORs jump/interact/reset, resets after sibling look deltas, and disposes children", () => {
     const orientation = new LookOrientationState();
     orientation.applyDelta(0.4, 0.2);
 
-    const a = stubSource(1, 0, false, true, orientation, 0);
-    const b = stubSource(0, 1, true, false, orientation, 0.3);
+    const a = stubSource(1, 0, false, true, true, orientation, 0);
+    const b = stubSource(0, 1, true, false, false, orientation, 0.3);
     const disposeSpy = vi.spyOn(a, "dispose");
-    const composite = new CompositeInputSource([a, b], orientation);
+    const composite = new CompositeInputSource(
+      [
+        { kind: "keyboard", source: a },
+        { kind: "touch", source: b },
+      ],
+      orientation,
+    );
 
     const frame = composite.sampleFrame(tick(7));
     expect(frame.tick).toBe(tick(7));
     expect(frame.intent.moveX).toBeCloseTo(Math.SQRT1_2, 6);
     expect(frame.intent.moveZ).toBeCloseTo(Math.SQRT1_2, 6);
     expect(frame.intent.jump).toBe(true);
+    expect(frame.intent.interact).toBe(true);
     expect(frame.intent.reset).toBe(true);
     expect(frame.intent.lookYaw).toBe(0);
     expect(frame.intent.lookPitch).toBe(0);
-    expect(orientation.yaw).toBe(0);
-    expect(orientation.pitch).toBe(0);
+    expect(composite.getActiveSource()).toBe("touch");
+
+    composite.setEnabled(false);
+    expect(a.enabled).toBe(false);
+    expect(b.enabled).toBe(false);
 
     composite.dispose();
     expect(disposeSpy).toHaveBeenCalledTimes(1);

@@ -70,6 +70,21 @@ describe("resolveAppHtmlInputs", () => {
     });
   });
 
+  it("discovers optional examples/*.html entries only when examples/ exists", () => {
+    const appDir = createTempAppDir(
+      ["index.html"],
+      ["input-showcase.html", "notes.md"],
+      ["examples/levels"],
+    );
+
+    const inputs = resolveAppHtmlInputs(appDir);
+
+    expect(inputs).toEqual({
+      index: path.join(appDir, "index.html"),
+      "examples/input-showcase": path.join(appDir, "examples/input-showcase.html"),
+    });
+  });
+
   it("throws a clear error when index.html is missing", () => {
     const appDir = createTempAppDir(["preview.html"], ["index.html"]);
 

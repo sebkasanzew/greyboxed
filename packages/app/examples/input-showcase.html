@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>greyboxed — Multimodal Input Showcase</title>
+    <link rel="stylesheet" href="/src/touch-controls.css" />
+    <link rel="stylesheet" href="/examples/input-showcase.css" />
+  </head>
+  <body>
+    <main class="sc-shell">
+      <header class="sc-header">
+        <div>
+          <h1>Multimodal Input Showcase</h1>
+          <p class="sc-sub">
+            Live <code>CompositeInputSource</code> visualizer combining keyboard/mouse, Gamepad API,
+            and touch controls on a shared <code>LookOrientationState</code>.
+          </p>
+        </div>
+        <div class="sc-header-actions">
+          <span class="sc-source-pill" data-testid="showcase-active-source" data-source="keyboard">
+            Active: <strong id="sc-active-source">keyboard</strong>
+          </span>
+          <button id="sc-reset-btn" class="sc-btn" type="button">Reset Look</button>
+          <a class="sc-btn sc-btn-primary" href="/?dev=1">Open Workbench</a>
+        </div>
+      </header>
+
+      <section class="sc-grid" aria-label="Unified composite input state">
+        <article class="sc-card sc-card-wide">
+          <div class="sc-card-head">
+            <h2>Composite Intent Output</h2>
+            <span class="sc-mono sc-muted" id="sc-tick">tick 0</span>
+          </div>
+          <div class="sc-output-layout">
+            <div class="sc-plot-box">
+              <div class="sc-plot" aria-label="Combined move vector">
+                <div class="sc-plot-ring"></div>
+                <div id="sc-move-dot" class="sc-dot sc-dot-sky"></div>
+              </div>
+              <span class="sc-plot-label" id="sc-move-readout">move 0.00, 0.00 (|0.00|)</span>
+            </div>
+            <div class="sc-plot-box">
+              <div class="sc-plot sc-compass" aria-label="Shared look yaw compass">
+                <div id="sc-yaw-needle" class="sc-needle"></div>
+                <div class="sc-dot sc-dot-center"></div>
+              </div>
+              <span class="sc-plot-label" id="sc-look-readout">yaw 0.0° · pitch 0.0°</span>
+            </div>
+            <div class="sc-flags">
+              <div class="sc-flag" id="sc-flag-jump" data-active="false">Jump</div>
+              <div class="sc-flag" id="sc-flag-interact" data-active="false">Interact</div>
+              <div class="sc-flag" id="sc-flag-reset" data-active="false">Reset</div>
+              <p class="sc-hint">
+                Drag inside the Touch Tester below with a mouse to test dual-stick controls without
+                a phone or controller. Select <strong>Input Obstacle Course</strong> inside the
+                Workbench Level Select to playtest all features.
+              </p>
+            </div>
+          </div>
+        </article>
+
+        <article class="sc-card">
+          <div class="sc-card-head">
+            <h2>Keyboard &amp; Mouse</h2>
+            <span class="sc-muted">WASD / Arrows / Q·E / Drag</span>
+          </div>
+          <div class="sc-keygrid" id="sc-keygrid"></div>
+          <p class="sc-hint">
+            Hold primary mouse button and drag outside the touch stage (or use Q/E) to orbit yaw &amp;
+            pitch. Tap <strong>F</strong> to interact, <strong>Space</strong> to jump,
+            <strong>R</strong> to reset.
+          </p>
+        </article>
+
+        <article class="sc-card">
+          <div class="sc-card-head">
+            <h2>Gamepad API</h2>
+            <span class="sc-badge" id="sc-pad-status" data-connected="false">Disconnected</span>
+          </div>
+          <p class="sc-mono sc-pad-meta" id="sc-pad-meta">Press any button on a connected controller.</p>
+          <div class="sc-sticks-row">
+            <div class="sc-plot-box">
+              <div class="sc-plot sc-plot-sm" aria-label="Gamepad left stick">
+                <div class="sc-plot-dz"></div>
+                <div id="sc-pad-l-raw" class="sc-dot sc-dot-raw"></div>
+                <div id="sc-pad-l-out" class="sc-dot sc-dot-sky"></div>
+              </div>
+              <span class="sc-plot-label" id="sc-pad-l-txt">L 0.00, 0.00</span>
+            </div>
+            <div class="sc-plot-box">
+              <div class="sc-plot sc-plot-sm" aria-label="Gamepad right stick">
+                <div class="sc-plot-dz"></div>
+                <div id="sc-pad-r-raw" class="sc-dot sc-dot-raw"></div>
+                <div id="sc-pad-r-out" class="sc-dot sc-dot-amber"></div>
+              </div>
+              <span class="sc-plot-label" id="sc-pad-r-txt">R 0.00, 0.00</span>
+            </div>
+          </div>
+          <div class="sc-flags sc-flags-row">
+            <div class="sc-flag" id="sc-pad-jump" data-active="false">A Jump</div>
+            <div class="sc-flag" id="sc-pad-interact" data-active="false">X Use</div>
+            <div class="sc-flag" id="sc-pad-reset" data-active="false">Y/Sel Reset</div>
+          </div>
+        </article>
+
+        <article class="sc-card sc-card-wide">
+          <div class="sc-card-head">
+            <h2>Touch Dual-Stick Tester</h2>
+            <span class="sc-muted" id="sc-touch-meta">Works with touch or desktop mouse drag</span>
+          </div>
+          <div id="sc-touch-stage" class="sc-touch-stage" data-testid="showcase-touch-stage">
+            <span class="sc-stage-label">Right half: drag to orbit camera yaw/pitch</span>
+          </div>
+        </article>
+      </section>
+    </main>
+    <script type="module" src="/examples/input-showcase-main.ts"></script>
+  </body>
+</html>

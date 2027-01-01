@@ -83,6 +83,10 @@ describe("read-only playground editor state & inspector", () => {
       expect(state.draft.id).toBe(entry.id);
       expect(state.sourceLabel).toBe(`builtin:${entry.id}`);
     }
+
+    const obstacle = loadBuiltinLevel(state, "input-obstacle-course");
+    expect(obstacle.schemaValid).toBe(true);
+    expect(obstacle.lintFindings).toEqual([]);
   });
 
   it("lists all 5 glTF entity kinds in the outliner and rejects unknown selection", () => {
