@@ -10,8 +10,8 @@ import {
   createTelemetryNodes,
   formatLintBadge,
 } from "./inspector-panels";
+import { createGlbIoSection } from "./mode-control";
 import {
-  createActionButton,
   createCameraAndOverlayControls,
   createCloseButton,
   createLevelSelect,
@@ -80,28 +80,7 @@ export function mountVariantC(
       actions.setOverlay(partial);
     },
   );
-  toolsBody.append(
-    sceneControls.element,
-    el(doc, "div", "gb-section-label", "glTF 2.0"),
-    createActionButton(
-      doc,
-      "Import .glb…",
-      "gb-btn",
-      () => {
-        modals.openImport();
-      },
-      "btn-open-import",
-    ),
-    createActionButton(
-      doc,
-      "Export .glb…",
-      "gb-btn gb-btn-primary",
-      () => {
-        modals.openExport();
-      },
-      "btn-open-export",
-    ),
-  );
+  toolsBody.append(sceneControls.element, ...createGlbIoSection(doc, modals));
   toolsContent.append(toolsBody);
   toolsPop.append(toolsTrig, toolsContent);
   tr.append(

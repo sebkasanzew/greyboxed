@@ -23,19 +23,21 @@ import {
 } from "../src/ui/workbench-port";
 
 describe("replaceable dev workbench port & helpers", () => {
-  it("validates and wraps across A/B/C prototype variants cleanly", () => {
-    expect(WORKBENCH_VARIANTS).toEqual(["A", "B", "C"]);
+  it("validates and wraps across A/B/C/D prototype variants cleanly", () => {
+    expect(WORKBENCH_VARIANTS).toEqual(["A", "B", "C", "D"]);
     expect(isWorkbenchVariantId("A")).toBe(true);
     expect(isWorkbenchVariantId("B")).toBe(true);
     expect(isWorkbenchVariantId("C")).toBe(true);
-    expect(isWorkbenchVariantId("D")).toBe(false);
+    expect(isWorkbenchVariantId("D")).toBe(true);
+    expect(isWorkbenchVariantId("E")).toBe(false);
     expect(isWorkbenchVariantId(null)).toBe(false);
 
     expect(stepWorkbenchVariant("A", 1)).toBe("B");
     expect(stepWorkbenchVariant("B", 1)).toBe("C");
-    expect(stepWorkbenchVariant("C", 1)).toBe("A");
-    expect(stepWorkbenchVariant("A", -1)).toBe("C");
-    expect(stepWorkbenchVariant("C", -1)).toBe("B");
+    expect(stepWorkbenchVariant("C", 1)).toBe("D");
+    expect(stepWorkbenchVariant("D", 1)).toBe("A");
+    expect(stepWorkbenchVariant("A", -1)).toBe("D");
+    expect(stepWorkbenchVariant("D", -1)).toBe("C");
   });
 
   it("formats level stats, lint badges, preferred DCC tool, and empty/live telemetry", () => {

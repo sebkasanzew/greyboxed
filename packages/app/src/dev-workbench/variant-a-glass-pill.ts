@@ -1,4 +1,3 @@
-import { readEventDetail } from "../ui/scene-entity-primitive";
 import type {
   DevWorkbenchUiHandle,
   WorkbenchActions,
@@ -6,11 +5,11 @@ import type {
 } from "../ui/workbench-port";
 import { createGlbModals } from "./dcc-guide-content";
 import { createDocSyncer, createTelemetryNodes } from "./inspector-panels";
+import { createLevelAndModeControls } from "./mode-control";
 import {
   createActionButton,
   createCameraAndOverlayControls,
   createCloseButton,
-  createLevelSelect,
   el,
   setElementProp,
 } from "./ui-helpers";
@@ -30,32 +29,7 @@ export function mountVariantA(
   const modals = createGlbModals(doc, "dialog", initial, actions);
 
   const pill = el(doc, "header", "gb-glass gba-top-pill");
-  const levelSelect = createLevelSelect(doc, initial.levels, initial.levelId, (id) => {
-    actions.selectLevel(id);
-  });
-
-  const modeSeg = doc.createElement("ui-segmented-control");
-  modeSeg.className = "gb-seg";
-  modeSeg.setAttribute("aria-label", "View Mode");
-  modeSeg.setAttribute("default-value", initial.mode);
-  modeSeg.dataset["testid"] = "mode-toggle";
-  const indicator = doc.createElement("ui-segmented-control-indicator");
-  indicator.className = "gb-seg-indicator";
-  const inspectItem = doc.createElement("ui-segmented-control-item");
-  inspectItem.className = "gb-seg-item";
-  inspectItem.setAttribute("value", "inspect");
-  inspectItem.dataset["testid"] = "btn-mode-inspect";
-  inspectItem.textContent = "Inspect";
-  const playItem = doc.createElement("ui-segmented-control-item");
-  playItem.className = "gb-seg-item";
-  playItem.setAttribute("value", "playtest");
-  playItem.dataset["testid"] = "btn-toggle-playtest";
-  playItem.textContent = "Playtest";
-  modeSeg.append(indicator, inspectItem, playItem);
-  modeSeg.addEventListener("valuechange", (event) => {
-    const val = readEventDetail(event).value;
-    if (val === "inspect" || val === "playtest") actions.setMode(val);
-  });
+  const { levelSelect, modeSeg } = createLevelAndModeControls(doc, initial, actions);
 
   let sheetOpen = true;
   const sheet = el(doc, "aside", "gb-glass gba-sheet", undefined, "variant-a-sheet");
@@ -72,7 +46,7 @@ export function mountVariantA(
   pill.append(
     el(doc, "span", "gba-brand", "greyboxed"),
     levelSelect.element,
-    modeSeg,
+    modeSeg.element,
     createActionButton(
       doc,
       "Import",
@@ -158,7 +132,7 @@ export function mountVariantA(
   });
   const sync = (snapshot: WorkbenchSnapshot): void => {
     levelSelect.sync(snapshot.levels, snapshot.levelId);
-    setElementProp(modeSeg, "value", snapshot.mode);
+    modeSeg.sync(snapshot.mode);
     sceneControls.sync(snapshot.overlays);
     telemetry.sync(snapshot);
     modals.sync(snapshot);
