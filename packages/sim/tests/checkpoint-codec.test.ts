@@ -49,29 +49,45 @@ describe("checkpoint codec and guards", () => {
       expect(decoded).toEqual(bytes);
       expect(decoded.byteLength).toBe(bytes.byteLength);
     }
+
+    const view = new Uint8Array([0x00, 0x66, 0x6f, 0x6f, 0xff]).subarray(1, 4);
+    expect(encodeBytesToBase64(view)).toBe("Zm9v");
   });
 
-  it("rejects malformed base64 strings and non-ASCII bytes with descriptive messages", () => {
+  it("rejects malformed base64 strings, whitespace, non-canonical padding, and non-ASCII bytes", () => {
     const cases: ReadonlyArray<readonly [string, RegExp]> = [
+      ["a", /Invalid base64 length: 1/],
       ["abc", /Invalid base64 length: 3/],
       ["==== ", /Invalid base64 length: 5/],
       ["Zm9v=", /Invalid base64 length: 5/],
       ["Zm8==", /Invalid base64 length: 5/],
-      ["ab=c", /Invalid base64 character at index 2/],
-      ["a===", /Invalid base64 character at index 1/],
-      ["ab$=", /Invalid base64 character at index 2/],
-      ["====", /Invalid base64 character at index 0/],
-      ["Z===", /Invalid base64 character at index 1/],
-      ["Zg=A", /Invalid base64 character at index 2/],
-      ["AA=A", /Invalid base64 character at index 2/],
-      ["A=AA", /Invalid base64 character at index 1/],
-      ["\u0080AAA", /Invalid base64 character at index 0/],
-      ["éAAA", /Invalid base64 character at index 0/],
+      ["Zg==\n", /Invalid base64 length: 5/],
+      ["    ", /whitespace is not allowed/],
+      [" Zg=", /whitespace is not allowed/],
+      ["Zm 9", /whitespace is not allowed/],
+      ["Zm\t9", /whitespace is not allowed/],
+      ["Zg\n=", /whitespace is not allowed/],
+      ["\u00a0AAA", /whitespace is not allowed/],
+      ["ab=c", /cannot be part of a valid base64 string/],
+      ["a===", /cannot be part of a valid base64 string/],
+      ["ab$=", /cannot be part of a valid base64 string/],
+      ["====", /cannot be part of a valid base64 string/],
+      ["Z===", /cannot be part of a valid base64 string/],
+      ["Zg=A", /cannot be part of a valid base64 string/],
+      ["AA=A", /cannot be part of a valid base64 string/],
+      ["A=AA", /cannot be part of a valid base64 string/],
+      ["\u0080AAA", /cannot be part of a valid base64 string/],
+      ["éAAA", /cannot be part of a valid base64 string/],
+      ["Zh==", /non-zero padding bits/],
+      ["AB==", /non-zero padding bits/],
+      ["Zm9=", /non-zero padding bits/],
+      ["AAB=", /non-zero padding bits/],
     ];
     for (const [input, pattern] of cases) {
       expectMismatch(() => decodeBase64ToBytes(input), pattern);
     }
     expect(decodeBase64ToBytes("AA==")).toEqual(new Uint8Array([0x00]));
+    expect(decodeBase64ToBytes("AAA=")).toEqual(new Uint8Array([0x00, 0x00]));
   });
 
   it("throws CheckpointMismatchError when dynamic handles are missing for a registered entity", () => {
