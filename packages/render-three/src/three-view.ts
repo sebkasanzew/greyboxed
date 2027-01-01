@@ -29,6 +29,7 @@ export interface ThreeRenderViewPort extends RenderViewPort {
   setInspectCameraPreset(preset: InspectCameraPreset): void;
   orbitInspect(deltaYaw: number, deltaPitch: number): void;
   zoomInspect(deltaDistance: number): void;
+  updateInspectControls(dtSeconds?: number): boolean;
   pickLevelObjectAtNdc(ndcX: number, ndcY: number): string | null;
   setInspectSelectedId(id: string | null): void;
   setCameraPreset(preset: CameraPreset): void;
@@ -101,6 +102,14 @@ class ThreeRenderView implements ThreeRenderViewPort {
     this.lifecycle.render();
   }
 
+  updateInspectControls(dtSeconds?: number): boolean {
+    const changed = this.sceneView.updateInspectControls(dtSeconds);
+    if (changed) {
+      this.lifecycle.render();
+    }
+    return changed;
+  }
+
   pickLevelObjectAtNdc(ndcX: number, ndcY: number): string | null {
     return this.sceneView.pickLevelObjectAtNdc(ndcX, ndcY);
   }
@@ -161,5 +170,7 @@ export async function createThreeView(options: ThreeViewOptions): Promise<ThreeR
     options.backend,
     options.collectDiagnostics ?? false,
   );
-  return new ThreeRenderView(renderer, new ThreeSceneView(options.level));
+  const sceneView = new ThreeSceneView(options.level);
+  sceneView.attachInspectControls(options.canvas);
+  return new ThreeRenderView(renderer, sceneView);
 }

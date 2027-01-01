@@ -55,7 +55,7 @@ export class ThreeSceneView {
     this.scene.background = new Color(SCENE_BACKGROUND_HEX);
     this.camera = this.cameraRig.camera;
     this.keyLight = attachSceneLighting(this.scene);
-    this.inspectStage = new InspectStage(this.scene, this.assetLoader);
+    this.inspectStage = new InspectStage(this.scene, this.assetLoader, this.camera);
     this.buildLevel(level);
   }
 
@@ -67,6 +67,14 @@ export class ThreeSceneView {
     this.clearLevel();
     this.cameraRig.reset();
     this.buildLevel(level);
+  }
+
+  attachInspectControls(domElement: HTMLElement): void {
+    this.inspectStage.attachControls(domElement);
+  }
+
+  updateInspectControls(dtSeconds?: number): boolean {
+    return this.inspectStage.applyOrbitCamera(this.camera, dtSeconds);
   }
 
   setViewMode(mode: ViewMode): void {
@@ -107,7 +115,7 @@ export class ThreeSceneView {
     if (showEntities) {
       this.cameraRig.update(frame);
     } else {
-      this.inspectStage.applyOrbitCamera(this.camera);
+      this.inspectStage.applyOrbitCamera(this.camera, frame.dtSeconds);
     }
     for (const visual of this.inspectStage.maps.staticVisuals.values()) {
       visual.updateFrame?.(this.camera, undefined, frame.dtSeconds);
