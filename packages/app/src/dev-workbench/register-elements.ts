@@ -1,4 +1,5 @@
 import { registerSceneEntityElement } from "../ui/scene-entity-primitive";
+import { ensureUiSelectRegistered } from "../ui/select-control";
 
 let ready: Promise<void> | undefined;
 
@@ -9,7 +10,7 @@ export function registerWorkbenchUiElements(): Promise<void> {
       import("@ui-sdk/web/dialog"),
       import("@ui-sdk/web/popover"),
       import("@ui-sdk/web/segmented-control"),
-      import("@ui-sdk/web/select"),
+      ensureUiSelectRegistered(),
       import("@ui-sdk/web/switch"),
       import("@ui-sdk/web/tabs"),
     ]).then(() => {

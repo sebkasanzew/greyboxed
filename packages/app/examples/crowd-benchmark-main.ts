@@ -4,6 +4,12 @@ import {
   TRANSFORM_STRIDE,
 } from "@greyboxed/contracts";
 import type { InstancedPoolView } from "@greyboxed/render-three";
+import {
+  createUiSelect,
+  ensureUiSelectRegistered,
+  type UiSelectHandle,
+  type UiSelectOption,
+} from "../src/ui/select-control";
 import type {
   CrowdWorkerCommand,
   CrowdWorkerEvent,
@@ -30,6 +36,12 @@ declare global {
 const BYTES_PER_ENTITY_FLOAT32 = TRANSFORM_STRIDE * Float32Array.BYTES_PER_ELEMENT;
 const WARMUP_FRAMES = 6;
 const DEFAULT_ENTITY_COUNT = 2000;
+const ENTITY_COUNT_OPTIONS: readonly UiSelectOption[] = [
+  { value: "100", label: "100" },
+  { value: "500", label: "500" },
+  { value: "1000", label: "1000" },
+  { value: "2000", label: "2000" },
+];
 
 class CrowdBenchmarkController {
   private readonly view: InstancedPoolView;
@@ -38,7 +50,7 @@ class CrowdBenchmarkController {
   });
   private readonly metricsEl = getRequiredElement("live-metrics", HTMLElement);
   private readonly statusEl = getRequiredElement("crowd-status", HTMLElement);
-  private readonly countSelect = getRequiredElement("entity-count", HTMLSelectElement);
+  private readonly countSelect: UiSelectHandle;
   private entityCount: number;
   private prevBuffer: Float32Array;
   private currBuffer: Float32Array;
@@ -56,19 +68,28 @@ class CrowdBenchmarkController {
     this.prevBuffer = allocateTransformBuffer(initialCount);
     this.currBuffer = allocateTransformBuffer(initialCount);
     this.renderBuffer = allocateTransformBuffer(initialCount);
-    this.syncCountSelect(initialCount);
+    const slot = getRequiredElement("entity-count-slot", HTMLElement);
+    const initialOption = ENTITY_COUNT_OPTIONS.some((opt) => opt.value === String(initialCount))
+      ? String(initialCount)
+      : String(DEFAULT_ENTITY_COUNT);
+    this.countSelect = createUiSelect(document, {
+      id: "entity-count",
+      ariaLabel: "Entities",
+      options: ENTITY_COUNT_OPTIONS,
+      initialValue: initialOption,
+      onChange: (value) => {
+        const parsed = Number.parseInt(value, 10);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          this.applyEntityCount(parsed);
+        }
+      },
+    });
+    slot.replaceChildren(this.countSelect.element);
 
     this.worker.addEventListener("message", (event: MessageEvent<CrowdWorkerEvent>) => {
       settleWorkerEvent(event.data, this.pendingSteps, (message) => {
         window.crowdBenchmarkError = reportCrowdError(this.statusEl, message);
       });
-    });
-
-    this.countSelect.addEventListener("change", () => {
-      const parsed = Number.parseInt(this.countSelect.value, 10);
-      if (Number.isFinite(parsed) && parsed > 0) {
-        this.applyEntityCount(parsed);
-      }
     });
 
     this.applyEntityCount(initialCount);
@@ -81,14 +102,6 @@ class CrowdBenchmarkController {
     cancelAnimationFrame(this.liveRafId);
     this.worker.terminate();
     this.view.dispose();
-  }
-
-  private syncCountSelect(count: number): void {
-    const value = String(count);
-    const hasOption = Array.from(this.countSelect.options).some((opt) => opt.value === value);
-    if (hasOption) {
-      this.countSelect.value = value;
-    }
   }
 
   private post(message: CrowdWorkerCommand, transfer?: Transferable[]): void {
@@ -194,6 +207,7 @@ class CrowdBenchmarkController {
 }
 
 async function boot(): Promise<void> {
+  await ensureUiSelectRegistered();
   const initialCount = parseInitialEntityCount(window.location.search, DEFAULT_ENTITY_COUNT);
   const canvas = getRequiredElement("crowd-canvas", HTMLCanvasElement);
   const { createInstancedPoolView } = await import("@greyboxed/render-three");

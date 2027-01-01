@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>greyboxed — Instanced Crowd Showcase</title>
+    <link rel="stylesheet" href="../src/ui/select-control.css" />
     <style>
       :root {
         color-scheme: dark;
@@ -48,14 +49,9 @@
         font-size: 12px;
         color: #cbd5e1;
       }
-      select {
-        background: #0f172a;
-        color: #f8fafc;
-        border: 1px solid #475569;
-        border-radius: 4px;
-        padding: 6px 10px;
-        font: inherit;
-        font-size: 12px;
+      .select-slot {
+        display: inline-flex;
+        align-items: center;
       }
       #live-metrics {
         padding: 8px 16px;
@@ -94,12 +90,7 @@
       <strong>Instanced Crowd Showcase</strong>
       <label>
         Entities
-        <select id="entity-count" data-testid="entity-count">
-          <option value="100">100</option>
-          <option value="500">500</option>
-          <option value="1000">1000</option>
-          <option value="2000" selected>2000</option>
-        </select>
+        <span id="entity-count-slot" class="select-slot"></span>
       </label>
       <span id="crowd-status" data-testid="crowd-status" class="status">initializing</span>
     </header>

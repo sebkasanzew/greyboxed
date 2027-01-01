@@ -1,5 +1,40 @@
 import type { RollbackMetrics, RollbackSessionConfig } from "../src/rollback-session";
+import { createUiSelect, type UiSelectOption } from "../src/ui/select-control";
 import type { RollbackVerificationResult } from "./rollback-duel-bots";
+
+const RTT_OPTIONS: readonly UiSelectOption[] = [
+  { value: "0", label: "0 ms" },
+  { value: "60", label: "60 ms" },
+  { value: "120", label: "120 ms" },
+  { value: "200", label: "200 ms" },
+];
+const JITTER_OPTIONS: readonly UiSelectOption[] = [
+  { value: "0", label: "0 ms" },
+  { value: "15", label: "15 ms" },
+  { value: "35", label: "35 ms" },
+];
+const DELAY_OPTIONS: readonly UiSelectOption[] = [
+  { value: "0", label: "0 ticks" },
+  { value: "1", label: "1 tick" },
+  { value: "2", label: "2 ticks" },
+];
+const INPUT_OPTIONS: readonly UiSelectOption[] = [
+  { value: "bots", label: "2-Bot Duel" },
+  { value: "manual", label: "Manual WASD+Space" },
+];
+
+function mountSelect(
+  slotSelector: string,
+  id: string,
+  ariaLabel: string,
+  options: readonly UiSelectOption[],
+  initialValue: string,
+) {
+  const slot = requireElement(slotSelector, HTMLElement);
+  const handle = createUiSelect(document, { id, ariaLabel, options, initialValue });
+  slot.replaceChildren(handle.element);
+  return handle;
+}
 
 type InputDriverMode = "bots" | "manual";
 
@@ -98,10 +133,22 @@ function buildVerifyTable(results: RollbackVerificationResult): HTMLTableElement
 
 export function bindRollbackDuelControls(): RollbackDuelControls {
   const canvas = requireElement("#netcode-canvas", HTMLCanvasElement);
-  const rttSelect = requireElement("#ctrl-rtt", HTMLSelectElement);
-  const jitterSelect = requireElement("#ctrl-jitter", HTMLSelectElement);
-  const delaySelect = requireElement("#ctrl-delay", HTMLSelectElement);
-  const inputSelect = requireElement("#ctrl-input", HTMLSelectElement);
+  const rttSelect = mountSelect("#ctrl-rtt-slot", "ctrl-rtt", "RTT", RTT_OPTIONS, "120");
+  const jitterSelect = mountSelect(
+    "#ctrl-jitter-slot",
+    "ctrl-jitter",
+    "Jitter",
+    JITTER_OPTIONS,
+    "15",
+  );
+  const delaySelect = mountSelect(
+    "#ctrl-delay-slot",
+    "ctrl-delay",
+    "Input Delay",
+    DELAY_OPTIONS,
+    "1",
+  );
+  const inputSelect = mountSelect("#ctrl-input-slot", "ctrl-input", "Input", INPUT_OPTIONS, "bots");
   const ghostCheckbox = requireElement("#ctrl-ghost", HTMLInputElement);
   const resetBtn = requireElement("#btn-reset", HTMLButtonElement);
   const verifyBtn = requireElement("#btn-verify", HTMLButtonElement);
@@ -121,14 +168,14 @@ export function bindRollbackDuelControls(): RollbackDuelControls {
     canvas,
     readConfig(): RollbackSessionConfig {
       return {
-        rttMs: Number.parseInt(rttSelect.value, 10),
-        jitterMs: Number.parseInt(jitterSelect.value, 10),
-        inputDelayTicks: Number.parseInt(delaySelect.value, 10),
+        rttMs: Number.parseInt(rttSelect.getValue(), 10),
+        jitterMs: Number.parseInt(jitterSelect.getValue(), 10),
+        inputDelayTicks: Number.parseInt(delaySelect.getValue(), 10),
         seed: 2026,
       };
     },
     readInputMode(): InputDriverMode {
-      return inputSelect.value === "manual" ? "manual" : "bots";
+      return inputSelect.getValue() === "manual" ? "manual" : "bots";
     },
     readGhostVisible(): boolean {
       return ghostCheckbox.checked;
@@ -155,9 +202,9 @@ export function bindRollbackDuelControls(): RollbackDuelControls {
       verifyBtn.textContent = running ? "Verifying..." : "Run Latency Check";
     },
     onConfigChange(handler: () => void): void {
-      rttSelect.addEventListener("change", handler);
-      jitterSelect.addEventListener("change", handler);
-      delaySelect.addEventListener("change", handler);
+      rttSelect.onChange(() => handler());
+      jitterSelect.onChange(() => handler());
+      delaySelect.onChange(() => handler());
     },
     onGhostToggle(handler: (visible: boolean) => void): void {
       ghostCheckbox.addEventListener("change", () => handler(ghostCheckbox.checked));

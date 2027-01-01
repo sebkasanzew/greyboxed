@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>greyboxed — Rollback Duel (60 Hz GGPO)</title>
+    <link rel="stylesheet" href="../src/ui/select-control.css" />
     <link rel="stylesheet" href="./rollback-duel.css" />
   </head>
   <body>
@@ -17,35 +18,19 @@
         <div class="controls">
           <label>
             RTT
-            <select id="ctrl-rtt" data-testid="ctrl-rtt">
-              <option value="0">0 ms</option>
-              <option value="60">60 ms</option>
-              <option value="120" selected>120 ms</option>
-              <option value="200">200 ms</option>
-            </select>
+            <span id="ctrl-rtt-slot" class="select-slot"></span>
           </label>
           <label>
             Jitter
-            <select id="ctrl-jitter" data-testid="ctrl-jitter">
-              <option value="0">0 ms</option>
-              <option value="15" selected>15 ms</option>
-              <option value="35">35 ms</option>
-            </select>
+            <span id="ctrl-jitter-slot" class="select-slot"></span>
           </label>
           <label>
             Input Delay
-            <select id="ctrl-delay" data-testid="ctrl-delay">
-              <option value="0">0 ticks</option>
-              <option value="1" selected>1 tick</option>
-              <option value="2">2 ticks</option>
-            </select>
+            <span id="ctrl-delay-slot" class="select-slot"></span>
           </label>
           <label>
             Input
-            <select id="ctrl-input" data-testid="ctrl-input">
-              <option value="bots" selected>2-Bot Duel</option>
-              <option value="manual">Manual WASD+Space</option>
-            </select>
+            <span id="ctrl-input-slot" class="select-slot"></span>
           </label>
           <label class="toggle-label">
             <input type="checkbox" id="ctrl-ghost" data-testid="ctrl-ghost" checked />

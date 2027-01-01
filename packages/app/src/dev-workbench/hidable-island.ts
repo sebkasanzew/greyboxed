@@ -1,3 +1,4 @@
+import { createChevronSvg } from "../ui/select-control";
 import { el } from "./ui-helpers";
 
 type IslandEdge = "top" | "left" | "bottom";
@@ -27,19 +28,7 @@ const CHEVRON_PATHS: Readonly<Record<IslandEdge, string>> = {
 };
 
 function createCaretIcon(doc: Document, edge: IslandEdge): SVGSVGElement {
-  const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 16 16");
-  svg.setAttribute("fill", "none");
-  svg.setAttribute("aria-hidden", "true");
-  svg.setAttribute("class", "gb-island-chevron");
-  const path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
-  path.setAttribute("d", CHEVRON_PATHS[edge]);
-  path.setAttribute("stroke", "currentColor");
-  path.setAttribute("stroke-width", "1.8");
-  path.setAttribute("stroke-linecap", "round");
-  path.setAttribute("stroke-linejoin", "round");
-  svg.append(path);
-  return svg;
+  return createChevronSvg(doc, "gb-island-chevron", CHEVRON_PATHS[edge], "1.8");
 }
 
 function createToggleControl(

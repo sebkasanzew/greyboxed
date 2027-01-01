@@ -90,7 +90,8 @@ test("renders 2000 instanced entities with transferable buffers in <= 5 draw cal
   expect(stats.transferredBytes).toBe(2000 * 10 * Float32Array.BYTES_PER_ELEMENT);
   expect(stats.poolAllocsAfterWarmup).toBe(0);
 
-  await page.getByTestId("entity-count").selectOption("500");
+  await page.getByTestId("entity-count-trigger").click();
+  await page.getByTestId("entity-count-option-500").click();
   await expect
     .poll(
       async () => {

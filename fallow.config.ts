@@ -28,6 +28,7 @@ export default defineConfig({
     "packages/app/examples/levels/input-obstacle-course.ts",
     "packages/app/examples/levels/replay-gauntlet.ts",
     "packages/app/src/touch-controls.css",
+    "packages/app/src/ui/select-control.css",
     "packages/app/src/dev-workbench/workbench.css",
     "packages/app/src/dev-workbench/tokens.css",
     "packages/app/src/dev-workbench/theme.css",

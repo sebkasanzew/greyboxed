@@ -1,6 +1,7 @@
 import { FIXED_TIMESTEP_SECONDS, MAX_FRAME_DELTA_SECONDS, tick } from "@greyboxed/contracts";
 import { KeyboardInputSource } from "../src/keyboard-input";
 import { RollbackSession } from "../src/rollback-session";
+import { ensureUiSelectRegistered } from "../src/ui/select-control";
 import {
   createBoundsTracker,
   extractBotPositions,
@@ -27,6 +28,7 @@ declare global {
 }
 
 async function bootstrapRollbackDuel(): Promise<void> {
+  await ensureUiSelectRegistered();
   const controls = bindRollbackDuelControls();
   const { createNetcodePlaygroundView } = await import("@greyboxed/render-three");
   const view = await createNetcodePlaygroundView(controls.canvas);

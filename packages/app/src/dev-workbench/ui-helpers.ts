@@ -1,5 +1,6 @@
 import type { DebugOverlays, InspectCameraPreset } from "@greyboxed/render-three";
 import { readEventDetail } from "../ui/scene-entity-primitive";
+import { createUiSelect, type UiSelectOption } from "../ui/select-control";
 import type { WorkbenchLevelOption } from "../ui/workbench-port";
 
 export function el<K extends keyof HTMLElementTagNameMap>(
@@ -37,33 +38,13 @@ export function createActionButton(
   return wrap;
 }
 
-function setAttrs(target: Element, attrs: readonly (readonly [string, string])[]): void {
-  for (const [k, v] of attrs) target.setAttribute(k, v);
-}
-
-function createChevronSvg(doc: Document): SVGSVGElement {
-  const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-  setAttrs(svg, [
-    ["viewBox", "0 0 16 16"],
-    ["fill", "none"],
-    ["aria-hidden", "true"],
-    ["class", "gb-select-chevron"],
-  ]);
-  const path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
-  setAttrs(path, [
-    ["d", "M4 6l4 4 4-4"],
-    ["stroke", "currentColor"],
-    ["stroke-width", "1.6"],
-    ["stroke-linecap", "round"],
-    ["stroke-linejoin", "round"],
-  ]);
-  svg.append(path);
-  return svg;
-}
-
 interface LevelSelectHandle {
   readonly element: HTMLElement;
   sync(levels: readonly WorkbenchLevelOption[], activeId: string): void;
+}
+
+function toSelectOptions(levels: readonly WorkbenchLevelOption[]): readonly UiSelectOption[] {
+  return levels.map((item) => ({ value: item.id, label: item.label, detail: item.detail }));
 }
 
 export function createLevelSelect(
@@ -72,60 +53,20 @@ export function createLevelSelect(
   activeId: string,
   onSelect: (levelId: string) => void,
 ): LevelSelectHandle {
-  const root = doc.createElement("ui-select");
-  root.className = "gb-select-root";
-  root.setAttribute("aria-label", "Level Select");
-  root.dataset["testid"] = "select-level";
-
-  const trigger = doc.createElement("ui-select-trigger");
-  const triggerBtn = el(doc, "button", "gb-select-trigger", undefined, "select-level-trigger");
-  triggerBtn.type = "button";
-  triggerBtn.setAttribute("aria-label", "Level Select");
-  const valueEl = doc.createElement("ui-select-value");
-  triggerBtn.append(valueEl, createChevronSvg(doc));
-  trigger.append(triggerBtn);
-
-  const content = doc.createElement("ui-select-content");
-  content.setAttribute("hidden", "");
-  root.append(trigger, content);
-
-  let currentId = activeId;
-  let lastKey = "";
-
-  const sync = (nextLevels: readonly WorkbenchLevelOption[], nextId: string): void => {
-    const key = nextLevels.map((item) => item.id).join("|");
-    if (key !== lastKey) {
-      lastKey = key;
-      setElementProp(
-        root,
-        "items",
-        nextLevels.map((item) => ({ value: item.id, label: item.label })),
-      );
-      content.replaceChildren();
-      for (const item of nextLevels) {
-        const opt = doc.createElement("ui-select-item");
-        opt.setAttribute("value", item.id);
-        opt.dataset["testid"] = `select-level-option-${item.id}`;
-        opt.append(
-          el(doc, "span", undefined, item.label),
-          el(doc, "span", "gb-muted", item.detail),
-        );
-        content.append(opt);
-      }
-    }
-    currentId = nextId;
-    setElementProp(root, "value", nextId);
-  };
-
-  sync(levels, activeId);
-  root.addEventListener("valuechange", (event) => {
-    const val = readEventDetail(event).value;
-    if (typeof val === "string" && val !== currentId) {
-      currentId = val;
-      onSelect(val);
-    }
+  const select = createUiSelect(doc, {
+    id: "select-level",
+    ariaLabel: "Level Select",
+    options: toSelectOptions(levels),
+    initialValue: activeId,
+    detailClassName: "gb-muted",
+    onChange: onSelect,
   });
-  return { element: root, sync };
+  return {
+    element: select.element,
+    sync(nextLevels: readonly WorkbenchLevelOption[], nextId: string): void {
+      select.setOptions(toSelectOptions(nextLevels), nextId);
+    },
+  };
 }
 
 interface SwitchHandle {
