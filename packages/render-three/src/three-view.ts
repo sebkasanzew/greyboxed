@@ -15,13 +15,31 @@ export interface ThreeViewOptions {
   readonly collectDiagnostics?: boolean;
 }
 
+export function createBoundViewLifecycle(renderer: GameRenderer, sceneView: ThreeSceneView) {
+  return {
+    resize(width: number, height: number): void {
+      renderer.setSize(width, height);
+      sceneView.resize(width, height);
+    },
+    render(): void {
+      renderer.render(sceneView.scene, sceneView.camera);
+    },
+    dispose(): void {
+      sceneView.dispose();
+      renderer.dispose();
+    },
+  };
+}
+
 class ThreeRenderView implements RenderViewPort {
   private readonly renderer: GameRenderer;
   private readonly sceneView: ThreeSceneView;
+  private readonly lifecycle: ReturnType<typeof createBoundViewLifecycle>;
 
   constructor(renderer: GameRenderer, sceneView: ThreeSceneView) {
     this.renderer = renderer;
     this.sceneView = sceneView;
+    this.lifecycle = createBoundViewLifecycle(renderer, sceneView);
   }
 
   get backend(): string {
@@ -34,12 +52,11 @@ class ThreeRenderView implements RenderViewPort {
 
   applyFrame(frame: RenderFrame): void {
     this.sceneView.applyFrame(frame);
-    this.renderer.render(this.sceneView.scene, this.sceneView.camera);
+    this.lifecycle.render();
   }
 
   resize(width: number, height: number): void {
-    this.renderer.setSize(width, height);
-    this.sceneView.resize(width, height);
+    this.lifecycle.resize(width, height);
   }
 
   inspectScene(): SceneDiagnostics {
@@ -47,8 +64,7 @@ class ThreeRenderView implements RenderViewPort {
   }
 
   dispose(): void {
-    this.sceneView.dispose();
-    this.renderer.dispose();
+    this.lifecycle.dispose();
   }
 }
 
