@@ -199,6 +199,7 @@ export function createTelemetryNodes(doc: Document): {
     pos: el(doc, "strong", "gb-mono", "—", "telemetry-pos"),
     speed: el(doc, "strong", "gb-mono", "—", "telemetry-speed"),
     grounded: el(doc, "strong", "gb-mono", "—", "telemetry-grounded"),
+    input: el(doc, "strong", "gb-mono", "keyboard", "telemetry-input"),
     event: el(doc, "strong", "gb-mono", "none", "telemetry-event"),
   };
   const makePair = (label: string, valEl: HTMLElement): HTMLElement => {
@@ -211,6 +212,7 @@ export function createTelemetryNodes(doc: Document): {
     makePair("Pos", fields.pos),
     makePair("Speed", fields.speed),
     makePair("Ground", fields.grounded),
+    makePair("Input", fields.input),
     makePair("Evt", fields.event),
   );
   return {
@@ -220,6 +222,7 @@ export function createTelemetryNodes(doc: Document): {
       fields.pos.textContent = snapshot.telemetry.posText;
       fields.speed.textContent = snapshot.telemetry.speedText;
       fields.grounded.textContent = snapshot.telemetry.groundedText;
+      fields.input.textContent = snapshot.telemetry.inputText;
       fields.event.textContent = snapshot.telemetry.eventText;
     },
   };

@@ -33,6 +33,7 @@ export interface DevWorkbenchHost {
   readonly view: ThreeRenderViewPort;
   readonly runtime: string;
   readonly getCurrentLevel: () => LevelConfig;
+  readonly getActiveInputSource?: () => string;
   readonly loadLevel: (level: LevelConfigInput) => Promise<LevelConfig>;
   readonly onModeChange: (mode: ViewMode) => void;
   readonly onClose: () => void;
@@ -223,6 +224,7 @@ export class DevWorkbenchController {
       perfEnabled: this.perfToggle.isEnabled(),
       latestFrame: this.latestFrame,
       lastEventText: this.lastEventText,
+      activeInput: this.host.getActiveInputSource?.() ?? "keyboard",
       backend: this.host.view.backend,
       runtime: this.host.runtime,
       preferredTool: this.preferredTool,

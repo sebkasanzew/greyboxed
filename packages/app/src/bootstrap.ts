@@ -9,20 +9,16 @@ import {
   type Replay,
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
-import { createLazyDevHost, readDevQueryParams, resolveInitialLevel } from "./bootstrap-dev";
-import { createSimulationBridge } from "./bridge";
-import { CompositeInputSource } from "./composite-input";
-import { GamepadInputSource } from "./gamepad-input";
-import { KeyboardInputSource } from "./keyboard-input";
-import { LEVEL_CATALOG } from "./level-catalog";
-import { loadRuntimeLevel } from "./level-loader";
-import { LookOrientationState } from "./look-orientation";
-import { TouchInputSource } from "./touch-input";
 import {
-  type DevWorkbenchUiAdapter,
-  type GreyboxedDevController,
-  isEditableEventTarget,
-} from "./ui/workbench-port";
+  bindReleaseKeyHandler,
+  createLazyDevHost,
+  createMultimodalInput,
+  readDevQueryParams,
+  resolveInitialLevel,
+} from "./bootstrap-dev";
+import { createSimulationBridge } from "./bridge";
+import { loadRuntimeLevel } from "./level-loader";
+import type { DevWorkbenchUiAdapter, GreyboxedDevController } from "./ui/workbench-port";
 
 declare global {
   interface Window {
@@ -38,77 +34,11 @@ interface BootstrapGameOptions {
 }
 
 const DEFAULT_MANIFEST_URL = "/assets/colliders.manifest.json";
-const LEVEL_KEY_MAP: Readonly<Record<string, number>> = {
-  Digit1: 0,
-  Digit2: 1,
-  Digit3: 2,
-};
 
 interface GameHandle {
   loadLevel(level: LevelConfigInput): Promise<LevelConfig>;
   exportReplay(): Promise<Replay>;
   dispose(): void;
-}
-
-function isPlainBackquote(event: KeyboardEvent): boolean {
-  return event.code === "Backquote" && !event.metaKey && !event.altKey;
-}
-
-function isDevChord(event: KeyboardEvent): boolean {
-  return event.ctrlKey && event.shiftKey && event.code === "KeyD";
-}
-
-function isDevToggleEvent(event: KeyboardEvent): boolean {
-  return isPlainBackquote(event) || isDevChord(event);
-}
-
-function maybeSwitchCatalogLevel(
-  code: string,
-  loadLevel: (level: LevelConfig) => Promise<LevelConfig>,
-): void {
-  const index = LEVEL_KEY_MAP[code];
-  const targetLevel = index === undefined ? undefined : LEVEL_CATALOG[index];
-  if (targetLevel !== undefined) void loadLevel(targetLevel);
-}
-
-function bindReleaseKeyHandler(
-  win: Window,
-  toggleDev: () => Promise<void>,
-  getMode: () => string,
-  loadLevel: (level: LevelConfig) => Promise<LevelConfig>,
-): () => void {
-  const handleKey = (event: KeyboardEvent): void => {
-    if (isDevToggleEvent(event)) {
-      event.preventDefault();
-      void toggleDev();
-      return;
-    }
-    if (getMode() !== "inspect") maybeSwitchCatalogLevel(event.code, loadLevel);
-  };
-  const onKeyDown = (event: KeyboardEvent): void => {
-    if (!event.repeat && !isEditableEventTarget(event.target)) handleKey(event);
-  };
-  win.addEventListener("keydown", onKeyDown);
-  return () => {
-    win.removeEventListener("keydown", onKeyDown);
-  };
-}
-
-function createMultimodalInput(win: Window, root: HTMLElement): CompositeInputSource {
-  const orientation = new LookOrientationState();
-  const touch = new TouchInputSource<HTMLElement>(root, { orientation });
-  const keyboard = new KeyboardInputSource(win, orientation, {
-    canMouseLook: () => !touch.hasActivePointer(),
-  });
-  const gamepad = new GamepadInputSource({ orientation });
-  return new CompositeInputSource(
-    [
-      { kind: "keyboard", source: keyboard },
-      { kind: "gamepad", source: gamepad },
-      { kind: "touch", source: touch },
-    ],
-    orientation,
-  );
 }
 
 export async function bootstrapGame(

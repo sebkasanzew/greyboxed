@@ -42,6 +42,7 @@ export interface WorkbenchTelemetry {
   readonly speedText: string;
   readonly groundedText: string;
   readonly eventText: string;
+  readonly inputText: string;
   readonly backend: string;
   readonly runtime: string;
 }

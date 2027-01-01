@@ -63,6 +63,7 @@ export function formatTelemetry(
   lastEvent: string,
   backend: string,
   runtime: string,
+  activeInput = "keyboard",
 ): WorkbenchTelemetry {
   if (frame === null) {
     return {
@@ -71,6 +72,7 @@ export function formatTelemetry(
       speedText: "—",
       groundedText: "—",
       eventText: lastEvent,
+      inputText: activeInput,
       backend,
       runtime,
     };
@@ -83,6 +85,7 @@ export function formatTelemetry(
       speedText: "—",
       groundedText: "—",
       eventText: lastEvent,
+      inputText: activeInput,
       backend,
       runtime,
     };
@@ -95,6 +98,7 @@ export function formatTelemetry(
     speedText: `${speed.toFixed(2)} m/s`,
     groundedText: player.state.grounded ? "yes" : "no",
     eventText: lastEvent,
+    inputText: activeInput,
     backend,
     runtime,
   };

@@ -1,7 +1,11 @@
 import type { InputFrame, InputSource, PlayerIntent, Tick } from "@greyboxed/contracts";
 import { LookOrientationState } from "./look-orientation";
+import { TouchButtonTracker } from "./touch-buttons";
 import {
+  bindTouchOverlayListeners,
+  computeStickOutput,
   createTouchOverlay,
+  resolveStickGeometry,
   type TouchElementLike,
   type TouchOverlayElements,
   type TouchPointerEventLike,
@@ -17,6 +21,18 @@ interface TouchInputOptions {
   readonly orientation?: LookOrientationState;
   readonly lookSensitivity?: number;
   readonly maxStickRadiusPx?: number;
+  readonly alwaysVisible?: boolean;
+}
+
+interface TouchDebugSnapshot {
+  readonly visible: boolean;
+  readonly moveX: number;
+  readonly moveZ: number;
+  readonly stickActive: boolean;
+  readonly lookActive: boolean;
+  readonly jump: boolean;
+  readonly interact: boolean;
+  readonly reset: boolean;
 }
 
 export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements InputSource {
@@ -25,6 +41,8 @@ export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements 
   private readonly maxStickRadiusPx: number;
   private readonly win: TouchWindowLike | null;
   private readonly elements: TouchOverlayElements<TNode>;
+  private readonly buttons = new TouchButtonTracker<TNode>();
+  private readonly unbind: () => void;
 
   private stickPointerId: number | null = null;
   private stickOriginX = 0;
@@ -32,15 +50,12 @@ export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements 
   private stickRadius = DEFAULT_MAX_STICK_RADIUS_PX;
   private moveX = 0;
   private moveZ = 0;
-
   private lookPointerId: number | null = null;
   private lastLookX = 0;
   private lastLookY = 0;
-
-  private readonly jumpPointers = new Set<number>();
-  private readonly resetPointers = new Set<number>();
-  private jumpLatched = false;
-  private resetLatched = false;
+  private visible = false;
+  private enabled = true;
+  private activityVersion = 0;
 
   constructor(root: TouchRootElement<TNode>, options: TouchInputOptions = {}) {
     this.win = root.ownerDocument.defaultView;
@@ -48,68 +63,100 @@ export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements 
     this.lookSensitivity = options.lookSensitivity ?? DEFAULT_LOOK_SENSITIVITY;
     this.maxStickRadiusPx = options.maxStickRadiusPx ?? DEFAULT_MAX_STICK_RADIUS_PX;
     this.elements = createTouchOverlay(root);
+    this.buttons.register("jump", this.elements.jumpBtn);
+    this.buttons.register("interact", this.elements.interactBtn);
+    this.buttons.register("reset", this.elements.resetBtn);
 
-    if (this.win?.matchMedia?.("(pointer: coarse)").matches === true) {
+    if (
+      options.alwaysVisible === true ||
+      this.win?.matchMedia?.("(pointer: coarse)").matches === true
+    ) {
       this.activate();
     }
-    this.bindListeners();
+    this.unbind = bindTouchOverlayListeners(this.elements, this.win, {
+      onStickDown: this.onStickDown,
+      onLookDown: this.onLookDown,
+      onJumpDown: (event) => this.handleButtonDown("jump", true, event),
+      onInteractDown: (event) => this.handleButtonDown("interact", false, event),
+      onResetDown: (event) => this.handleButtonDown("reset", false, event),
+      onWinPointerDown: (event) => {
+        if (this.enabled && event.pointerType === "touch") this.activate();
+      },
+      onPointerMove: this.onPointerMove,
+      onPointerEnd: this.onPointerEnd,
+      onBlur: () => this.clearActiveState(),
+    });
+  }
+
+  setEnabled(enabled: boolean): void {
+    this.enabled = enabled;
+    if (enabled) {
+      this.elements.overlay.classList.remove("is-disabled");
+    } else {
+      this.elements.overlay.classList.add("is-disabled");
+      this.clearActiveState();
+    }
+  }
+
+  getActivityVersion(): number {
+    return this.activityVersion;
+  }
+
+  hasActivePointer(): boolean {
+    return this.stickPointerId !== null || this.lookPointerId !== null || this.buttons.hasAnyHeld();
+  }
+
+  getDebugSnapshot(): TouchDebugSnapshot {
+    return {
+      visible: this.visible,
+      moveX: this.moveX,
+      moveZ: this.moveZ,
+      stickActive: this.stickPointerId !== null,
+      lookActive: this.lookPointerId !== null,
+      jump: this.buttons.isHeld("jump"),
+      interact: this.buttons.isHeld("interact"),
+      reset: this.buttons.isHeld("reset"),
+    };
   }
 
   sampleFrame(targetTick: Tick): InputFrame {
-    const reset = this.resetLatched;
-    if (reset) {
-      this.orientation.reset();
-    }
+    const reset = this.buttons.consume("reset", false);
+    if (reset) this.orientation.reset();
     const intent: PlayerIntent = {
       moveX: this.moveX,
       moveZ: this.moveZ,
       lookYaw: this.orientation.yaw,
       lookPitch: this.orientation.pitch,
-      jump: this.jumpLatched || this.jumpPointers.size > 0,
+      jump: this.buttons.consume("jump", true),
+      interact: this.buttons.consume("interact", false),
       reset,
     };
-    this.jumpLatched = false;
-    this.resetLatched = false;
     return { tick: targetTick, intent };
   }
 
   dispose(): void {
     this.clearActiveState();
-    this.elements.stick.removeEventListener("pointerdown", this.onStickDown);
-    this.elements.lookPad.removeEventListener("pointerdown", this.onLookDown);
-    this.elements.jumpBtn.removeEventListener("pointerdown", this.onJumpDown);
-    this.elements.resetBtn.removeEventListener("pointerdown", this.onResetDown);
-    this.win?.removeEventListener("pointerdown", this.onWinPointerDown);
-    this.win?.removeEventListener("pointermove", this.onPointerMove);
-    this.win?.removeEventListener("pointerup", this.onPointerEnd);
-    this.win?.removeEventListener("pointercancel", this.onPointerEnd);
-    this.win?.removeEventListener("blur", this.onBlur);
+    this.unbind();
     this.elements.overlay.remove();
   }
 
   private activate(): void {
+    this.visible = true;
     this.elements.overlay.classList.add("is-visible");
   }
 
-  private bindListeners(): void {
-    this.elements.stick.addEventListener("pointerdown", this.onStickDown);
-    this.elements.lookPad.addEventListener("pointerdown", this.onLookDown);
-    this.elements.jumpBtn.addEventListener("pointerdown", this.onJumpDown);
-    this.elements.resetBtn.addEventListener("pointerdown", this.onResetDown);
-    this.win?.addEventListener("pointerdown", this.onWinPointerDown);
-    this.win?.addEventListener("pointermove", this.onPointerMove);
-    this.win?.addEventListener("pointerup", this.onPointerEnd);
-    this.win?.addEventListener("pointercancel", this.onPointerEnd);
-    this.win?.addEventListener("blur", this.onBlur);
+  private beginControlEvent(event: TouchPointerEventLike, stopPropagation: boolean): boolean {
+    if (!this.enabled) return false;
+    if (event.pointerType === "touch") this.activate();
+    this.activityVersion += 1;
+    event.preventDefault?.();
+    if (stopPropagation) event.stopPropagation?.();
+    return true;
   }
 
-  private beginControlEvent(event: TouchPointerEventLike, stopPropagation: boolean): void {
-    if (event.pointerType === "touch") {
-      this.activate();
-    }
-    event.preventDefault?.();
-    if (stopPropagation) {
-      event.stopPropagation?.();
+  private handleButtonDown(name: string, latchAlways: boolean, event: TouchPointerEventLike): void {
+    if (this.beginControlEvent(event, true)) {
+      this.buttons.press(name, event.pointerId, latchAlways);
     }
   }
 
@@ -119,89 +166,56 @@ export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements 
     this.moveZ = 0;
     this.elements.knob.style.transform = ZERO_TRANSFORM;
     this.lookPointerId = null;
-    this.jumpPointers.clear();
-    this.resetPointers.clear();
-    this.elements.jumpBtn.classList.remove("is-pressed");
-    this.elements.resetBtn.classList.remove("is-pressed");
-    this.jumpLatched = false;
-    this.resetLatched = false;
+    this.buttons.clear();
   }
 
   private updateStick(clientX: number, clientY: number): void {
-    const dx = clientX - this.stickOriginX;
-    const dy = clientY - this.stickOriginY;
-    const dist = Math.hypot(dx, dy);
-    const clamped = Math.min(dist, this.stickRadius);
-    const scale = dist > 0 ? clamped / dist : 0;
-    const offsetX = dx * scale;
-    const offsetY = dy * scale;
-    this.moveX = this.stickRadius > 0 ? offsetX / this.stickRadius : 0;
-    this.moveZ = this.stickRadius > 0 ? offsetY / this.stickRadius : 0;
-    this.elements.knob.style.transform = `translate3d(${offsetX.toFixed(1)}px, ${offsetY.toFixed(1)}px, 0px)`;
+    const next = computeStickOutput(
+      clientX,
+      clientY,
+      this.stickOriginX,
+      this.stickOriginY,
+      this.stickRadius,
+    );
+    this.moveX = next.moveX;
+    this.moveZ = next.moveZ;
+    this.elements.knob.style.transform = next.transform;
   }
 
-  private readonly onWinPointerDown = (event: TouchPointerEventLike): void => {
-    if (event.pointerType === "touch") {
-      this.activate();
-    }
-  };
-
   private readonly onStickDown = (event: TouchPointerEventLike): void => {
-    this.beginControlEvent(event, true);
-    if (this.stickPointerId !== null) {
-      return;
-    }
+    if (!this.beginControlEvent(event, true) || this.stickPointerId !== null) return;
     this.stickPointerId = event.pointerId;
-    const rect = this.elements.stick.getBoundingClientRect();
-    if (rect.width > 0 && rect.height > 0) {
-      this.stickOriginX = rect.left + rect.width / 2;
-      this.stickOriginY = rect.top + rect.height / 2;
-      this.stickRadius = Math.min(this.maxStickRadiusPx, Math.min(rect.width, rect.height) / 2);
-    } else {
-      this.stickOriginX = event.clientX;
-      this.stickOriginY = event.clientY;
-      this.stickRadius = this.maxStickRadiusPx;
-    }
+    const geom = resolveStickGeometry(
+      this.elements.stick.getBoundingClientRect(),
+      event,
+      this.maxStickRadiusPx,
+    );
+    this.stickOriginX = geom.originX;
+    this.stickOriginY = geom.originY;
+    this.stickRadius = geom.radius;
     this.updateStick(event.clientX, event.clientY);
   };
 
   private readonly onLookDown = (event: TouchPointerEventLike): void => {
-    this.beginControlEvent(event, false);
-    if (this.lookPointerId !== null) {
-      return;
-    }
+    if (!this.beginControlEvent(event, false) || this.lookPointerId !== null) return;
     this.lookPointerId = event.pointerId;
     this.lastLookX = event.clientX;
     this.lastLookY = event.clientY;
   };
 
-  private readonly onJumpDown = (event: TouchPointerEventLike): void => {
-    this.beginControlEvent(event, true);
-    this.jumpPointers.add(event.pointerId);
-    this.jumpLatched = true;
-    this.elements.jumpBtn.classList.add("is-pressed");
-  };
-
-  private readonly onResetDown = (event: TouchPointerEventLike): void => {
-    this.beginControlEvent(event, true);
-    if (this.resetPointers.size === 0) {
-      this.resetLatched = true;
-    }
-    this.resetPointers.add(event.pointerId);
-    this.elements.resetBtn.classList.add("is-pressed");
-  };
-
   private readonly onPointerMove = (event: TouchPointerEventLike): void => {
+    if (!this.enabled) return;
     if (event.pointerId === this.stickPointerId) {
+      this.activityVersion += 1;
       this.updateStick(event.clientX, event.clientY);
-      return;
-    }
-    if (event.pointerId === this.lookPointerId) {
-      const dx = event.clientX - this.lastLookX;
-      const dy = event.clientY - this.lastLookY;
+    } else if (event.pointerId === this.lookPointerId) {
+      this.activityVersion += 1;
+      this.orientation.applyDelta(
+        -(event.clientX - this.lastLookX) * this.lookSensitivity,
+        -(event.clientY - this.lastLookY) * this.lookSensitivity,
+      );
       this.lastLookX = event.clientX;
       this.lastLookY = event.clientY;
-      this.orientation.applyDelta(-dx * this.lookSensitivity, -dy * this.lookSensitivity);
     }
   };
 
@@ -212,18 +226,7 @@ export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements 
       this.moveZ = 0;
       this.elements.knob.style.transform = ZERO_TRANSFORM;
     }
-    if (event.pointerId === this.lookPointerId) {
-      this.lookPointerId = null;
-    }
-    if (this.jumpPointers.delete(event.pointerId) && this.jumpPointers.size === 0) {
-      this.elements.jumpBtn.classList.remove("is-pressed");
-    }
-    if (this.resetPointers.delete(event.pointerId) && this.resetPointers.size === 0) {
-      this.elements.resetBtn.classList.remove("is-pressed");
-    }
-  };
-
-  private readonly onBlur = (): void => {
-    this.clearActiveState();
+    if (event.pointerId === this.lookPointerId) this.lookPointerId = null;
+    this.buttons.release(event.pointerId);
   };
 }
