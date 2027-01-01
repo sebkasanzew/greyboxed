@@ -29,6 +29,7 @@ function intentWith(
     lookYaw: radians(lookYaw),
     lookPitch: radians(lookPitch),
     jump,
+    interact: false,
     reset,
   };
 }

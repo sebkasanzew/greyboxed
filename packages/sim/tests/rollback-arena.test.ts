@@ -17,6 +17,7 @@ function makeIntent(moveX: number, moveZ: number, jump = false, reset = false): 
     lookYaw: radians(0),
     lookPitch: radians(0),
     jump,
+    interact: false,
     reset,
   };
 }

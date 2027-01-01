@@ -1,7 +1,7 @@
 import type { EntityId, RenderFrame, SimulationEvent } from "@greyboxed/contracts";
 import type { PerspectiveCamera, Scene } from "three";
 import type { GlbSceneLoader } from "./asset-loader";
-import { createVisual, type ManagedVisual, applyEntityTransform } from "./visual-factory";
+import { applyEntityTransform, createVisual, type ManagedVisual } from "./visual-factory";
 
 const EVENT_HIGHLIGHT_SECONDS = 0.16;
 

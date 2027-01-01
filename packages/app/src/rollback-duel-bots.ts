@@ -55,6 +55,7 @@ export function intentsEqual(a: PlayerIntent, b: PlayerIntent): boolean {
     a.lookYaw === b.lookYaw &&
     a.lookPitch === b.lookPitch &&
     a.jump === b.jump &&
+    a.interact === b.interact &&
     a.reset === b.reset
   );
 }
@@ -86,6 +87,7 @@ function buildBotIntent(moveX: number, moveZ: number, jump: boolean): PlayerInte
     lookYaw: radians(0),
     lookPitch: radians(0),
     jump,
+    interact: false,
     reset: false,
   };
 }
