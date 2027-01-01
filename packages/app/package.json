@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@gltf-transform/core": "4.5.1",
     "@greyboxed/contracts": "workspace:*",
     "@greyboxed/render-three": "workspace:*",
     "@greyboxed/sim": "workspace:*",

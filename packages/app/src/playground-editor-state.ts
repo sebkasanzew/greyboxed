@@ -4,6 +4,7 @@ import {
   type LevelConfigInput,
   LevelConfigSchema,
 } from "@greyboxed/contracts";
+import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
 import {
   CRATE_ASSET_URL,
   CRATE_COLLIDER_HALF_EXTENTS,
@@ -12,6 +13,8 @@ import {
   type ProceduralLevelPreset,
   type SpatialLintFinding,
 } from "./level-procedural-gen";
+
+export type EditorPresetId = ProceduralLevelPreset | "courtyard";
 
 export type AddObjectKind = "platform" | "pillar" | "box" | "sphere" | "crate";
 
@@ -32,20 +35,10 @@ export function levelToDraft(level: LevelConfig): LevelConfigInput {
     groundHalfExtent: level.groundHalfExtent,
     gravityY: level.gravityY,
     playerSpawn: { ...level.playerSpawn },
-    staticObjects: level.staticObjects.map((obj) => ({
-      id: obj.id,
-      position: { ...obj.position },
-      rotation: { ...obj.rotation },
-      collider: structuredClone(obj.collider),
-      visual: structuredClone(obj.visual),
-    })),
-    props: level.props.map((prop) => ({
-      id: prop.id,
-      position: { ...prop.position },
-      ...(prop.randomXz !== undefined ? { randomXz: { ...prop.randomXz } } : {}),
-      collider: structuredClone(prop.collider),
-      visual: structuredClone(prop.visual),
-    })),
+    staticObjects: structuredClone([...level.staticObjects]),
+    props: structuredClone([...level.props]),
+    triggerVolumes: structuredClone([...level.triggerVolumes]),
+    kinematicPlatforms: structuredClone([...level.kinematicPlatforms]),
   };
 }
 
@@ -83,10 +76,11 @@ export function createInitialEditorState(): EditorDocumentState {
 
 export function applyPreset(
   state: EditorDocumentState,
-  preset: ProceduralLevelPreset,
+  preset: EditorPresetId,
   seedNumber: number,
 ): EditorDocumentState {
-  const level = generateProceduralLevel(preset, seedNumber);
+  const level =
+    preset === "courtyard" ? COURTYARD_SAMPLE_LEVEL : generateProceduralLevel(preset, seedNumber);
   return evaluateDraft(levelToDraft(level), null, state.gridSnap);
 }
 
