@@ -77,13 +77,4 @@ pnpm assets:optimize && pnpm assets:validate
 
 See the `assets` skill for how **Published Assets**, `colliders.manifest.json`, and `props.manifest.json` integrate into `LevelConfig` and `GLTFAssetLoader`.
 
-## 5. `sculta-3d@0.6.0` Quarantine & Escape-Hatch Rule
-
-- **Exact pin**: Keep `sculta-3d` pinned to exact `"0.6.0"` in root `package.json` (no caret/tilde). It switched from GPL-3.0 to MIT in `0.6.0` and launched in December 2026, carrying high pre-1.0 churn and single-org bus-factor risk.
-- **`.glb` quarantine boundary**: `.glb` is the **sole contract** past `scripts/assets-build.ts`. Nothing downstream (`assets-normalize.ts`, `assets-optimize.ts`, `assets-validate.ts`, or any workspace package) may import `sculta-3d` or assume `.sculta`-specific internals.
-- **Escape hatches**: If `sculta-3d` breaks, stalls, or diverges from requirements, swap the generator behind `scripts/assets-build.ts` to either:
-  - `manifold-3d` (Apache-2.0 WASM) for deterministic programmatic CSG/procedural solids exported to `.glb`.
-  - Headless Blender `bpy` (GPL-3.0 CLI tool; exported `.glb` assets are unrestricted output) for complex procedural geometry and modifiers.
-- **Interactive authoring (local only)**: `ahujasid/mcp-for-blender` (GPL-3.0) may be used as an optional **local interactive authoring tool** for sculpting or iterating assets that are exported to `.glb` and normalized into `assets/raw/` — it is **not** a CI build compiler.
-
 > **Opt-in Git LFS**: Git LFS is intentionally disabled in the template for zero-friction clones. If a game grows past ~50 MB of binary `.glb`/`.png` assets, run `git lfs install` and add `assets/raw/**/*.glb filter=lfs diff=lfs merge=lfs -text` and `packages/app/public/assets/**/*.glb filter=lfs diff=lfs merge=lfs -text` to `.gitattributes`.
