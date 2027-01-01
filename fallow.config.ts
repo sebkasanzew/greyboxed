@@ -15,6 +15,8 @@ export default defineConfig({
     "packages/app/src/dev-workbench/panels.css",
     "packages/app/src/dev-workbench/layouts.css",
     "packages/app/src/dev-workbench/dialogs.css",
+    "packages/app/src/dev-workbench/hidable-island.css",
+    "packages/app/src/dev-workbench/variant-d.css",
     "playwright.config.ts",
     "vitest.config.ts",
     "stryker.config.mjs",

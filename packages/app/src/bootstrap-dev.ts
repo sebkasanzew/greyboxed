@@ -26,7 +26,7 @@ export function readDevQueryParams(win: Window): {
   const rawVariant = params.get("variant")?.toUpperCase();
   return {
     devRequested: params.get("dev") === "1" || params.get("dev") === "true",
-    variant: isWorkbenchVariantId(rawVariant) ? rawVariant : "A",
+    variant: isWorkbenchVariantId(rawVariant) ? rawVariant : "D",
   };
 }
 

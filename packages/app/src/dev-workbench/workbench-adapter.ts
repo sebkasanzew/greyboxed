@@ -9,6 +9,7 @@ import { createPrototypeSwitcher } from "./prototype-switcher";
 import { mountVariantA } from "./variant-a-glass-pill";
 import { mountVariantB } from "./variant-b-command-rail";
 import { mountVariantC } from "./variant-c-corner-islands";
+import { mountVariantD } from "./variant-d-hybrid";
 
 function mountVariant(
   variant: WorkbenchVariantId,
@@ -22,12 +23,15 @@ function mountVariant(
   if (variant === "C") {
     return mountVariantC(container, snapshot, actions);
   }
+  if (variant === "D") {
+    return mountVariantD(container, snapshot, actions);
+  }
   return mountVariantA(container, snapshot, actions);
 }
 
 /**
- * Default `@ui-sdk/web` workbench adapter with the 3 switchable `/prototype` UI variants
- * (`A · Glass Pill`, `B · Command Rail`, `C · Corner Islands`) and bottom-center switcher.
+ * Default `@ui-sdk/web` workbench adapter with the 4 switchable `/prototype` UI variants
+ * (`A · Glass Pill`, `B · Command Rail`, `C · Corner Islands`, `D · Hybrid`) and switcher.
  */
 export function createDefaultWorkbenchUiAdapter(): DevWorkbenchUiAdapter {
   return {

@@ -19,10 +19,10 @@ declare global {
   interface Window {
     __GREYBOXED_SCENE_DIAGNOSTICS__?: BrowserSceneDiagnostics;
     __GREYBOXED_DEV__?: {
-      open(variant?: "A" | "B" | "C"): Promise<void>;
+      open(variant?: "A" | "B" | "C" | "D"): Promise<void>;
       close(): void;
       isOpen(): boolean;
-      getVariant(): "A" | "B" | "C";
+      getVariant(): "A" | "B" | "C" | "D";
     };
   }
 }
@@ -148,7 +148,7 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   await page.keyboard.press("Backquote");
   await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
   expect(await page.evaluate(() => window["__GREYBOXED_DEV__"]?.isOpen() ?? false)).toBe(true);
-  await expect(page.getByTestId("variant-a-root")).toBeVisible();
+  await expect(page.getByTestId("variant-d-root")).toBeVisible();
 
   await expect
     .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""), {

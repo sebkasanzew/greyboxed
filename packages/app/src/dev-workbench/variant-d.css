@@ -1,0 +1,116 @@
+/* Variant D — Hybrid Layout */
+.gbd-schema-pill {
+  position: fixed;
+  top: 14px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 6px;
+  border-radius: 999px;
+  z-index: 24;
+}
+
+.gbd-schema-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gb-text);
+}
+
+.gbd-schema-count {
+  font-size: 10px;
+  font-weight: 650;
+  color: var(--gb-muted);
+}
+
+.gbd-schema-error {
+  padding: 7px 9px;
+  border-radius: 9px;
+  background: rgb(248 113 113 / 16%);
+  color: #fecaca;
+  font-size: 11px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.gbd-top-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 999px;
+  max-width: calc(100vw - 240px);
+}
+
+.gbd-rail-body {
+  width: min(176px, 34vw);
+  max-height: calc(100vh - 340px);
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gbd-rail-body .gb-section-label:not(:first-child) {
+  margin-top: 3px;
+}
+
+.gbd-rail-body .gb-row-wrap {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.gbd-rail-body .gb-row-wrap ui-button {
+  display: flex;
+}
+
+.gbd-rail-body .gb-row-wrap .gb-btn {
+  width: 100%;
+  padding: 0 4px;
+}
+
+.gbd-inspector-body {
+  width: min(296px, calc(100vw - 32px));
+  max-height: min(326px, calc(100vh - 388px));
+  overflow-y: auto;
+  border-radius: 16px;
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.gbd-status-body {
+  max-width: min(338px, calc(100vw - 32px));
+  border-radius: 14px;
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.gbd-status-body .gb-row-wrap {
+  column-gap: 10px;
+  row-gap: 3px;
+}
+
+@media (max-width: 1140px) {
+  .gb-island[data-edge="bottom"] {
+    --gb-edge-inset: 62px;
+  }
+
+  .gbd-inspector-body {
+    max-height: min(268px, calc(100vh - 418px));
+  }
+
+  .gbd-status-body {
+    max-width: calc(100vw - 32px);
+    border-radius: 999px;
+  }
+}
+
+@media (max-width: 860px) {
+  .gbd-top-pill {
+    max-width: calc(100vw - 210px);
+  }
+}
