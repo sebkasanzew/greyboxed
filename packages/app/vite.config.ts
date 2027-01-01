@@ -40,8 +40,18 @@ export default defineConfig({
     // Vite's single global limit is replaced by per-chunk budgets in
     // scripts/check-bundle-budget.ts (the Rapier chunk embeds its WASM binary).
     chunkSizeWarningLimit: Number.POSITIVE_INFINITY,
-    rollupOptions: {
+    rolldownOptions: {
       input: resolveAppHtmlInputs(import.meta.dirname),
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: "rapier-runtime",
+              test: /@dimforge\/rapier3d-deterministic-compat/,
+            },
+          ],
+        },
+      },
     },
   },
   worker: {

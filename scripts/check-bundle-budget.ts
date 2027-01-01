@@ -10,7 +10,11 @@ interface ChunkBudget {
 }
 
 const BUDGETS_KB: readonly ChunkBudget[] = [
-  { name: "rapier-runtime", match: /^(local-bridge|simulation\.worker)-.*\.js$/, maxKb: 5500 },
+  {
+    name: "rapier-runtime",
+    match: /^(rapier-runtime|local-bridge|simulation\.worker)-.*\.js$/,
+    maxKb: 5500,
+  },
   { name: "three-engine", match: /^three\..*\.js$/, maxKb: 800 },
   { name: "app-chunk", match: /\.js$/, maxKb: 500 },
 ];
