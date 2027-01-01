@@ -9,9 +9,9 @@ import {
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
 import { WebAudioView } from "./audio/web-audio-view";
+import { createDevAudioBridge } from "./bootstrap-audio";
 import {
   bindReleaseKeyHandler,
-  createDevAudioBridge,
   createGameCanvasElements,
   createLazyDevHost,
   createMultimodalInput,
