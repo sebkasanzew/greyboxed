@@ -54,7 +54,7 @@
 }
 
 .gb-workbench.drag-over::after {
-  content: "Drop .glb or .level.json to reload";
+  content: "Drop .glb, .level.json, or .replay.json";
   position: fixed;
   inset: 16px;
   display: grid;

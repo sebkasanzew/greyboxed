@@ -1,7 +1,9 @@
 import {
+  DEFAULT_LEVEL_CONFIG,
   DEFAULT_SEED,
   DEFAULT_TICK_RATE,
   FIXED_TIMESTEP_SECONDS,
+  type LevelConfig,
   type Replay,
   ReplaySchema,
   type SimulationSnapshot,
@@ -12,6 +14,8 @@ import {
 import type { ReplayGhostViewHandle } from "@greyboxed/render-three";
 import { RAPIER_PHYSICS_RUNTIME, ReplayRecorder, SimulationWorld } from "@greyboxed/sim";
 import { KeyboardInputSource } from "./keyboard-input";
+import { BUILTIN_LEVELS } from "./playground-editor-state";
+import { downloadJsonText, PENDING_REPLAY_STORAGE_KEY } from "./replay-helpers";
 import type { EntityDelta, ReplayTimelineSession } from "./replay-session";
 
 interface ReplaySpikeState {
@@ -111,14 +115,28 @@ export function extractPlayerPath(snapshots: readonly SimulationSnapshot[]): Vec
   return path;
 }
 
+export function resolveLevelForReplay(replay: Replay): LevelConfig {
+  return (
+    BUILTIN_LEVELS.find((entry) => entry.id === replay.header.levelId)?.level ??
+    DEFAULT_LEVEL_CONFIG
+  );
+}
+
+export function consumePendingReplay(): Replay | undefined {
+  let raw: string | null = null;
+  try {
+    raw = window.sessionStorage.getItem(PENDING_REPLAY_STORAGE_KEY);
+    if (raw !== null) window.sessionStorage.removeItem(PENDING_REPLAY_STORAGE_KEY);
+  } catch {
+    return undefined;
+  }
+  if (raw === null) return undefined;
+  const parsed: unknown = JSON.parse(raw);
+  return ReplaySchema.parse(parsed);
+}
+
 export function downloadReplayJson(replay: Replay, filename: string): void {
-  const blob = new Blob([JSON.stringify(replay, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadJsonText(JSON.stringify(replay, null, 2), filename);
 }
 
 async function readReplayFile(input: HTMLInputElement): Promise<Replay | undefined> {

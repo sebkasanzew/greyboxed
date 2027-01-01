@@ -1,5 +1,6 @@
 import type { WorkbenchActions, WorkbenchSnapshot } from "../ui/workbench-port";
 import { buildDccTabs, buildPrefixTable, createDialogShell } from "./dcc-guide-tabs";
+import { createFileInput } from "./popover-helpers";
 import { createActionButton, el, setElementProp } from "./ui-helpers";
 
 interface GlbModalsHandle {
@@ -13,24 +14,6 @@ interface GlbModalsHandle {
 function isImportedFileSource(sourceLabel: string, previous: string): boolean {
   if (sourceLabel === previous) return false;
   return sourceLabel.startsWith("glb:") || sourceLabel.startsWith("json:");
-}
-
-function createFileInput(
-  doc: Document,
-  accept: string,
-  testId: string,
-  onFile: (file: File) => void,
-): HTMLInputElement {
-  const input = el(doc, "input", undefined, undefined, testId);
-  input.type = "file";
-  input.accept = accept;
-  input.hidden = true;
-  input.addEventListener("change", () => {
-    const file = input.files?.[0];
-    if (file !== undefined) onFile(file);
-    input.value = "";
-  });
-  return input;
 }
 
 export function createGlbModals(

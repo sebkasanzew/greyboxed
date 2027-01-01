@@ -2,6 +2,7 @@ import type { DebugOverlays, InspectCameraPreset, ViewMode } from "@greyboxed/re
 import type { RoundTripReport } from "../level-gltf/browser-io";
 import type { SpatialLintFinding } from "../level-spatial-lint";
 import type { InspectedEntityKind } from "../playground-editor-state";
+import type { ReplayControllerState } from "../replay-helpers";
 
 export type ExternalToolId = "blender" | "godot" | "ue5";
 
@@ -68,6 +69,7 @@ export interface WorkbenchSnapshot {
   readonly exportStatus: string;
   readonly importStatus: string;
   readonly lastGlbReport: RoundTripReport | null;
+  readonly replay: ReplayControllerState;
 }
 
 export interface WorkbenchActions {
@@ -81,6 +83,12 @@ export interface WorkbenchActions {
   downloadGlb(): Promise<void>;
   runRoundTripSelfTest(): Promise<void>;
   importFile(file: File): Promise<void>;
+  startReplayRecording(): Promise<void>;
+  stopReplayRecording(): void;
+  loadReplayFile(file: File): Promise<void>;
+  playLoadedReplay(): Promise<void>;
+  stopReplayPlayback(): void;
+  downloadReplay(): void;
   copyJson(): Promise<boolean>;
   copyCli(command: string): Promise<boolean>;
   closeWorkbench(): void;

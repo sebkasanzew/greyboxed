@@ -8,6 +8,12 @@ import {
   collectOutlinerEntries,
   type EditorDocumentState,
 } from "../playground-editor-state";
+import {
+  classifyDroppedJson,
+  downloadJsonText,
+  type ReplayControllerPort,
+  type ReplayControllerState,
+} from "../replay-helpers";
 import type { ExternalToolId, WorkbenchSnapshot } from "../ui/workbench-port";
 import { buildLevelStats, formatTelemetry } from "./controller-helpers";
 
@@ -48,6 +54,7 @@ export function buildWorkbenchSnapshot(input: {
   readonly exportStatus: string;
   readonly importStatus: string;
   readonly lastGlbReport: RoundTripReport | null;
+  readonly replay: ReplayControllerState;
 }): WorkbenchSnapshot {
   return {
     mode: input.mode,
@@ -76,6 +83,7 @@ export function buildWorkbenchSnapshot(input: {
     exportStatus: input.exportStatus,
     importStatus: input.importStatus,
     lastGlbReport: input.lastGlbReport,
+    replay: input.replay,
   };
 }
 
@@ -113,4 +121,41 @@ export function publishSpikeState(
     exportedJson: state.exportedJson,
     lastGlbReport,
   };
+}
+
+export async function loadReplayFileIntoPort(
+  replay: ReplayControllerPort,
+  file: File,
+): Promise<void> {
+  let rawJson: unknown = "";
+  try {
+    rawJson = JSON.parse(await file.text());
+  } catch (err: unknown) {
+    rawJson = err instanceof Error ? err.message : String(err);
+  }
+  await replay.loadReplay(rawJson);
+}
+
+export async function routeImportedFile(
+  file: File,
+  replay: ReplayControllerPort,
+  importLevelJson: (file: File) => Promise<void>,
+  importGlb: (file: File) => Promise<void>,
+): Promise<void> {
+  if (!file.name.toLowerCase().endsWith(".json")) {
+    await importGlb(file);
+    return;
+  }
+  const text = await file.text();
+  if (classifyDroppedJson(file.name, text) === "replay") {
+    await loadReplayFileIntoPort(replay, file);
+    return;
+  }
+  await importLevelJson(file);
+}
+
+export function downloadActiveReplay(replay: ReplayControllerPort): void {
+  const state = replay.getReplayState();
+  if (state.replayJson === null) return;
+  downloadJsonText(state.replayJson, `${state.levelId || "run"}.replay.json`);
 }
