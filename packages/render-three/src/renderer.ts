@@ -4,11 +4,37 @@ import { WebGLRenderer } from "three";
 
 type RenderBackend = "webgpu" | "webgl2";
 
+export interface ShadowCapableRenderer {
+  shadowMap: { enabled: boolean };
+  render(scene: Scene, camera: PerspectiveCamera): void;
+  setSize(width: number, height: number, updateStyle?: boolean): void;
+  dispose(): void | Promise<void>;
+}
+
 export interface GameRenderer {
   readonly backend: RenderBackend;
   render(scene: Scene, camera: PerspectiveCamera): void;
   setSize(width: number, height: number): void;
   dispose(): void;
+}
+
+export function wrapRenderer(
+  backend: RenderBackend,
+  renderer: ShadowCapableRenderer,
+): GameRenderer {
+  renderer.shadowMap.enabled = true;
+  return {
+    backend,
+    render(scene: Scene, camera: PerspectiveCamera): void {
+      renderer.render(scene, camera);
+    },
+    setSize(width: number, height: number): void {
+      renderer.setSize(width, height, false);
+    },
+    dispose(): void {
+      void renderer.dispose();
+    },
+  };
 }
 
 async function hasWebGpuAdapter(): Promise<boolean> {
@@ -30,19 +56,9 @@ export async function createRenderer(
     try {
       const { WebGPURenderer } = await import("three/webgpu");
       const webgpuRenderer = new WebGPURenderer({ canvas, antialias: true });
+      const wrapped = wrapRenderer("webgpu", webgpuRenderer);
       await webgpuRenderer.init();
-      return {
-        backend: "webgpu",
-        render(scene: Scene, camera: PerspectiveCamera): void {
-          webgpuRenderer.render(scene, camera);
-        },
-        setSize(width: number, height: number): void {
-          webgpuRenderer.setSize(width, height, false);
-        },
-        dispose(): void {
-          void webgpuRenderer.dispose();
-        },
-      };
+      return wrapped;
     } catch {
       if (preference === "webgpu") {
         throw new Error("WebGPU renderer initialization failed");
@@ -50,19 +66,5 @@ export async function createRenderer(
     }
   }
 
-  const webglRenderer = new WebGLRenderer({ canvas, antialias: true });
-  webglRenderer.shadowMap.enabled = true;
-
-  return {
-    backend: "webgl2",
-    render(scene: Scene, camera: PerspectiveCamera): void {
-      webglRenderer.render(scene, camera);
-    },
-    setSize(width: number, height: number): void {
-      webglRenderer.setSize(width, height, false);
-    },
-    dispose(): void {
-      webglRenderer.dispose();
-    },
-  };
+  return wrapRenderer("webgl2", new WebGLRenderer({ canvas, antialias: true }));
 }
