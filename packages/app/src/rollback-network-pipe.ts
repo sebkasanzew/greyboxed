@@ -1,7 +1,67 @@
-import { type PlayerIntent, seed } from "@greyboxed/contracts";
+import { type PlayerIntent, type SimulationSnapshot, seed } from "@greyboxed/contracts";
 import { SeededPrng } from "@greyboxed/sim";
 
 const TICK_MS = 1000 / 60;
+
+export interface RollbackSessionConfig {
+  readonly rttMs: number;
+  readonly jitterMs: number;
+  readonly inputDelayTicks: number;
+  readonly seed: number;
+}
+
+export interface RollbackMetrics {
+  readonly rttMs: number;
+  readonly jitterMs: number;
+  readonly inputDelayTicks: number;
+  readonly tick: number;
+  readonly confirmedTick: number;
+  readonly rollbackCount: number;
+  readonly totalRollbackTicks: number;
+  readonly maxRollbackDepth: number;
+  readonly totalRollbackMs: number;
+  readonly avgRollbackMs: number;
+  readonly lastRollbackDepth: number;
+  readonly bytesPerSnapshot: number;
+  readonly desyncCount: number;
+  readonly oracleErrorMeters: number;
+  readonly maxOracleErrorMeters: number;
+  readonly stallTicks: number;
+  readonly packetsInFlight: number;
+}
+
+export function intentsEqual(a: PlayerIntent, b: PlayerIntent): boolean {
+  return (
+    a.moveX === b.moveX &&
+    a.moveZ === b.moveZ &&
+    a.lookYaw === b.lookYaw &&
+    a.lookPitch === b.lookPitch &&
+    a.jump === b.jump &&
+    a.interact === b.interact &&
+    a.reset === b.reset
+  );
+}
+
+export function maxSnapshotPositionError(a: SimulationSnapshot, b: SimulationSnapshot): number {
+  let maxErr = 0;
+  const count = Math.min(a.entities.length, b.entities.length);
+  for (let i = 0; i < count; i += 1) {
+    const entA = a.entities[i];
+    const entB = b.entities[i];
+    if (entA === undefined || entB === undefined) {
+      continue;
+    }
+    const dist = Math.hypot(
+      entA.position.x - entB.position.x,
+      entA.position.y - entB.position.y,
+      entA.position.z - entB.position.z,
+    );
+    if (dist > maxErr) {
+      maxErr = dist;
+    }
+  }
+  return maxErr;
+}
 
 interface InFlightPacket {
   readonly tick: number;

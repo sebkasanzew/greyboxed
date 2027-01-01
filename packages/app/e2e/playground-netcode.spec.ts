@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-interface SpikeRow {
-  readonly mode: "rollback" | "naive-predict" | "lockstep";
+interface VerificationRow {
   readonly rttMs: number;
   readonly jitterMs: number;
   readonly inputDelayTicks: number;
@@ -15,44 +14,48 @@ interface SpikeRow {
   readonly desyncCount: number;
   readonly maxOracleErrorMeters: number;
   readonly stallTicks: number;
+  readonly maxAbsCoordMeters: number;
+  readonly minYMeters: number;
+  readonly stayedInBounds: boolean;
+}
+
+interface LiveDuelState {
+  readonly tick: number;
+  readonly desyncCount: number;
+  readonly maxAbsCoordMeters: number;
+  readonly minYMeters: number;
+  readonly stayedInBounds: boolean;
 }
 
 declare global {
   interface Window {
-    __NETCODE_SPIKE_RESULTS__?: readonly SpikeRow[];
+    __ROLLBACK_DUEL_RESULTS__?: readonly VerificationRow[];
+    __ROLLBACK_DUEL_STATE__?: LiveDuelState;
   }
 }
 
-function assertRollbackRows(results: readonly SpikeRow[]): void {
-  const rollbackRows = results.filter((row) => row.mode === "rollback");
-  expect(rollbackRows.length).toBeGreaterThanOrEqual(3);
+const ARENA_HALF_EXTENT = 8.5;
+
+function assertVerificationResults(results: readonly VerificationRow[]): void {
+  expect(results).toHaveLength(5);
   for (const rtt of [60, 120, 200]) {
-    const match = rollbackRows.find(
+    const match = results.find(
       (row) => row.rttMs === rtt && row.jitterMs === 20 && row.inputDelayTicks === 1,
     );
     expect(match?.desyncCount).toBe(0);
     expect(match?.bytesPerSnapshot ?? 0).toBeGreaterThan(100);
+    expect(match?.stayedInBounds).toBe(true);
   }
-  for (const row of rollbackRows) {
+  for (const row of results) {
     expect(row.desyncCount).toBe(0);
     expect(row.avgRollbackMs).toBeLessThan(15);
+    expect(row.stayedInBounds).toBe(true);
+    expect(row.maxAbsCoordMeters).toBeLessThanOrEqual(ARENA_HALF_EXTENT);
+    expect(row.minYMeters).toBeGreaterThanOrEqual(0);
   }
 }
 
-function assertMatrixResults(results: readonly SpikeRow[]): void {
-  expect(results.length).toBe(9);
-  assertRollbackRows(results);
-  const naiveRows = results.filter((row) => row.mode === "naive-predict");
-  expect(naiveRows.length).toBeGreaterThanOrEqual(3);
-  for (const row of naiveRows) {
-    expect(row.desyncCount).toBeGreaterThan(0);
-  }
-  const lockstepRow = results.find((row) => row.mode === "lockstep");
-  expect(lockstepRow?.desyncCount).toBe(0);
-  expect(lockstepRow?.stallTicks ?? 0).toBeGreaterThan(0);
-}
-
-test("runs automated latency matrix with zero rollback desyncs and zero runtime errors", async ({
+test("verifies GGPO rollback duel, back navigation, and arena bounds with zero errors", async ({
   page,
 }, testInfo) => {
   const consoleErrors: string[] = [];
@@ -66,25 +69,39 @@ test("runs automated latency matrix with zero rollback desyncs and zero runtime 
     pageErrors.push(error.message);
   });
 
-  await page.goto("/examples/rollback-duel.html");
+  await page.goto("/examples/");
+  const card = page.locator('a[href="/examples/rollback-duel.html"]');
+  await expect(card).toBeVisible();
+  await card.click();
+
+  await expect(page).toHaveURL(/\/examples\/rollback-duel\.html$/);
+  await expect(page.getByTestId("back-to-game")).toHaveAttribute("href", "/");
+  await expect(page.getByTestId("back-to-workbench")).toHaveAttribute("href", "/?dev=1");
+
   const canvas = page.getByTestId("netcode-canvas");
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
   expect(box?.width ?? 0).toBeGreaterThan(200);
   expect(box?.height ?? 0).toBeGreaterThan(200);
 
-  await expect(page.getByTestId("btn-matrix")).toBeEnabled();
-  await page.getByTestId("btn-matrix").click();
-  await page.waitForFunction(() => Array.isArray(window["__NETCODE_SPIKE_RESULTS__"]), undefined, {
-    timeout: 30_000,
+  await expect(page.getByTestId("btn-verify")).toBeEnabled();
+  await page.getByTestId("btn-verify").click();
+  await page.waitForFunction(() => Array.isArray(window["__ROLLBACK_DUEL_RESULTS__"]), undefined, {
+    timeout: 45_000,
   });
 
-  const results = await page.evaluate(() => window["__NETCODE_SPIKE_RESULTS__"] ?? []);
+  const results = await page.evaluate(() => window["__ROLLBACK_DUEL_RESULTS__"] ?? []);
   process.stdout.write(
-    `\nNETCODE_SPIKE_RESULTS [${testInfo.project.name}]: ${JSON.stringify(results)}\n`,
+    `\nROLLBACK_DUEL_RESULTS [${testInfo.project.name}]: ${JSON.stringify(results)}\n`,
   );
-  assertMatrixResults(results);
-  await expect(page.getByTestId("matrix-output").locator("tbody tr")).toHaveCount(9);
+  assertVerificationResults(results);
+  await expect(page.getByTestId("verify-output").locator("tbody tr")).toHaveCount(5);
+
+  const live = await page.evaluate(() => window["__ROLLBACK_DUEL_STATE__"]);
+  expect(live?.desyncCount).toBe(0);
+  expect(live?.stayedInBounds).toBe(true);
+  expect(live?.maxAbsCoordMeters ?? ARENA_HALF_EXTENT + 1).toBeLessThanOrEqual(ARENA_HALF_EXTENT);
+
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
 });

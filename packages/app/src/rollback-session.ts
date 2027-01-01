@@ -8,10 +8,13 @@ import {
 import {
   intentsEqual,
   maxSnapshotPositionError,
-  type NetcodeMetrics,
-  type NetcodeSessionConfig,
-} from "./rollback-duel-bots";
-import { pruneMapBelow, SimulatedNetworkPipe } from "./rollback-network-pipe";
+  pruneMapBelow,
+  type RollbackMetrics,
+  type RollbackSessionConfig,
+  SimulatedNetworkPipe,
+} from "./rollback-network-pipe";
+
+export { intentsEqual, maxSnapshotPositionError, type RollbackMetrics, type RollbackSessionConfig };
 
 const RING_BUFFER_CAPACITY = 128;
 
@@ -32,7 +35,7 @@ interface RollbackSessionOptions {
 }
 
 export class RollbackSession {
-  readonly config: NetcodeSessionConfig;
+  readonly config: RollbackSessionConfig;
   private readonly now: () => number;
   private readonly pipe: SimulatedNetworkPipe;
   private localWorld: RollbackArenaWorld;
@@ -54,7 +57,7 @@ export class RollbackSession {
   private stallTicks = 0;
 
   private constructor(
-    config: NetcodeSessionConfig,
+    config: RollbackSessionConfig,
     localWorld: RollbackArenaWorld,
     oracleWorld: RollbackArenaWorld,
     now: () => number,
@@ -72,7 +75,7 @@ export class RollbackSession {
   }
 
   static async create(
-    config: NetcodeSessionConfig,
+    config: RollbackSessionConfig,
     options: RollbackSessionOptions = {},
   ): Promise<RollbackSession> {
     const localWorld = await RollbackArenaWorld.create({ seed: config.seed });
@@ -89,7 +92,7 @@ export class RollbackSession {
     const earliestDivergent = this.processArrivedPackets();
     let didRollback = false;
     let rollbackDepth = 0;
-    if (this.config.mode === "rollback" && earliestDivergent !== undefined) {
+    if (earliestDivergent !== undefined) {
       rollbackDepth = this.performRollback(earliestDivergent);
       didRollback = rollbackDepth > 0;
     }
@@ -112,9 +115,8 @@ export class RollbackSession {
     return this.oracleWorld.getSnapshot();
   }
 
-  getMetrics(): NetcodeMetrics {
+  getMetrics(): RollbackMetrics {
     return {
-      mode: this.config.mode,
       rttMs: this.config.rttMs,
       jitterMs: this.config.jitterMs,
       inputDelayTicks: this.config.inputDelayTicks,
@@ -146,7 +148,6 @@ export class RollbackSession {
       this.confirmedRemote.set(pkt.tick, pkt.intent);
       const slot = this.slots.get(pkt.tick);
       if (
-        this.config.mode === "rollback" &&
         pkt.tick < this.localWorld.tick &&
         slot !== undefined &&
         !intentsEqual(pkt.intent, slot.predictedRemote)
@@ -173,20 +174,16 @@ export class RollbackSession {
 
   private performRollback(startTick: number): number {
     const restoreSlot = this.slots.get(startTick);
-    if (restoreSlot === undefined) {
-      return 0;
-    }
+    if (restoreSlot === undefined) return 0;
     const targetTick = this.localWorld.tick;
     const startMs = this.now();
     this.localWorld.restoreBinaryState(restoreSlot.savedState);
-
     let carryRemote = this.slots.get(startTick - 1)?.predictedRemote ?? EMPTY_INTENT;
     for (let t = startTick; t < targetTick; t += 1) {
       carryRemote = this.confirmedRemote.get(t) ?? carryRemote;
       this.recordAndStep(t, carryRemote);
     }
     this.lastRemoteInput = carryRemote;
-
     const depth = targetTick - startTick;
     this.rollbackCount += 1;
     this.lastRollbackDepth = depth;
@@ -198,17 +195,6 @@ export class RollbackSession {
 
   private stepLocalWorld(): void {
     const currentTick = this.localWorld.tick;
-    if (this.config.mode === "lockstep") {
-      const confirmedB = this.confirmedRemote.get(currentTick);
-      if (confirmedB === undefined) {
-        this.stallTicks += 1;
-        return;
-      }
-      this.recordAndStep(currentTick, confirmedB);
-      this.lastRemoteInput = confirmedB;
-      return;
-    }
-
     if (currentTick - this.oracleWorld.tick >= RING_BUFFER_CAPACITY - 4) {
       this.stallTicks += 1;
       return;
@@ -222,9 +208,7 @@ export class RollbackSession {
     while (this.oracleWorld.tick < this.localWorld.tick) {
       const ot = this.oracleWorld.tick;
       const confirmedB = this.confirmedRemote.get(ot);
-      if (confirmedB === undefined) {
-        break;
-      }
+      if (confirmedB === undefined) break;
       const out = this.oracleWorld.stepPair({
         tick: ot,
         peerA: this.localInputs.get(ot) ?? EMPTY_INTENT,
@@ -232,9 +216,7 @@ export class RollbackSession {
       });
       const slot = this.slots.get(ot);
       if (slot !== undefined) {
-        if (hashSnapshot(out.snapshot) !== slot.localSnapshotHash) {
-          this.desyncCount += 1;
-        }
+        if (hashSnapshot(out.snapshot) !== slot.localSnapshotHash) this.desyncCount += 1;
         const err = maxSnapshotPositionError(slot.localSnapshot, out.snapshot);
         this.oracleErrorMeters = err;
         this.maxOracleErrorMeters = Math.max(this.maxOracleErrorMeters, err);
