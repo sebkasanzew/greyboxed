@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { actWithUiSdk, getUiSdkSnapshot } from "./ui-sdk-agent-types";
 
 interface BrowserSceneDiagnostics {
   readonly triangles: number;
@@ -194,6 +195,28 @@ test("renders canvas, processes WASD/Space/R input, and logs zero runtime errors
 
   await page.keyboard.press("Digit1");
   await expect(levelEl).toHaveText("greybox-level", { timeout: 10_000 });
+
+  await expect
+    .poll(async () => (await getUiSdkSnapshot(page)).map((item) => item.label ?? ""))
+    .toEqual(
+      expect.arrayContaining(["Level Select", "Simulation Paused", "Reset Level", "player-1"]),
+    );
+
+  const pauseAndSelectResult = await actWithUiSdk(page, [
+    { ref: "Simulation Paused", action: "setChecked", args: [true] },
+    { ref: "player-1", action: "setSelected", args: [true] },
+  ]);
+  expect(pauseAndSelectResult.ok).toBe(true);
+  await expect(page.getByTestId("hud-pause-switch")).toHaveAttribute("data-checked", "");
+  await expect(page.getByTestId("badge-player-1")).toHaveAttribute("data-selected", "");
+
+  const switchViaAgent = await actWithUiSdk(page, [
+    { ref: "Level Select", action: "setValue", args: ["stepping-stones"] },
+    { ref: "Simulation Paused", action: "setChecked", args: [false] },
+  ]);
+  expect(switchViaAgent.ok).toBe(true);
+  await expect(levelEl).toHaveText("stepping-stones", { timeout: 10_000 });
+  await expect(page.getByTestId("badge-prop-summit-beacon")).toBeAttached({ timeout: 10_000 });
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

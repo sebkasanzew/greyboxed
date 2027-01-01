@@ -1,8 +1,7 @@
 import { LANDMARK_PROP_ENTITY_ID } from "@greyboxed/contracts";
 import type { CameraPreset } from "@greyboxed/render-three";
-import { type AgentComponent, createAgent } from "@ui-sdk/web/agent";
-
-export type PlaygroundAgent = ReturnType<typeof createAgent>;
+import type { AgentComponent } from "@ui-sdk/web/agent";
+import type { AppUiAgent } from "./ui/agent-bridge";
 
 export interface PlaygroundEntityTelemetry {
   readonly id: string;
@@ -28,15 +27,8 @@ export interface PlaygroundDebugState {
 
 declare global {
   interface Window {
-    __UI_SDK_AGENT__?: PlaygroundAgent;
     __UI_SDK_PLAYGROUND_STATE__?: PlaygroundDebugState;
   }
-}
-
-export function createPlaygroundAgent(): PlaygroundAgent {
-  const agent = createAgent();
-  window["__UI_SDK_AGENT__"] = agent;
-  return agent;
 }
 
 export function formatSnapshotSummary(components: readonly AgentComponent[]): string {
@@ -52,7 +44,7 @@ export function formatSnapshotSummary(components: readonly AgentComponent[]): st
   return JSON.stringify(slim, null, 2);
 }
 
-type AgentActResult = Awaited<ReturnType<PlaygroundAgent["act"]>>;
+type AgentActResult = Awaited<ReturnType<AppUiAgent["act"]>>;
 
 function formatActResult(result: AgentActResult): string {
   if (result.ok) {
@@ -64,7 +56,7 @@ function formatActResult(result: AgentActResult): string {
     : `act error step ${String(error.step)}: ${error.message}`;
 }
 
-export async function runPlaygroundAgentDemo(agent: PlaygroundAgent): Promise<string> {
+export async function runPlaygroundAgentDemo(agent: AppUiAgent): Promise<string> {
   const result = await agent.act({
     steps: [
       { ref: "Simulation Paused", action: "setChecked", args: [true] },

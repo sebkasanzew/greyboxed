@@ -1,9 +1,11 @@
 import {
   createLogger,
+  FIXED_TIMESTEP_SECONDS,
   INITIAL_TICK,
   type LevelConfig,
   type LevelConfigInput,
   parseClientEnv,
+  type RenderFrame,
   type Replay,
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
@@ -13,6 +15,9 @@ import { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
 import { loadRuntimeLevel } from "./level-loader";
 import { TickRateMeter } from "./tick-rate-meter";
+import { createAppUiAgent } from "./ui/agent-bridge";
+import { deriveInteractiveEntities, SceneEntityOverlay } from "./ui/scene-entity-overlay";
+import { registerUiSdkElements } from "./ui/scene-entity-primitive";
 
 declare global {
   interface Window {
@@ -37,21 +42,29 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
   const env = parseClientEnv(import.meta.env);
   const logger = createLogger({ enabled: env.VITE_GAME_DEBUG, namespace: "game", sink: console });
   const win = root.ownerDocument.defaultView ?? window;
+  // Create the @ui-sdk agent BEFORE mounting any UI or 3D semantic elements.
+  const uiAgent = createAppUiAgent();
 
   const canvas = root.ownerDocument.createElement("canvas");
   canvas.className = "game-canvas";
   canvas.dataset["testid"] = "game-canvas";
-  root.append(canvas);
+  const overlayEl = root.ownerDocument.createElement("div");
+  overlayEl.className = "scene-entity-overlay";
+  overlayEl.setAttribute("aria-label", "3D entity controls");
+  root.append(canvas, overlayEl);
 
   const initialLevel = await loadRuntimeLevel(LEVEL_CATALOG[0], {
     manifestUrl: DEFAULT_MANIFEST_URL,
     manifestOptional: true,
   });
-  const bridge = await createSimulationBridge(env.VITE_SIM_RUNTIME, {
-    seed: env.VITE_DEFAULT_SEED,
-    level: initialLevel,
-  });
-  const { createThreeView } = await import("@greyboxed/render-three");
+  const [bridge, { createThreeView }] = await Promise.all([
+    createSimulationBridge(env.VITE_SIM_RUNTIME, {
+      seed: env.VITE_DEFAULT_SEED,
+      level: initialLevel,
+    }),
+    import("@greyboxed/render-three"),
+    registerUiSdkElements(),
+  ]);
   const view = await createThreeView({
     canvas,
     level: bridge.level,
@@ -59,25 +72,41 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     collectDiagnostics: env.VITE_GAME_DEBUG,
   });
   const input = new KeyboardInputSource(win);
-  const hud = new DebugHud(root);
+  const overlay = new SceneEntityOverlay(overlayEl, view, {
+    canvas,
+    entities: deriveInteractiveEntities(bridge.level),
+  });
 
-  const syncSize = (): void => {
-    view.resize(Math.max(root.clientWidth, 1), Math.max(root.clientHeight, 1));
-  };
-  syncSize();
-  const resizeObserver = new ResizeObserver(syncSize);
-  resizeObserver.observe(root);
-
-  logger.info(
-    `started: backend=${view.backend} runtime=${bridge.runtime} level=${bridge.level.id}`,
-  );
-
+  let paused = false;
+  let disposed = false;
   let lastTimeMs = performance.now();
   let lastTick = INITIAL_TICK;
+  let lastFrame: RenderFrame = bridge.advanceFrame(0, input);
   const meter = new TickRateMeter(lastTimeMs);
   let rafId = 0;
-  let disposed = false;
   let transitionChain: Promise<void> = Promise.resolve();
+  let viewportWidth = Math.max(root.clientWidth, 1);
+  let viewportHeight = Math.max(root.clientHeight, 1);
+
+  const renderDiagnostics = (): void => {
+    if (env.VITE_GAME_DEBUG) {
+      win["__GREYBOXED_SCENE_DIAGNOSTICS__"] = view.inspectScene();
+    }
+  };
+
+  const applyRenderFrame = (renderFrame: RenderFrame): void => {
+    lastFrame = renderFrame;
+    view.applyFrame(renderFrame);
+    renderDiagnostics();
+    overlay.updatePositions(viewportWidth, viewportHeight);
+    hud.update({
+      backend: view.backend,
+      runtime: bridge.runtime,
+      levelId: bridge.level.id,
+      ticksPerSecond: meter.ticksPerSecond,
+      frame: renderFrame,
+    });
+  };
 
   const loadLevel = (level: LevelConfigInput): Promise<LevelConfig> => {
     const run = transitionChain.then(async () => {
@@ -90,7 +119,10 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
       }
       view.setLevel(nextLevel);
       hud.resetLastEvent();
+      hud.setLevelId(nextLevel.id);
+      overlay.setEntities(deriveInteractiveEntities(nextLevel));
       lastTick = INITIAL_TICK;
+      applyRenderFrame(bridge.advanceFrame(0, input));
       logger.info(`switched level: ${nextLevel.id}`);
       return nextLevel;
     });
@@ -101,20 +133,58 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     return run;
   };
 
+  const switchLevelSafe = (target: LevelConfig | undefined): void => {
+    if (target === undefined) {
+      return;
+    }
+    loadLevel(target).catch((error: unknown) => {
+      logger.error(
+        `failed to switch level: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    });
+  };
+
+  const hud = new DebugHud(root, {
+    levels: LEVEL_CATALOG,
+    initialLevelId: bridge.level.id,
+    onLevelSelect(levelId): void {
+      switchLevelSafe(LEVEL_CATALOG.find((entry) => entry.id === levelId));
+    },
+    onPausedChange(nextPaused): void {
+      paused = nextPaused;
+    },
+    onReset(): void {
+      input.triggerReset();
+      if (paused) {
+        const resetFrame = bridge.advanceFrame(FIXED_TIMESTEP_SECONDS, input);
+        lastTick = resetFrame.tick;
+        applyRenderFrame(resetFrame);
+      }
+    },
+  });
+
+  const syncSize = (): void => {
+    viewportWidth = Math.max(root.clientWidth, 1);
+    viewportHeight = Math.max(root.clientHeight, 1);
+    view.resize(viewportWidth, viewportHeight);
+    overlay.updatePositions(viewportWidth, viewportHeight);
+  };
+  syncSize();
+  applyRenderFrame(lastFrame);
+  const resizeObserver = new ResizeObserver(syncSize);
+  resizeObserver.observe(root);
+
+  logger.info(
+    `started: backend=${view.backend} runtime=${bridge.runtime} level=${bridge.level.id}`,
+  );
+
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.repeat) {
       return;
     }
     const catalogIndex = LEVEL_KEY_MAP[event.code];
     const targetLevel = catalogIndex === undefined ? undefined : LEVEL_CATALOG[catalogIndex];
-    if (targetLevel === undefined) {
-      return;
-    }
-    loadLevel(targetLevel).catch((error: unknown) => {
-      logger.error(
-        `failed to switch level: ${error instanceof Error ? error.message : String(error)}`,
-      );
-    });
+    switchLevelSafe(targetLevel);
   };
   win.addEventListener("keydown", onKeyDown);
 
@@ -125,22 +195,15 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
     const deltaSeconds = (nowMs - lastTimeMs) / 1000;
     lastTimeMs = nowMs;
 
-    const renderFrame = bridge.advanceFrame(deltaSeconds, input);
-    const elapsedTicks = Math.max(0, renderFrame.tick - lastTick);
-    lastTick = renderFrame.tick;
-    meter.record(elapsedTicks, nowMs);
-
-    view.applyFrame(renderFrame);
-    if (env.VITE_GAME_DEBUG) {
-      win["__GREYBOXED_SCENE_DIAGNOSTICS__"] = view.inspectScene();
+    if (!paused) {
+      const renderFrame = bridge.advanceFrame(deltaSeconds, input);
+      const elapsedTicks = Math.max(0, renderFrame.tick - lastTick);
+      lastTick = renderFrame.tick;
+      meter.record(elapsedTicks, nowMs);
+      applyRenderFrame(renderFrame);
+    } else {
+      overlay.updatePositions(viewportWidth, viewportHeight);
     }
-    hud.update({
-      backend: view.backend,
-      runtime: bridge.runtime,
-      levelId: bridge.level.id,
-      ticksPerSecond: meter.ticksPerSecond,
-      frame: renderFrame,
-    });
     rafId = win.requestAnimationFrame(frame);
   };
   rafId = win.requestAnimationFrame(frame);
@@ -159,10 +222,13 @@ export async function bootstrapGame(root: HTMLElement): Promise<GameHandle> {
       win.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
       input.dispose();
+      overlay.dispose();
       hud.dispose();
       view.dispose();
       bridge.dispose();
+      uiAgent.dispose();
       delete win["__GREYBOXED_SCENE_DIAGNOSTICS__"];
+      overlayEl.remove();
       canvas.remove();
     },
   };

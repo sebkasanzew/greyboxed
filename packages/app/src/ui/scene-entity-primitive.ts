@@ -23,6 +23,22 @@ export interface SceneEntityElement extends HTMLElement {
   };
 }
 
+interface EventDetailLike {
+  readonly value?: unknown;
+  readonly source?: unknown;
+}
+
+export function readEventDetail(event: Event): EventDetailLike {
+  if (event instanceof CustomEvent && typeof event.detail === "object" && event.detail !== null) {
+    return event.detail;
+  }
+  return {};
+}
+
+export function readEventSource(detail: EventDetailLike): string {
+  return typeof detail.source === "string" ? detail.source : "programmatic";
+}
+
 const sceneEntityPrimitive = definePrimitive({
   name: "scene-entity",
   options: {
@@ -64,13 +80,13 @@ const sceneEntityPrimitive = definePrimitive({
   },
 });
 
-let registered = false;
+let primitiveRegistered = false;
 
 export function registerSceneEntityElement(): void {
-  if (registered) {
+  if (primitiveRegistered) {
     return;
   }
-  registered = true;
+  primitiveRegistered = true;
   createParts(sceneEntityPrimitive, {
     root: {
       tag: "gb-scene-entity",
@@ -79,6 +95,21 @@ export function registerSceneEntityElement(): void {
       api: ["setSelected", "toggleSelection"],
     },
   });
+}
+
+let elementsReady: Promise<void> | undefined;
+
+export function registerUiSdkElements(): Promise<void> {
+  if (elementsReady === undefined) {
+    elementsReady = Promise.all([
+      import("@ui-sdk/web/button"),
+      import("@ui-sdk/web/segmented-control"),
+      import("@ui-sdk/web/switch"),
+    ]).then(() => {
+      registerSceneEntityElement();
+    });
+  }
+  return elementsReady;
 }
 
 export function isSceneEntityElement(value: Element | null): value is SceneEntityElement {

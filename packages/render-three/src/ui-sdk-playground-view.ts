@@ -1,14 +1,6 @@
-import {
-  type EntityId,
-  type LevelConfig,
-  type RenderBackendPreference,
-  type RenderFrame,
-  selectPrimaryPlayer,
-} from "@greyboxed/contracts";
+import { type EntityId, type RenderFrame, selectPrimaryPlayer } from "@greyboxed/contracts";
 import { Box3, BoxHelper, type Object3D, Raycaster, Vector2, Vector3 } from "three";
-import { createRenderer } from "./renderer";
-import { ThreeSceneView } from "./scene-view";
-import { createBoundViewLifecycle } from "./three-view";
+import type { ThreeSceneView } from "./scene-view";
 
 export type CameraPreset = "follow" | "top-down" | "close";
 
@@ -16,23 +8,6 @@ export interface ProjectedEntityPoint {
   readonly x: number;
   readonly y: number;
   readonly visible: boolean;
-}
-
-export interface UiSdkPlaygroundViewOptions {
-  readonly canvas: HTMLCanvasElement;
-  readonly level: LevelConfig;
-  readonly backend: RenderBackendPreference;
-}
-
-export interface UiSdkPlaygroundView {
-  readonly backend: string;
-  applyFrame(frame: RenderFrame): void;
-  resize(width: number, height: number): void;
-  setCameraPreset(preset: CameraPreset): void;
-  pickEntityAtNdc(ndcX: number, ndcY: number): EntityId | null;
-  projectEntityToScreen(id: string, width: number, height: number): ProjectedEntityPoint | null;
-  setSelectedEntity(id: string | null): void;
-  dispose(): void;
 }
 
 const SELECTION_HIGHLIGHT_HEX = 0x38bdf8;
@@ -200,37 +175,4 @@ export class PlaygroundSceneInspector {
       this.selectionHelper = null;
     }
   }
-}
-
-export async function createUiSdkPlaygroundView(
-  options: UiSdkPlaygroundViewOptions,
-): Promise<UiSdkPlaygroundView> {
-  const renderer = await createRenderer(options.canvas, options.backend);
-  const sceneView = new ThreeSceneView(options.level);
-  const lifecycle = createBoundViewLifecycle(renderer, sceneView);
-  const inspector = new PlaygroundSceneInspector(sceneView);
-
-  return {
-    backend: renderer.backend,
-    applyFrame(frame: RenderFrame): void {
-      inspector.applyFrame(frame);
-      lifecycle.render();
-    },
-    resize: (width, height) => lifecycle.resize(width, height),
-    setCameraPreset(preset: CameraPreset): void {
-      inspector.setCameraPreset(preset);
-      lifecycle.render();
-    },
-    pickEntityAtNdc: (ndcX, ndcY) => inspector.pickEntityAtNdc(ndcX, ndcY),
-    projectEntityToScreen: (id, width, height) =>
-      inspector.projectEntityToScreen(id, width, height),
-    setSelectedEntity(id: string | null): void {
-      inspector.setSelectedEntity(id);
-      lifecycle.render();
-    },
-    dispose(): void {
-      inspector.dispose();
-      lifecycle.dispose();
-    },
-  };
 }
