@@ -19,6 +19,8 @@
     "format:check": "biome check .",
     "test": "vitest run --reporter=dot",
     "test:e2e": "playwright test",
+    "test:visual": "playwright test --config playwright.visual.config.ts",
+    "test:visual:update": "playwright test --config playwright.visual.config.ts --update-snapshots",
     "test:mutation": "stryker run",
     "check:fallow": "fallow --code-config allow --fail-on-findings && fallow --code-config allow architecture --fail-on-findings",
     "check:ast": "ast-grep scan",
