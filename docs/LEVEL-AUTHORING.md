@@ -2,12 +2,12 @@
 
 `greyboxed` compiles standard **glTF 2.0 (`.glb`)** scenes directly into validated `LevelConfig` data and exports any `LevelConfig` back to an editable `.glb` with color-coded meshes, PBR materials, and custom properties.
 
-**All level editing happens exclusively in external 3D tools** (**Blender 4**, **Godot 4**, or **Unreal Engine 5**). The browser workbench at `/playground-editor.html` is **100% read-only preview, inspection, debug, import/export, and live playtest**.
+**All level editing happens exclusively in external 3D tools** (**Blender 5** `5.3 / 5.2 LTS`, **Godot 4** `4.8`, or **Unreal Engine 5** `5.9`). The browser workbench at `/playground-editor.html` is **100% read-only preview, inspection, debug, import/export, and live playtest**.
 
 ```mermaid
 flowchart LR
   A["greyboxed LevelConfig / courtyard"] -->|"Export .glb…<br/>(CLI or /playground-editor.html)"| B[".glb Scene<br/>(color-coded meshes + gb_* extras)"]
-  B -->|"Open & edit"| C["Blender 4 / Godot 4 / UE5"]
+  B -->|"Open & edit"| C["Blender 5 / Godot 4 / UE5"]
   C -->|"Re-export glTF 2.0 (.glb)"| D["Updated .glb"]
   D -->|"levels:compile or Import .glb…"| E["Validated LevelConfig<br/>+ optional stripped .art.glb"]
   E -->|"Inspect & Playtest"| F["Deterministic Rapier Sim + Three.js"]
@@ -64,7 +64,7 @@ Workbench state/logic (`DevWorkbenchController`) is strictly decoupled from pres
 
 ### Capabilities (Read-Only Inspect & Playtest)
 
-There are no in-browser add/delete/duplicate/edit controls — edit levels exclusively in Blender 4 / Godot 4 / UE5:
+There are no in-browser add/delete/duplicate/edit controls — edit levels exclusively in Blender 5 / Godot 4 / UE5:
 
 - **Level Selector:** `@ui-sdk/web` `<ui-select>` switching between `Courtyard` and every level in `LEVEL_CATALOG`.
 - **Camera Presets & Debug Overlays:** `Orbit`, `Top`, `Focus` (selected entity), plus `Grid`, `Spawn`, and `Triggers` switches.
@@ -123,11 +123,11 @@ The compiler accepts **both**:
 
 Interactive inline UI mockups matching each checklist below are built right into the **Export `.glb…`** and **Import `.glb…`** dialogs in `/playground-editor.html`.
 
-### Blender 4
+### Blender 5 (`5.3` / `5.2 LTS`)
 
 **Importing & Editing:**
 
-1. Open Blender 4 and click **`File → Import → glTF 2.0 (.glb/.gltf)`**.
+1. Open Blender 5 and click **`File → Import → glTF 2.0 (.glb/.gltf)`**.
 2. In the **Outliner (Scene Collection)**, select/move/scale `SPAWN_PLAYER`, `COL_*`, `TRIG_*`, `PLAT_*`, and `PROP_*` nodes (`1 unit = 1 m`).
 3. Open **Object Properties** (orange square icon on the right sidebar) → expand **Custom Properties** to inspect or edit `gb_*` fields.
 
@@ -136,26 +136,49 @@ Interactive inline UI mockups matching each checklist below are built right into
 1. Click **`File → Export → glTF 2.0 (.glb/.gltf)`**.
 2. In the right-hand settings sidebar, set these 4 controls:
    - **Format:** `glTF Binary (.glb)`
-   - **Include → Data → `[✓] Custom Properties`** _(REQUIRED so `gb_*` / `extras.greyboxed` survive)_
+   - **Include → Data → `[✓] Custom Properties`** _(unchecked by default in Blender 5 — REQUIRED so `gb_*` / `extras.greyboxed` survive)_
    - **Transform → `[✓] +Y Up`** _(REQUIRED to match Three.js / Rapier coordinate system)_
    - **Data → Mesh → `[✓] Apply Modifiers`**
 3. Drop the exported `.glb` onto `/playground-editor.html` (or **Import `.glb…`**) or run `pnpm levels:compile`.
 
-### Godot 4
+### Godot 4 (`4.8`)
 
 **Importing & Editing:**
 
 1. Drop the exported `.glb` into `res://levels/` inside the **FileSystem** dock.
 2. Right-click the `.glb` → **New Inherited Scene** to open the editable `Node3D` hierarchy.
-3. Select any node (`SPAWN_PLAYER`, `COL_*`, `TRIG_goal_*`, `PLAT_*`, `PROP_*`) and edit `gb_*` entries under **Inspector → Node → Metadata**.
+3. To map glTF `extras` onto Godot node metadata (so `gb_*` keys show under **Inspector → Node → Metadata**), register a small `GLTFDocumentExtension` implementing `_import_node`.
 
 **Exporting back to `greyboxed`:**
 
 1. Click **`Scene → Export As… → glTF 2.0 Scene…`** and save with a `.glb` extension.
-2. Keep **Binary format (`.glb`)** and **Export Node Metadata** enabled.
-3. Confirm node prefix names before saving, then drop the `.glb` onto `/playground-editor.html` or run `pnpm levels:compile`.
+2. Naming prefixes (`SPAWN_PLAYER`, `COL_*`, `TRIG_*`, `PLAT_*`, `PROP_*`) compile out-of-the-box. To also write Godot node metadata back into glTF `extras`, implement `GLTFDocumentExtension._export_node`:
 
-### Unreal Engine 5
+```gdscript
+@tool
+extends GLTFDocumentExtension
+
+func _import_node(_state: GLTFState, _gltf_node: GLTFNode, json: Dictionary, node: Node) -> Error:
+	if json.has("extras") and typeof(json["extras"]) == TYPE_DICTIONARY:
+		for key in json["extras"].keys():
+			node.set_meta(key, json["extras"][key])
+	return OK
+
+func _export_node(_state: GLTFState, _gltf_node: GLTFNode, json: Dictionary, node: Node) -> Error:
+	var keys := node.get_meta_list()
+	if keys.is_empty():
+		return OK
+	var extras: Dictionary = json.get("extras", {})
+	for key in keys:
+		if not key.begins_with("_"):
+			extras[key] = node.get_meta(key)
+	json["extras"] = extras
+	return OK
+```
+
+3. Drop the `.glb` onto `/playground-editor.html` or run `pnpm levels:compile`.
+
+### Unreal Engine 5 (`5.9`)
 
 **Importing & Editing:**
 
@@ -166,10 +189,7 @@ Interactive inline UI mockups matching each checklist below are built right into
 
 **Exporting back to `greyboxed`:**
 
-1. Enable **`Edit → Plugins → GLTF Exporter`** (restart UE5 if prompted).
-2. Select your level actors in the Outliner and click **`File → Export Selected → glTF Binary (.glb)`** (or **Export All**).
-3. In **glTF Export Options**, confirm:
-   - **Format:** `glTF Binary (.glb)`
-   - **Uniform Scale:** `0.01` (`100 cm → 1 m`)
-   - **Coordinate System:** `+Y Up`
+1. Enable **`Edit → Plugins → glTF Exporter`** (restart UE5 if prompted).
+2. Select your level actors in the Outliner and click **`File → Export Selected…`** (or **`File → Export All…`**) and choose Save as type **`*.glb`** (glTF Binary).
+3. In **glTF Export Options**, confirm material baking / textures / LODs and `100 cm → 1 m` / `+Y Up` coordinates.
 4. Drop the exported `.glb` onto `/playground-editor.html` or run `pnpm levels:compile`.

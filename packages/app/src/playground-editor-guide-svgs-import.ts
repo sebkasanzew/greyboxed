@@ -8,7 +8,7 @@ import {
 } from "./playground-editor-svg-kit";
 
 function buildBlenderExportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 224, "Blender 4 Export glTF 2.0 required settings");
+  const svg = createSvgFrame(doc, 600, 224, "Blender 5 Export glTF 2.0 required settings");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "File  →  Export  →  glTF 2.0 (.glb/.gltf)   [Right Sidebar]", {
     fill: "#fde68a",
@@ -21,7 +21,7 @@ function buildBlenderExportSvg(doc: Document): SVGSVGElement {
   addPanelBar(doc, svg, 10, 34, 240, "REQUIRED CHECKLIST (1–4)");
   const notes: readonly (readonly [string, string, string, string])[] = [
     ["1", "Format: glTF Binary (.glb)", "Single self-contained file", "#38bdf8"],
-    ["2", "Custom Properties ON", "REQUIRED for gb_* & extras", "#f59e0b"],
+    ["2", "Custom Properties ON", "OFF by default in Blender 5", "#f59e0b"],
     ["3", "+Y Up ON", "Matches Three.js & Rapier", "#f59e0b"],
     ["4", "Apply Modifiers ON", "Bakes Mirror / Array / Bevel", "#38bdf8"],
   ];
@@ -60,7 +60,7 @@ function buildBlenderExportSvg(doc: Document): SVGSVGElement {
 }
 
 function buildGodotExportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 224, "Godot 4 Export As glTF 2.0 Scene guide");
+  const svg = createSvgFrame(doc, 600, 224, "Godot 4 (4.8) Export As glTF 2.0 Scene guide");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "Scene  →  Export As…  →  glTF 2.0 Scene…  (*.glb)", {
     fill: "#fde68a",
@@ -107,7 +107,7 @@ function buildGodotExportSvg(doc: Document): SVGSVGElement {
 }
 
 function buildUe5ExportSvg(doc: Document): SVGSVGElement {
-  const svg = createSvgFrame(doc, 600, 224, "Unreal Engine 5 glTF Exporter dialog guide");
+  const svg = createSvgFrame(doc, 600, 224, "Unreal Engine 5 (5.9) glTF Exporter dialog guide");
   addRect(doc, svg, 0, 0, 600, 24, "#1e293b", { rx: 0 });
   addText(doc, svg, 12, 16, "Edit → Plugins → glTF Exporter  |  File → Export Selected → .glb", {
     fill: "#fde68a",
@@ -132,7 +132,7 @@ function buildUe5ExportSvg(doc: Document): SVGSVGElement {
   addCallout(doc, svg, 296, 102, "2");
   addCallout(doc, svg, 296, 154, "3");
 
-  addText(doc, svg, 22, 191, "Plugin required: enable 'GLTF Exporter' & restart UE5.", {
+  addText(doc, svg, 22, 191, "Plugin: enable 'glTF Exporter' in Edit → Plugins & restart.", {
     fill: "#94a3b8",
     size: 8.8,
   });
@@ -159,24 +159,24 @@ export const IMPORT_GUIDE_CONTENT = {
   blender: {
     steps: [
       "Choose File → Export → glTF 2.0 (.glb/.gltf) and select Format: glTF Binary (.glb).",
-      "REQUIRED: enable Include → Data → Custom Properties so gb_* and extras survive.",
+      "REQUIRED: enable Include → Data → Custom Properties (off by default in Blender 5) so gb_* and extras survive.",
       "REQUIRED: enable Transform → +Y Up and Data → Mesh → Apply Modifiers.",
     ],
     buildSvg: buildBlenderExportSvg,
   },
   godot: {
     steps: [
-      "Choose Scene → Export As… → glTF 2.0 Scene… and save with a .glb extension.",
-      "Keep Binary format (.glb) and Node Metadata export enabled so gb_* keys persist.",
-      "Confirm node prefixes (SPAWN_PLAYER, COL_*, TRIG_*, PLAT_*, PROP_*) before exporting.",
+      "Choose Scene → Export As… → glTF 2.0 Scene… in Godot 4 (4.8) and save with a .glb extension.",
+      "Keep Binary format (.glb); to write node metadata into glTF extras, register GLTFDocumentExtension._export_node (see docs/LEVEL-AUTHORING.md).",
+      "Confirm node prefixes (SPAWN_PLAYER, COL_*, TRIG_*, PLAT_*, PROP_*) before exporting — prefixes work out-of-the-box.",
     ],
     buildSvg: buildGodotExportSvg,
   },
   ue5: {
     steps: [
-      "Enable Edit → Plugins → GLTF Exporter and restart Unreal Engine 5 if needed.",
-      "Select your level actors and run File → Export Selected → glTF Binary (.glb).",
-      "Keep Uniform Scale 0.01 (100 cm → 1 m) and +Y Up enabled; keep prefix labels exact.",
+      "Enable Edit → Plugins → glTF Exporter and restart Unreal Engine 5 (5.9) if prompted.",
+      "Select your level actors and run File → Export Selected… (or Export All…) with Save as type *.glb.",
+      "Adjust glTF Export Options (100 cm → 1 m scale, +Y Up) and keep prefix labels exact.",
     ],
     buildSvg: buildUe5ExportSvg,
   },
