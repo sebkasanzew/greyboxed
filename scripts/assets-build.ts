@@ -63,7 +63,14 @@ function resolveRawOutput(posixRel: string): { readonly role: AssetRole; readonl
   return { role, outRel: `${roleFolder}/${stem}/${stem}.glb` };
 }
 
-export async function buildScultaAsset(scultaPath: string, skipPreview = false): Promise<void> {
+async function renderAndLogPreview(outputPath: string): Promise<void> {
+  const receipt = await previewGlbAsset(outputPath);
+  process.stdout.write(
+    `assets:preview: ${receipt.previewPng} (coverage=${(receipt.nonBlankPixelCoverage * 100).toFixed(1)}%)\n`,
+  );
+}
+
+export async function buildScultaAsset(scultaPath: string, skipPreview = false): Promise<string> {
   const posixRel = path.relative(SRC_DIR, scultaPath).split(path.sep).join("/");
   const { role, outRel } = resolveRawOutput(posixRel);
   const outputPath = path.join(RAW_DIR, outRel);
@@ -85,11 +92,9 @@ export async function buildScultaAsset(scultaPath: string, skipPreview = false):
       `assets:build: ${posixRel} -> assets/raw/${outRel} (visualTris=${result.visualTriangles}, colliderTris=${result.colliderTriangles}, lods=${result.lodPaths.length})\n`,
     );
     if (!skipPreview) {
-      const receipt = await previewGlbAsset(outputPath);
-      process.stdout.write(
-        `assets:preview: ${receipt.previewPng} (coverage=${(receipt.nonBlankPixelCoverage * 100).toFixed(1)}%)\n`,
-      );
+      await renderAndLogPreview(outputPath);
     }
+    return outputPath;
   } finally {
     await rm(tmpDir, { recursive: true, force: true });
   }
@@ -107,7 +112,16 @@ async function main(): Promise<void> {
     return;
   }
 
-  await Promise.all(targets.map((scultaPath) => buildScultaAsset(scultaPath, skipPreview)));
+  const outputPaths = await Promise.all(
+    targets.map((scultaPath) => buildScultaAsset(scultaPath, true)),
+  );
+  if (!skipPreview) {
+    // Serialize browser previews to avoid spawning concurrent Vite dev servers and Chromium instances.
+    await outputPaths.reduce<Promise<void>>(
+      (chain, outputPath) => chain.then(() => renderAndLogPreview(outputPath)),
+      Promise.resolve(),
+    );
+  }
 }
 
 const isEntrypoint =

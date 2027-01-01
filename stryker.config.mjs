@@ -4,6 +4,7 @@ export default {
   testRunner: "vitest",
   vitest: {
     configFile: "vitest.config.ts",
+    related: true,
   },
   mutate: [
     "packages/sim/src/**/*.ts",
