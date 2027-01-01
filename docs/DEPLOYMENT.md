@@ -11,7 +11,7 @@
    - `installCommand`: `pnpm install --frozen-lockfile`
    - `buildCommand`: `pnpm build`
    - `outputDirectory`: `packages/app/dist`
-3. Verify the Node.js version in Vercel project settings satisfies `engines.node` in [`package.json`](../package.json) (`>=26`).
+3. Verify the Node.js version in Vercel project settings is **24.x** (matching `engines.node` `>=24` in [`package.json`](../package.json); local development and GitHub CI can use Node 24+ or `.node-version` `v26.15.1`).
    - Also check the `packageManager` field (`pnpm@12.31.0`) — Vercel invokes Corepack when `packageManager` is declared.
 4. Click **Deploy**.
 
@@ -49,7 +49,7 @@ Vercel runs `pnpm build`, which executes:
 pnpm --filter @greyboxed/app build && node scripts/check-bundle-budget.ts
 ```
 
-Every emitted JavaScript chunk in `packages/app/dist/assets/` is checked against the per-chunk size limits in [`scripts/check-bundle-budget.ts`](../scripts/check-bundle-budget.ts). If a PR pushes any chunk over budget (for example by accidentally importing `three` or Rapier into the initial app chunk), the Vercel preview build fails immediately and surfaces the exact offending filename and size.
+Every emitted JavaScript chunk in `packages/app/dist/assets/` is checked against the per-chunk size limits in [`scripts/check-bundle-budget.ts`](../scripts/check-bundle-budget.ts). `packages/app/vite.config.ts` isolates `@dimforge/rapier3d-deterministic-compat` into a named `rapier-runtime-*.js` chunk via Rolldown `codeSplitting.groups` so multi-page playground builds sharing `@greyboxed/sim` never trip the 500 kB `app-chunk` limit. If a PR pushes any chunk over budget (for example by accidentally importing `three` or Rapier into the initial app chunk), the Vercel preview build fails immediately and surfaces the exact offending filename and size.
 
 ## Optional: `COOP` / `COEP` Headers for `SharedArrayBuffer`
 
