@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed — 3D Spatial Audio Soundboard</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #080d1a;
+        --gb-surface: rgb(12 18 30 / 74%);
+        --gb-subtle: rgb(255 255 255 / 6%);
+        --gb-hover: rgb(255 255 255 / 12%);
+        --gb-active: rgb(56 189 248 / 24%);
+        --accent: #38bdf8;
+        --ok: #34d399;
+        --warn: #fbbf24;
+        --err: #f87171;
+        --text: #f1f5f9;
+        --muted: #a8b8ce;
+        --mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background:
+          radial-gradient(circle at 18% 12%, rgb(56 189 248 / 14%), transparent 44%),
+          radial-gradient(circle at 82% 88%, rgb(52 211 153 / 10%), transparent 42%),
+          var(--bg);
+        color: var(--text);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      }
+      main { max-width: 860px; margin: 0 auto; padding: 28px 20px 44px; display: flex; flex-direction: column; gap: 16px; }
+      header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+      .nav { display: flex; flex-wrap: wrap; gap: 8px; }
+      h1 { margin: 0; font-size: 20px; letter-spacing: -0.02em; }
+      .sub { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+      .glass {
+        padding: 16px;
+        border-radius: 16px;
+        background: var(--gb-surface);
+        backdrop-filter: blur(20px) saturate(145%);
+        -webkit-backdrop-filter: blur(20px) saturate(145%);
+        box-shadow: 0 14px 40px rgb(0 0 0 / 46%), inset 0 1px 0 rgb(255 255 255 / 8%), 0 0 0 1px rgb(255 255 255 / 8%);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+      .between { justify-content: space-between; }
+      .label { font-size: 10.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+      .badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font: 600 11.5px / 1 var(--mono); background: var(--gb-subtle); }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+      .dot[data-state="running"] { background: var(--ok); }
+      .dot[data-state="blocked"], .dot[data-state="unavailable"] { background: var(--err); }
+      button, .link-btn {
+        height: 34px; padding: 0 13px; border: 0; border-radius: 10px;
+        background: var(--gb-subtle); color: var(--text); font: 600 12px / 1 inherit;
+        text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; transition: background-color 120ms ease, box-shadow 120ms ease, transform 80ms ease;
+      }
+      button:hover, .link-btn:hover { background: var(--gb-hover); }
+      button:active { transform: scale(0.97); }
+      button.primary { background: var(--accent); color: #05131f; }
+      button.primary:hover { background: #7dd3fc; }
+      button.active, button.flash { background: var(--gb-active); box-shadow: inset 0 0 0 1.5px var(--accent); color: #e0f2fe; }
+      .meters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .meter-box { display: flex; flex-direction: column; gap: 5px; }
+      .meter-head { display: flex; justify-content: space-between; font: 600 11px / 1 var(--mono); color: var(--muted); }
+      .meter-track { height: 10px; border-radius: 999px; background: rgb(2 6 23 / 72%); overflow: hidden; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); }
+      .meter-fill { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width 45ms linear; }
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+      .radar { position: relative; height: 112px; border-radius: 12px; background: rgb(2 6 23 / 65%); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%); overflow: hidden; }
+      .listener, .source { position: absolute; top: 56%; left: 50%; border-radius: 50%; transform: translate(-50%, -50%); }
+      .listener { width: 12px; height: 12px; background: var(--text); }
+      .source { width: 14px; height: 14px; background: var(--accent); box-shadow: 0 0 0 6px rgb(56 189 248 / 24%); transition: left 90ms linear, top 90ms linear; }
+      .vol { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+      .log { font: 12px / 1.4 var(--mono); color: #7dd3fc; }
+      .log[data-kind="err"] { color: #fca5a5; }
+      footer { font-size: 12px; color: var(--muted); line-height: 1.5; }
+      footer a { color: #7dd3fc; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>3D Spatial Audio Soundboard</h1>
+          <p class="sub">HRTF panning + pure-TS deterministic ZzFX v1.4.0 (MIT, lazy AudioContext, zero files)</p>
+        </div>
+        <nav class="nav" aria-label="Primary navigation">
+          <a class="link-btn" href="/">← Back to Game</a>
+          <a class="link-btn" href="/?dev=1">← Dev Workbench</a>
+        </nav>
+      </header>
+
+      <section class="glass">
+        <div class="row between">
+          <div class="row">
+            <span class="badge"><span id="state-dot" class="dot"></span><span id="state-text" data-testid="audio-state">suspended</span></span>
+            <span class="badge" data-testid="synth-engine">ZzFX v1.4.0 pure-TS (MIT)</span>
+          </div>
+          <div class="row">
+            <button id="btn-unlock" class="primary" type="button" data-testid="btn-unlock-audio">Unlock Audio</button>
+            <button id="btn-mute" type="button" data-testid="btn-showcase-mute">Mute</button>
+            <label class="vol">Vol <input id="slider-volume" type="range" min="0" max="1" step="0.05" value="0.95" data-testid="slider-volume" /></label>
+          </div>
+        </div>
+        <div class="meters">
+          <div class="meter-box">
+            <div class="meter-head"><span>LEFT</span><span id="meter-left-pct">0%</span></div>
+            <div class="meter-track"><div id="meter-left" class="meter-fill" data-testid="meter-left" data-peak="0"></div></div>
+          </div>
+          <div class="meter-box">
+            <div class="meter-head"><span>RIGHT</span><span id="meter-right-pct">0%</span></div>
+            <div class="meter-track"><div id="meter-right" class="meter-fill" data-testid="meter-right" data-peak="0"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass">
+        <div class="label">Spatial HRTF Stage</div>
+        <div class="radar" aria-label="2D spatial listener radar">
+          <div class="listener" title="Listener"></div>
+          <div id="source-dot" class="source" title="Active sound source"></div>
+        </div>
+        <div class="row">
+          <button id="btn-sweep" class="primary" type="button" data-testid="btn-spatial-sweep">Sweep L → C → R</button>
+          <button id="btn-left" type="button" data-testid="btn-pan-left">Left</button>
+          <button id="btn-center" type="button" data-testid="btn-pan-center">Center</button>
+          <button id="btn-right" type="button" data-testid="btn-pan-right">Right</button>
+          <button id="btn-orbit" type="button" data-testid="btn-orbit-beacon">Orbiting Beacon</button>
+        </div>
+      </section>
+
+      <section class="glass">
+        <div class="label">Event Cues</div>
+        <div id="cue-grid" class="grid"></div>
+        <div id="cue-log" class="log" data-testid="cue-log">Ready — click Unlock Audio or any button above (AudioContext is created lazily on gesture).</div>
+      </section>
+
+      <footer>
+        Audio synthesis math from <a href="https://github.com/KilledByAPixel/ZzFX" target="_blank" rel="noreferrer">KilledByAPixel/ZzFX</a> (MIT License, v1.4.0) routed through native Web Audio API <code>HRTF</code> <code>PannerNode</code>s with live stereo <code>AnalyserNode</code> metering. Also try the <strong>Acoustic Courtyard</strong> level in the Dev Workbench.
+      </footer>
+    </main>
+    <script type="module" src="./audio-showcase-main.ts"></script>
+  </body>
+</html>

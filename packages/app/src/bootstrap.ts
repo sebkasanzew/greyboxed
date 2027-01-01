@@ -8,10 +8,11 @@ import {
   type Replay,
   type SceneDiagnostics,
 } from "@greyboxed/contracts";
-import { createBrowserAudioContext } from "./audio/audio-context-like";
 import { WebAudioView } from "./audio/web-audio-view";
 import {
   bindReleaseKeyHandler,
+  createDevAudioBridge,
+  createGameCanvasElements,
   createLazyDevHost,
   createMultimodalInput,
   findKnownLevelById,
@@ -54,12 +55,7 @@ export async function bootstrapGame(
   const win = root.ownerDocument.defaultView ?? window;
   const query = readDevQueryParams(win);
 
-  const canvas = root.ownerDocument.createElement("canvas");
-  canvas.className = "game-canvas";
-  canvas.dataset["testid"] = "game-canvas";
-  const reticle = root.ownerDocument.createElement("div");
-  reticle.className = "reticle";
-  reticle.setAttribute("aria-hidden", "true");
+  const { canvas, reticle } = createGameCanvasElements(root.ownerDocument);
   root.append(canvas, reticle);
 
   const loadInitialLevel = async (): Promise<LevelConfig> => {
@@ -82,9 +78,13 @@ export async function bootstrapGame(
     collectDiagnostics: env.VITE_GAME_DEBUG,
   });
   const input = createMultimodalInput(win, root);
+  let notifyDevAudio: (() => void) | undefined;
   const audio = new WebAudioView({
-    context: createBrowserAudioContext(win),
+    host: win,
     target: win,
+    onStateChange: () => {
+      notifyDevAudio?.();
+    },
   });
 
   let disposed = false;
@@ -148,6 +148,9 @@ export async function bootstrapGame(
     input,
     runtime: bridge.runtime,
     replay: replayController,
+    audio: createDevAudioBridge(audio, () => {
+      notifyDevAudio?.();
+    }),
     customAdapter: options.devWorkbenchUi,
     isDisposed: () => disposed,
     getCurrentLevel: () => bridge.level,
@@ -157,14 +160,8 @@ export async function bootstrapGame(
   });
   onReplayChanged = devHost.onReplayChanged;
   enterPlaytest = devHost.enterPlaytest;
+  notifyDevAudio = devHost.onAudioChanged;
   win["__GREYBOXED_DEV__"] = devHost.controller;
-
-  const onMuteKey = (event: KeyboardEvent): void => {
-    if (event.code === "KeyM" && !event.repeat) {
-      audio.setMuted(!audio.muted);
-    }
-  };
-  win.addEventListener("keydown", onMuteKey);
 
   const syncSize = (): void => {
     viewportWidth = Math.max(root.clientWidth, 1);
@@ -177,12 +174,12 @@ export async function bootstrapGame(
   const resizeObserver = new ResizeObserver(syncSize);
   resizeObserver.observe(root);
 
-  const unbindKeys = bindReleaseKeyHandler(
-    win,
-    () => devHost.controller.toggle(),
-    () => devHost.getMode(),
+  const unbindKeys = bindReleaseKeyHandler(win, {
+    toggleDev: () => devHost.controller.toggle(),
+    getMode: () => devHost.getMode(),
     loadLevel,
-  );
+    toggleMute: () => audio.setMuted(!audio.muted),
+  });
 
   if (options.initialDevOpen === true || query.devRequested) {
     await devHost.controller.open();
@@ -198,6 +195,7 @@ export async function bootstrapGame(
       view.applyFrame(lastFrame);
     } else {
       view.updateInspectControls(deltaSeconds);
+      devHost.onAudioChanged();
     }
     rafId = win.requestAnimationFrame(frame);
   };
@@ -218,7 +216,6 @@ export async function bootstrapGame(
       devHost.dispose();
       replayController.dispose();
       if (win["__GREYBOXED_DEV__"] === devHost.controller) delete win["__GREYBOXED_DEV__"];
-      win.removeEventListener("keydown", onMuteKey);
       input.dispose();
       reticle.remove();
       audio.dispose();

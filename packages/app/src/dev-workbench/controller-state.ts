@@ -14,7 +14,7 @@ import {
   type ReplayControllerPort,
   type ReplayControllerState,
 } from "../replay-helpers";
-import type { ExternalToolId, WorkbenchSnapshot } from "../ui/workbench-port";
+import type { ExternalToolId, WorkbenchAudioStatus, WorkbenchSnapshot } from "../ui/workbench-port";
 import { buildLevelStats, formatTelemetry } from "./controller-helpers";
 
 interface EditorSpikeState {
@@ -45,6 +45,7 @@ export function buildWorkbenchSnapshot(input: {
   readonly statusMessage: string;
   readonly overlays: DebugOverlays;
   readonly perfEnabled: boolean;
+  readonly audio: WorkbenchAudioStatus;
   readonly latestFrame: RenderFrame | null;
   readonly lastEventText: string;
   readonly activeInput: string;
@@ -71,6 +72,7 @@ export function buildWorkbenchSnapshot(input: {
     selectedEntity: resolveInspectedEntity(input.state),
     overlays: input.overlays,
     perfEnabled: input.perfEnabled,
+    audio: input.audio,
     exportedJson: input.state.exportedJson,
     telemetry: formatTelemetry(
       input.latestFrame,
