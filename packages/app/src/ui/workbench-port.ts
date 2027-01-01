@@ -60,6 +60,7 @@ export interface WorkbenchSnapshot {
   readonly selectedId: string | null;
   readonly selectedEntity: InspectedEntityView | null;
   readonly overlays: DebugOverlays;
+  readonly perfEnabled: boolean;
   readonly exportedJson: string;
   readonly telemetry: WorkbenchTelemetry;
   readonly preferredTool: ExternalToolId;
@@ -73,6 +74,7 @@ export interface WorkbenchActions {
   setMode(mode: ViewMode): void;
   setCameraPreset(preset: InspectCameraPreset): void;
   setOverlay(partial: Partial<DebugOverlays>): void;
+  setPerfEnabled(enabled: boolean): void;
   selectEntity(id: string | null): void;
   setPreferredTool(tool: ExternalToolId): void;
   downloadGlb(): Promise<void>;

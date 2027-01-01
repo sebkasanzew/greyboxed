@@ -6,6 +6,7 @@ import type {
   RenderViewPort,
   SceneDiagnostics,
 } from "@greyboxed/contracts";
+import { createDevPerfMonitor, type DevPerfMonitor } from "./dev-perf-monitor";
 import type { DebugOverlays, InspectCameraPreset, ViewMode } from "./inspect-stage";
 import { createRenderer, type GameRenderer } from "./renderer";
 import { ThreeSceneView } from "./scene-view";
@@ -37,18 +38,30 @@ export interface ThreeRenderViewPort extends RenderViewPort {
   projectEntityToScreen(id: string, width: number, height: number): ProjectedEntityPoint | null;
   setSelectedEntity(id: string | null): void;
   getCameraArmTelemetry(): CameraArmTelemetry;
+  createPerfMonitor(container?: HTMLElement): DevPerfMonitor;
 }
 
-function createBoundViewLifecycle(renderer: GameRenderer, sceneView: ThreeSceneView) {
+function createBoundViewLifecycle(
+  renderer: GameRenderer,
+  sceneView: ThreeSceneView,
+  getPerfMonitor: () => DevPerfMonitor | null,
+) {
   return {
     resize(width: number, height: number): void {
       renderer.setSize(width, height);
       sceneView.resize(width, height);
     },
     render(): void {
-      renderer.render(sceneView.scene, sceneView.camera);
+      const monitor = getPerfMonitor();
+      monitor?.begin();
+      try {
+        renderer.render(sceneView.scene, sceneView.camera);
+      } finally {
+        monitor?.end();
+      }
     },
     dispose(): void {
+      getPerfMonitor()?.dispose();
       sceneView.dispose();
       renderer.dispose();
     },
@@ -60,11 +73,12 @@ class ThreeRenderView implements ThreeRenderViewPort {
   private readonly sceneView: ThreeSceneView;
   private readonly lifecycle: ReturnType<typeof createBoundViewLifecycle>;
   private readonly inspector: PlaygroundSceneInspector;
+  private perfMonitor: DevPerfMonitor | null = null;
 
   constructor(renderer: GameRenderer, sceneView: ThreeSceneView) {
     this.renderer = renderer;
     this.sceneView = sceneView;
-    this.lifecycle = createBoundViewLifecycle(renderer, sceneView);
+    this.lifecycle = createBoundViewLifecycle(renderer, sceneView, () => this.perfMonitor);
     this.inspector = new PlaygroundSceneInspector(sceneView);
   }
 
@@ -156,6 +170,28 @@ class ThreeRenderView implements ThreeRenderViewPort {
 
   getCameraArmTelemetry(): CameraArmTelemetry {
     return this.sceneView.getCameraArmTelemetry();
+  }
+
+  createPerfMonitor(container?: HTMLElement): DevPerfMonitor {
+    this.perfMonitor?.dispose();
+    const raw = createDevPerfMonitor({
+      backend: this.renderer.backend,
+      getContext: () => this.renderer.getGlContext(),
+      ...(container === undefined ? {} : { container }),
+    });
+    const managed: DevPerfMonitor = {
+      start: () => raw.start(),
+      begin: () => raw.begin(),
+      end: () => raw.end(),
+      getSnapshot: () => raw.getSnapshot(),
+      setVisible: (visible) => raw.setVisible(visible),
+      dispose: () => {
+        if (this.perfMonitor === managed) this.perfMonitor = null;
+        raw.dispose();
+      },
+    };
+    this.perfMonitor = managed;
+    return managed;
   }
 
   dispose(): void {

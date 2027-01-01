@@ -139,6 +139,7 @@ test("Dev workbench layout, rail Schema popover, frosted popups, and outliner se
       "toggle-grid",
       "toggle-spawn",
       "toggle-triggers",
+      "toggle-perf",
       "btn-open-import",
       "btn-open-export",
       "btn-health-popover",

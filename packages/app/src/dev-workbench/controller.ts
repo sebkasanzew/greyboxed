@@ -19,6 +19,8 @@ import type {
 } from "../ui/workbench-port";
 import {
   bindInspectPointerAndDrop,
+  createPerfToggleController,
+  type PerfToggleHandle,
   readPreferredTool,
   savePreferredTool,
   writeClipboardText,
@@ -42,6 +44,7 @@ export class DevWorkbenchController {
   private readonly overlayEl: HTMLDivElement;
   private readonly entityOverlay: SceneEntityOverlay;
   private readonly uiHandle: DevWorkbenchUiHandle;
+  private readonly perfToggle: PerfToggleHandle;
   private readonly unbindPointerAndDrop: () => void;
 
   private mode: ViewMode = "inspect";
@@ -96,6 +99,9 @@ export class DevWorkbenchController {
       },
     });
 
+    const push = (): void => this.pushSnapshot();
+    const getReplay = (): RenderFrame | null => (this.mode === "inspect" ? this.latestFrame : null);
+    this.perfToggle = createPerfToggleController(host.view, this.container, push, getReplay);
     const actions = this.createActions(glb);
     host.view.setDebugOverlays(this.overlays);
     this.mode = "inspect";
@@ -140,6 +146,7 @@ export class DevWorkbenchController {
   }
 
   dispose(): void {
+    this.perfToggle.dispose();
     this.unbindPointerAndDrop();
     this.entityOverlay.dispose();
     this.uiHandle.dispose();
@@ -174,6 +181,9 @@ export class DevWorkbenchController {
         this.overlays = { ...this.overlays, ...partial };
         this.host.view.setDebugOverlays(this.overlays);
         this.pushSnapshot();
+      },
+      setPerfEnabled: (enabled) => {
+        this.perfToggle.setEnabled(enabled);
       },
       selectEntity: pick,
       setPreferredTool: (tool) => {
@@ -210,6 +220,7 @@ export class DevWorkbenchController {
       state: this.state,
       statusMessage: this.statusMessage,
       overlays: this.overlays,
+      perfEnabled: this.perfToggle.isEnabled(),
       latestFrame: this.latestFrame,
       lastEventText: this.lastEventText,
       backend: this.host.view.backend,
