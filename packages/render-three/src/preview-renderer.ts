@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFAssetLoader } from "./asset-loader";
+import { analyzeFramebufferPixels, type PixelReadableGlContext } from "./scene-diagnostics";
 
 export interface PreviewRenderTelemetry {
   readonly nonBlankPixelCoverage: number;
@@ -8,7 +9,7 @@ export interface PreviewRenderTelemetry {
 }
 
 const BG_HEX = 0x1e293b;
-const BG_RGB: readonly [number, number, number] = [0x1e, 0x29, 0x3b];
+export const PREVIEW_BACKGROUND_RGB: readonly [number, number, number] = [0x1e, 0x29, 0x3b];
 
 function isColliderObject(obj: THREE.Object3D): boolean {
   const lower = obj.name.trim().toLowerCase();
@@ -76,24 +77,17 @@ function createQuadrantCamera(
   return cam;
 }
 
-function measureNonBlankCoverage(
-  gl: WebGLRenderingContext | WebGL2RenderingContext,
+export function measureNonBlankCoverage(
+  gl: Pick<PixelReadableGlContext, "RGBA" | "UNSIGNED_BYTE" | "readPixels">,
   w: number,
   h: number,
 ): number {
+  if (w <= 0 || h <= 0) {
+    return 0;
+  }
   const pixels = new Uint8Array(w * h * 4);
   gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
-  let nonBg = 0;
-  const total = w * h;
-  for (let i = 0; i < pixels.length; i += 4) {
-    const dr = Math.abs((pixels[i] ?? 0) - BG_RGB[0]);
-    const dg = Math.abs((pixels[i + 1] ?? 0) - BG_RGB[1]);
-    const db = Math.abs((pixels[i + 2] ?? 0) - BG_RGB[2]);
-    if (dr + dg + db > 18) {
-      nonBg += 1;
-    }
-  }
-  return total > 0 ? nonBg / total : 0;
+  return analyzeFramebufferPixels(pixels, PREVIEW_BACKGROUND_RGB).nonBackgroundRatio;
 }
 
 export async function renderAssetContactSheet(
