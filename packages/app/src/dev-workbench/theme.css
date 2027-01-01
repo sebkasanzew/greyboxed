@@ -7,6 +7,7 @@
 
   --gb-surface: rgb(12 18 30 / 74%);
   --gb-surface-elevated: rgb(16 23 38 / 88%);
+  --gb-surface-popup: rgb(10 15 28 / 80%);
   --gb-surface-subtle: rgb(255 255 255 / 6%);
   --gb-surface-hover: rgb(255 255 255 / 12%);
   --gb-surface-active: rgb(56 189 248 / 20%);
@@ -15,12 +16,13 @@
   --gb-warn: #fbbf24;
   --gb-err: #f87171;
   --gb-text: #f1f5f9;
-  --gb-muted: #94a3b8;
+  --gb-muted: #a8b8ce;
   --gb-blur: blur(20px) saturate(145%);
+  --gb-blur-popup: blur(28px) saturate(165%);
   --gb-shadow: 0 14px 40px rgb(0 0 0 / 46%), inset 0 1px 0 rgb(255 255 255 / 8%);
   --gb-ring: 0 0 0 1px rgb(255 255 255 / 8%);
 
-  --ui-background: rgb(15 22 36 / 92%);
+  --ui-background: var(--gb-surface-popup);
   --ui-foreground: var(--gb-text);
   --ui-muted: var(--gb-surface-subtle);
   --ui-muted-foreground: var(--gb-muted);

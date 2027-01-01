@@ -1,13 +1,12 @@
 /* Variant D — Hybrid Layout */
-.gbd-schema-pill {
-  position: fixed;
-  top: 14px;
-  left: 14px;
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 6px;
-  border-radius: 999px;
-  z-index: 24;
+.gbd-schema-popover {
+  display: contents;
+}
+
+.gbd-schema-btn {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0 10px;
 }
 
 .gbd-schema-label {
@@ -17,6 +16,7 @@
 }
 
 .gbd-schema-count {
+  margin-left: auto;
   font-size: 10px;
   font-weight: 650;
   color: var(--gb-muted);
@@ -36,14 +36,14 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 8px;
-  border-radius: 999px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 999px 0 0 999px;
   max-width: calc(100vw - 240px);
 }
 
 .gbd-rail-body {
   width: min(176px, 34vw);
-  max-height: calc(100vh - 340px);
+  max-height: calc(100vh - 384px);
   overflow-y: auto;
   border-radius: 16px;
   padding: 11px;
@@ -56,17 +56,17 @@
   margin-top: 3px;
 }
 
-.gbd-rail-body .gb-row-wrap {
+.gbd-rail-body > .gb-col > .gb-row-wrap {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
 
-.gbd-rail-body .gb-row-wrap ui-button {
+.gbd-rail-body > .gb-col > .gb-row-wrap ui-button {
   display: flex;
 }
 
-.gbd-rail-body .gb-row-wrap .gb-btn {
+.gbd-rail-body > .gb-col > .gb-row-wrap .gb-btn {
   width: 100%;
   padding: 0 4px;
 }

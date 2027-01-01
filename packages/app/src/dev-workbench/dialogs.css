@@ -2,38 +2,43 @@
 [data-slot="drawer-backdrop"] {
   pointer-events: auto;
   background: rgb(2 6 23 / 62%);
-  backdrop-filter: blur(6px);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
 }
 
-[data-slot="dialog-content"] {
+ui-dialog-content,
+[data-slot="dialog-content"],
+ui-drawer-content,
+[data-slot="drawer-content"] {
   pointer-events: auto;
-  width: min(720px, 94vw);
-  max-height: 90vh;
   overflow-y: auto;
-  margin: auto;
   padding: 18px;
   border: 0;
-  border-radius: 18px;
-  background: var(--gb-surface-elevated);
-  backdrop-filter: var(--gb-blur);
-  box-shadow: var(--ui-shadow);
+  background: var(--gb-surface-popup);
+  backdrop-filter: var(--gb-blur-popup);
+  -webkit-backdrop-filter: var(--gb-blur-popup);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 64%),
+    inset 0 1px 0 rgb(255 255 255 / 12%),
+    0 0 0 1px rgb(255 255 255 / 10%);
   color: var(--gb-text);
 }
 
+ui-dialog-content,
+[data-slot="dialog-content"] {
+  width: min(720px, 94vw);
+  max-height: 90vh;
+  margin: auto;
+  border-radius: 18px;
+}
+
+ui-drawer-content,
 [data-slot="drawer-content"] {
-  pointer-events: auto;
   width: min(640px, 96vw);
   max-width: 96vw;
   height: 100dvh;
-  overflow-y: auto;
   margin-left: auto;
-  padding: 18px;
-  border: 0;
   border-radius: 18px 0 0 18px;
-  background: var(--gb-surface-elevated);
-  backdrop-filter: var(--gb-blur);
-  box-shadow: var(--ui-shadow);
-  color: var(--gb-text);
   display: flex;
   flex-direction: column;
   gap: 12px;

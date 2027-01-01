@@ -40,7 +40,11 @@
   padding: 0;
   transition:
     background-color 140ms ease,
-    color 140ms ease;
+    color 140ms ease,
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    min-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gb-island-toggle:hover {
@@ -69,14 +73,21 @@
   top: 14px;
   left: 50%;
   transform: translateX(-50%);
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 0;
+}
+
+.gb-island[data-edge="top"] .gb-island-toggle-wrap {
+  align-items: stretch;
 }
 
 .gb-island[data-edge="top"] .gb-island-toggle {
-  width: 34px;
-  height: 18px;
+  width: 32px;
+  height: auto;
+  min-height: 42px;
+  border-radius: 0 999px 999px 0;
+  border-left: 1px solid rgb(255 255 255 / 8%);
 }
 
 .gb-island[data-edge="top"][data-collapsed="true"] .gb-island-body {
@@ -84,24 +95,34 @@
 }
 
 .gb-island[data-edge="top"][data-collapsed="true"] .gb-island-toggle-wrap {
-  transform: translateY(calc(-1 * (var(--gb-body-size, 42px) + 10px)));
+  transform: translateY(-14px);
+}
+
+.gb-island[data-edge="top"][data-collapsed="true"] .gb-island-toggle {
+  width: 40px;
+  min-height: 22px;
+  height: 22px;
+  border-radius: 0 0 10px 10px;
+  border-left: 0;
 }
 
 .gb-island[data-edge="left"] {
-  top: 64px;
+  top: 14px;
   left: 14px;
   flex-direction: row;
   align-items: flex-start;
-  gap: 5px;
+  gap: 0;
 }
 
 .gb-island[data-edge="left"] .gb-island-toggle-wrap {
-  margin-top: 10px;
+  margin-top: 16px;
 }
 
 .gb-island[data-edge="left"] .gb-island-toggle {
-  width: 18px;
-  height: 34px;
+  width: 20px;
+  height: 40px;
+  border-radius: 0 10px 10px 0;
+  border-left: 1px solid rgb(255 255 255 / 8%);
 }
 
 .gb-island[data-edge="left"][data-collapsed="true"] .gb-island-body {
@@ -109,7 +130,11 @@
 }
 
 .gb-island[data-edge="left"][data-collapsed="true"] .gb-island-toggle-wrap {
-  transform: translateX(calc(-1 * (var(--gb-body-size, 176px) + 11px)));
+  transform: translateX(calc(-1 * (var(--gb-body-size, 176px) + 14px)));
+}
+
+.gb-island[data-edge="left"][data-collapsed="true"] .gb-island-toggle {
+  border-left: 0;
 }
 
 .gb-island[data-edge="bottom"] {
@@ -118,12 +143,18 @@
   bottom: var(--gb-edge-inset);
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 0;
+}
+
+.gb-island[data-edge="bottom"] .gb-island-toggle-wrap {
+  margin-left: 16px;
 }
 
 .gb-island[data-edge="bottom"] .gb-island-toggle {
-  width: 34px;
-  height: 18px;
+  width: 40px;
+  height: 20px;
+  border-radius: 10px 10px 0 0;
+  border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
 
 .gb-island[data-edge="bottom"][data-collapsed="true"] .gb-island-body {
@@ -131,12 +162,17 @@
 }
 
 .gb-island[data-edge="bottom"][data-collapsed="true"] .gb-island-toggle-wrap {
-  transform: translateY(calc(var(--gb-body-size, 120px) + var(--gb-edge-inset) - 6px));
+  transform: translateY(calc(var(--gb-body-size, 120px) + var(--gb-edge-inset)));
+}
+
+.gb-island[data-edge="bottom"][data-collapsed="true"] .gb-island-toggle {
+  border-bottom: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .gb-island-body,
   .gb-island-toggle-wrap,
+  .gb-island-toggle,
   .gb-island-chevron {
     transition-duration: 1ms;
   }
