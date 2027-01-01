@@ -5,7 +5,6 @@ import {
   type RenderFrame,
   type SceneDiagnostics,
   type SimulationEvent,
-  selectPrimaryPlayer,
   type Tick,
 } from "@greyboxed/contracts";
 import {
@@ -14,11 +13,11 @@ import {
   GridHelper,
   HemisphereLight,
   type Object3D,
-  PerspectiveCamera,
+  type PerspectiveCamera,
   Scene,
-  Vector3,
 } from "three";
 import { GLTFAssetLoader, type GlbSceneLoader } from "./asset-loader";
+import { FollowCameraRig } from "./camera-rig";
 import {
   computeSceneDiagnostics,
   SCENE_BACKGROUND_HEX,
@@ -33,25 +32,18 @@ const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
   framebuffer: null,
 };
 
-const CAMERA_DISTANCE = 10;
-const CAMERA_BASE_HEIGHT = 6.5;
-const CAMERA_PITCH_HEIGHT_SCALE = 3;
-const CAMERA_LOOK_OFFSET = new Vector3(0, 0.5, 0);
-const CAMERA_DAMPING_RATE = 9;
 const EVENT_HIGHLIGHT_SECONDS = 0.16;
 
 export class ThreeSceneView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
+  private readonly cameraRig: FollowCameraRig;
   private readonly assetLoader: GlbSceneLoader;
   private readonly keyLight: DirectionalLight;
   private readonly staticVisuals: ManagedVisual[] = [];
   private gridHelper: GridHelper | undefined;
   private readonly entityVisuals = new Map<EntityId, ManagedVisual>();
   private readonly highlightTimers = new Map<EntityId, number>();
-  private readonly desiredCameraPos = new Vector3();
-  private readonly lookTarget = new Vector3();
-  private cameraInitialized = false;
   private latestTick: Tick = INITIAL_TICK;
 
   constructor(level: LevelConfig, assetLoader: GlbSceneLoader = new GLTFAssetLoader()) {
@@ -59,8 +51,8 @@ export class ThreeSceneView {
     this.scene = new Scene();
     this.scene.background = new Color(SCENE_BACKGROUND_HEX);
 
-    this.camera = new PerspectiveCamera(55, 16 / 9, 0.1, 200);
-    this.camera.position.set(0, CAMERA_BASE_HEIGHT, CAMERA_DISTANCE);
+    this.cameraRig = new FollowCameraRig();
+    this.camera = this.cameraRig.camera;
 
     const hemiLight = new HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
     this.scene.add(hemiLight);
@@ -78,7 +70,7 @@ export class ThreeSceneView {
 
   setLevel(level: LevelConfig): void {
     this.clearLevel();
-    this.cameraInitialized = false;
+    this.cameraRig.reset();
     this.buildLevel(level);
   }
 
@@ -114,36 +106,8 @@ export class ThreeSceneView {
       }
     }
 
-    this.updateCamera(frame);
+    this.cameraRig.update(frame);
     this.updateVisualFrames(frame);
-  }
-
-  private updateCamera(frame: RenderFrame): void {
-    const player = selectPrimaryPlayer(frame.entities);
-    if (player === undefined) {
-      return;
-    }
-    const yaw = player.state.lookYaw;
-    const pitch = player.state.lookPitch;
-    this.desiredCameraPos.set(
-      player.position.x + Math.sin(yaw) * CAMERA_DISTANCE,
-      player.position.y + CAMERA_BASE_HEIGHT - Math.sin(pitch) * CAMERA_PITCH_HEIGHT_SCALE,
-      player.position.z + Math.cos(yaw) * CAMERA_DISTANCE,
-    );
-
-    const smoothing =
-      !this.cameraInitialized || frame.dtSeconds <= 0
-        ? 1
-        : 1 - Math.exp(-CAMERA_DAMPING_RATE * frame.dtSeconds);
-    this.camera.position.lerp(this.desiredCameraPos, smoothing);
-    this.cameraInitialized = true;
-
-    this.lookTarget.set(
-      player.position.x + CAMERA_LOOK_OFFSET.x,
-      player.position.y + CAMERA_LOOK_OFFSET.y,
-      player.position.z + CAMERA_LOOK_OFFSET.z,
-    );
-    this.camera.lookAt(this.lookTarget);
   }
 
   private updateVisualFrames(frame: RenderFrame): void {
@@ -158,11 +122,7 @@ export class ThreeSceneView {
   }
 
   resize(width: number, height: number): void {
-    if (width <= 0 || height <= 0) {
-      return;
-    }
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    this.cameraRig.resize(width, height);
   }
 
   inspectScene(telemetry: SceneRenderTelemetry = DEFAULT_TELEMETRY): SceneDiagnostics {
@@ -234,7 +194,7 @@ export class ThreeSceneView {
   private processEvents(events: readonly SimulationEvent[]): void {
     for (const event of events) {
       if (event.type === "world_reset") {
-        this.cameraInitialized = false;
+        this.cameraRig.reset();
         this.highlightTimers.clear();
       } else if (event.type === "jumped" || event.type === "landed") {
         this.highlightTimers.set(event.entityId, EVENT_HIGHLIGHT_SECONDS);

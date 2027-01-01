@@ -14,9 +14,10 @@ import {
   vec3Meters,
   vec3MetersPerSecond,
 } from "@greyboxed/contracts";
-import { DirectionalLight, GridHelper, Mesh } from "three";
-import { describe, expect, it } from "vitest";
+import { DirectionalLight, GridHelper, Material, Mesh } from "three";
+import { describe, expect, it, vi } from "vitest";
 import { ThreeSceneView } from "../src";
+import { flushMicrotasks, makeAnimatedScene, makeBeaconFrame } from "./glb-test-helpers";
 
 function makePlayerFrame(
   t: number,
@@ -119,6 +120,43 @@ describe("ThreeSceneView.setLevel", () => {
     // Next frame snaps camera immediately to new spawn instead of lerping from x=12
     view.applyFrame(makePlayerFrame(0, -4, 1.5));
     expect(view.camera.position.x).toBeCloseTo(-4, 5);
+
+    view.dispose();
+  });
+
+  it("disposes GLB visuals, geometries, materials, and animation mixers on setLevel", async () => {
+    const animated = makeAnimatedScene();
+    const geomDispose = vi.spyOn(animated.body.geometry, "dispose");
+    const matDispose =
+      animated.body.material instanceof Material
+        ? vi.spyOn(animated.body.material, "dispose")
+        : undefined;
+    expect(matDispose).toBeDefined();
+    const loader = {
+      loadScene: vi.fn(() => Promise.resolve(animated.scene)),
+      loadAsset: vi.fn(() =>
+        Promise.resolve({ scene: animated.scene, animations: animated.clips }),
+      ),
+    };
+
+    const view = new ThreeSceneView(DEFAULT_LEVEL_CONFIG, loader);
+    view.applyFrame(makeBeaconFrame(1, 0.25, 0, { clip: "idle", loop: true }));
+    await flushMicrotasks();
+    view.applyFrame(makeBeaconFrame(2, 0.25, 0, { clip: "idle", loop: true }));
+    const yBeforeSwitch = animated.body.position.y;
+    expect(yBeforeSwitch).toBeGreaterThan(0);
+
+    view.setLevel({ ...DEFAULT_LEVEL_CONFIG, id: "next-after-glb" });
+
+    expect(geomDispose).toHaveBeenCalledTimes(1);
+    expect(matDispose).toHaveBeenCalledTimes(1);
+    expect(animated.scene.parent).toBeNull();
+    // stopAllAction() resets the animated property to its rest value
+    expect(animated.body.position.y).toBe(0);
+
+    // Advancing frames on the new level must not advance the disposed mixer
+    view.applyFrame(makePlayerFrame(1, 0, 0.6));
+    expect(animated.body.position.y).toBe(0);
 
     view.dispose();
   });
