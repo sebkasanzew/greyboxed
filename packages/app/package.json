@@ -11,7 +11,9 @@
   "dependencies": {
     "@greyboxed/contracts": "workspace:*",
     "@greyboxed/render-three": "workspace:*",
-    "@greyboxed/sim": "workspace:*"
+    "@greyboxed/sim": "workspace:*",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/web": "0.1.0-beta.26"
   },
   "devDependencies": {
     "vite": "8.4.6"

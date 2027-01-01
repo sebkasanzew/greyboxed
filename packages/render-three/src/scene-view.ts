@@ -141,6 +141,23 @@ export class ThreeSceneView {
     });
   }
 
+  getEntityVisualRoot(id: string): Object3D | undefined {
+    for (const [entityId, visual] of this.entityVisuals) {
+      if (entityId === id) {
+        return visual.root;
+      }
+    }
+    return undefined;
+  }
+
+  getEntityVisualEntries(): readonly (readonly [EntityId, Object3D])[] {
+    const entries: (readonly [EntityId, Object3D])[] = [];
+    for (const [entityId, visual] of this.entityVisuals) {
+      entries.push([entityId, visual.root]);
+    }
+    return entries;
+  }
+
   dispose(): void {
     this.clearLevel();
   }

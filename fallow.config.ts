@@ -6,6 +6,7 @@ export default defineConfig({
     "fallow.config.ts",
     "scripts/*.ts",
     "packages/app/src/preview-main.ts",
+    "packages/app/src/playground-ui-sdk-main.ts",
     "playwright.config.ts",
     "vitest.config.ts",
     "stryker.config.mjs",
