@@ -4,12 +4,7 @@ import type { MountedDevWorkbench } from "./dev-workbench/mount";
 import type { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
 import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
-import {
-  type DevWorkbenchUiAdapter,
-  type GreyboxedDevController,
-  isWorkbenchVariantId,
-  type WorkbenchVariantId,
-} from "./ui/workbench-port";
+import type { DevWorkbenchUiAdapter, GreyboxedDevController } from "./ui/workbench-port";
 
 export function resolveInitialLevel(defaultLevelId: string | undefined): LevelConfig {
   if (defaultLevelId === COURTYARD_SAMPLE_LEVEL.id) {
@@ -20,20 +15,11 @@ export function resolveInitialLevel(defaultLevelId: string | undefined): LevelCo
 
 export function readDevQueryParams(win: Window): {
   readonly devRequested: boolean;
-  readonly variant: WorkbenchVariantId;
 } {
   const params = new URLSearchParams(win.location.search);
-  const rawVariant = params.get("variant")?.toUpperCase();
   return {
     devRequested: params.get("dev") === "1" || params.get("dev") === "true",
-    variant: isWorkbenchVariantId(rawVariant) ? rawVariant : "D",
   };
-}
-
-function syncVariantQueryParam(win: Window, variant: WorkbenchVariantId): void {
-  const url = new URL(win.location.href);
-  url.searchParams.set("variant", variant);
-  win.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 interface LazyDevHostHandle {
@@ -46,9 +32,7 @@ interface LazyDevHostHandle {
 
 function mountLazyWorkbench(
   ctx: Parameters<typeof createLazyDevHost>[0],
-  variant: WorkbenchVariantId,
   onMode: (mode: ViewMode) => void,
-  onVariant: (variant: WorkbenchVariantId) => void,
   onClose: () => void,
 ): Promise<MountedDevWorkbench> {
   return import("./dev-workbench/mount").then(({ mountDevWorkbench }) =>
@@ -61,24 +45,20 @@ function mountLazyWorkbench(
         getCurrentLevel: ctx.getCurrentLevel,
         loadLevel: ctx.loadLevel,
         onModeChange: onMode,
-        onVariantChange: onVariant,
         onClose,
       },
-      variant,
       ctx.customAdapter,
     ),
   );
 }
 
 export function createLazyDevHost(ctx: {
-  readonly win: Window;
   readonly root: HTMLElement;
   readonly canvas: HTMLCanvasElement;
   readonly reticle: HTMLElement;
   readonly view: ThreeRenderViewPort;
   readonly input: KeyboardInputSource;
   readonly runtime: string;
-  readonly initialVariant: WorkbenchVariantId;
   readonly customAdapter: DevWorkbenchUiAdapter | undefined;
   readonly isDisposed: () => boolean;
   readonly getCurrentLevel: () => LevelConfig;
@@ -88,7 +68,6 @@ export function createLazyDevHost(ctx: {
 }): LazyDevHostHandle {
   let devOpen = false;
   let devLoading: Promise<void> | null = null;
-  let activeVariant: WorkbenchVariantId = ctx.initialVariant;
   let devMode: ViewMode = "playtest";
   let mountedDev: MountedDevWorkbench | null = null;
 
@@ -103,32 +82,16 @@ export function createLazyDevHost(ctx: {
     ctx.view.setViewMode("playtest");
   };
 
-  const applyRequestedVariant = (requestedVariant?: WorkbenchVariantId): void => {
-    if (requestedVariant === undefined) return;
-    activeVariant = requestedVariant;
-    syncVariantQueryParam(ctx.win, activeVariant);
-  };
-
-  const open = async (requestedVariant?: WorkbenchVariantId): Promise<void> => {
-    if (ctx.isDisposed()) return;
-    applyRequestedVariant(requestedVariant);
-    if (mountedDev !== null) {
-      mountedDev.controller.setVariant(activeVariant);
-      return;
-    }
+  const open = async (): Promise<void> => {
+    if (ctx.isDisposed() || mountedDev !== null) return;
     if (devLoading === null) {
       devOpen = true;
       devLoading = mountLazyWorkbench(
         ctx,
-        activeVariant,
         (mode) => {
           devMode = mode;
           ctx.reticle.hidden = mode === "inspect";
           ctx.input.setEnabled(mode === "playtest");
-        },
-        (variant) => {
-          activeVariant = variant;
-          syncVariantQueryParam(ctx.win, variant);
         },
         close,
       )
@@ -152,13 +115,7 @@ export function createLazyDevHost(ctx: {
     open,
     close,
     toggle: () => (devOpen || mountedDev !== null ? Promise.resolve(close()) : open()),
-    setVariant(variant: WorkbenchVariantId): void {
-      activeVariant = variant;
-      syncVariantQueryParam(ctx.win, variant);
-      mountedDev?.controller.setVariant(variant);
-    },
     isOpen: () => mountedDev !== null,
-    getVariant: () => activeVariant,
   };
 
   return {

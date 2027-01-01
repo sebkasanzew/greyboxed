@@ -16,30 +16,8 @@ import {
   readPreferredTool,
 } from "../src/dev-workbench/controller-helpers";
 import { formatLintBadge } from "../src/dev-workbench/inspector-panels";
-import {
-  isWorkbenchVariantId,
-  stepWorkbenchVariant,
-  WORKBENCH_VARIANTS,
-} from "../src/ui/workbench-port";
 
 describe("replaceable dev workbench port & helpers", () => {
-  it("validates and wraps across A/B/C/D prototype variants cleanly", () => {
-    expect(WORKBENCH_VARIANTS).toEqual(["A", "B", "C", "D"]);
-    expect(isWorkbenchVariantId("A")).toBe(true);
-    expect(isWorkbenchVariantId("B")).toBe(true);
-    expect(isWorkbenchVariantId("C")).toBe(true);
-    expect(isWorkbenchVariantId("D")).toBe(true);
-    expect(isWorkbenchVariantId("E")).toBe(false);
-    expect(isWorkbenchVariantId(null)).toBe(false);
-
-    expect(stepWorkbenchVariant("A", 1)).toBe("B");
-    expect(stepWorkbenchVariant("B", 1)).toBe("C");
-    expect(stepWorkbenchVariant("C", 1)).toBe("D");
-    expect(stepWorkbenchVariant("D", 1)).toBe("A");
-    expect(stepWorkbenchVariant("A", -1)).toBe("D");
-    expect(stepWorkbenchVariant("D", -1)).toBe("C");
-  });
-
   it("formats level stats, lint badges, preferred DCC tool, and empty/live telemetry", () => {
     const stats = buildLevelStats(DEFAULT_LEVEL_CONFIG);
     expect(stats.find(([key]) => key === "Static")?.[1]).toBe(

@@ -1,5 +1,4 @@
-[data-slot="dialog-backdrop"],
-[data-slot="drawer-backdrop"] {
+[data-slot="dialog-backdrop"] {
   pointer-events: auto;
   background: rgb(2 6 23 / 62%);
   backdrop-filter: blur(8px);
@@ -7,9 +6,7 @@
 }
 
 ui-dialog-content,
-[data-slot="dialog-content"],
-ui-drawer-content,
-[data-slot="drawer-content"] {
+[data-slot="dialog-content"] {
   pointer-events: auto;
   overflow-y: auto;
   padding: 18px;
@@ -22,26 +19,10 @@ ui-drawer-content,
     inset 0 1px 0 rgb(255 255 255 / 12%),
     0 0 0 1px rgb(255 255 255 / 10%);
   color: var(--gb-text);
-}
-
-ui-dialog-content,
-[data-slot="dialog-content"] {
   width: min(720px, 94vw);
   max-height: 90vh;
   margin: auto;
   border-radius: 18px;
-}
-
-ui-drawer-content,
-[data-slot="drawer-content"] {
-  width: min(640px, 96vw);
-  max-width: 96vw;
-  height: 100dvh;
-  margin-left: auto;
-  border-radius: 18px 0 0 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 
 .gb-guide-steps {

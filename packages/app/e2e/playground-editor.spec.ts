@@ -66,21 +66,21 @@ async function selectLevelByClick(page: Page, targetId: string): Promise<void> {
     .toBe(targetId);
 }
 
-async function assertNoOverlapWithSwitcher(page: Page, testId: string): Promise<void> {
-  const switcherBox = await page.getByTestId("prototype-switcher").boundingBox();
-  const targetBox = await page.getByTestId(testId).boundingBox();
-  expect(switcherBox).not.toBeNull();
-  expect(targetBox).not.toBeNull();
-  if (switcherBox === null || targetBox === null) return;
+async function assertNoPairOverlap(page: Page, idA: string, idB: string): Promise<void> {
+  const boxA = await page.getByTestId(idA).boundingBox();
+  const boxB = await page.getByTestId(idB).boundingBox();
+  expect(boxA).not.toBeNull();
+  expect(boxB).not.toBeNull();
+  if (boxA === null || boxB === null) return;
   const separated =
-    targetBox.x + targetBox.width <= switcherBox.x + 1 ||
-    switcherBox.x + switcherBox.width <= targetBox.x + 1 ||
-    targetBox.y + targetBox.height <= switcherBox.y + 1 ||
-    switcherBox.y + switcherBox.height <= targetBox.y + 1;
+    boxA.x + boxA.width <= boxB.x + 1 ||
+    boxB.x + boxB.width <= boxA.x + 1 ||
+    boxA.y + boxA.height <= boxB.y + 1 ||
+    boxB.y + boxB.height <= boxA.y + 1;
   expect(separated).toBe(true);
 }
 
-test("switches all 4 /prototype variants from default D, keeps level ui-select clickable", async ({
+test("mounts default hybrid workbench without switcher, keeps level ui-select and outliner clickable", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -96,6 +96,11 @@ test("switches all 4 /prototype variants from default D, keeps level ui-select c
   await page.goto("/playground-editor.html");
   await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("variant-d-root")).toBeVisible();
+  await Promise.all(
+    ["prototype-switcher", "variant-a-root", "variant-b-root", "variant-c-root"].map((id) =>
+      expect(page.getByTestId(id)).toHaveCount(0),
+    ),
+  );
   await expect
     .poll(async () => (await readSpikeState(page))?.schemaValid ?? false, { timeout: 10_000 })
     .toBe(true);
@@ -107,45 +112,24 @@ test("switches all 4 /prototype variants from default D, keeps level ui-select c
     ),
   );
 
-  // Cycle D -> A -> B -> C -> D via floating switcher & Arrow keys, verifying URL ?variant= sync
-  await page.getByTestId("btn-variant-next").click();
-  await expect(page.getByTestId("variant-a-root")).toBeVisible();
-  expect(page.url()).toContain("variant=A");
-
   // Real click on @ui-sdk/web <ui-select> at 1280x720
   await selectLevelByClick(page, "stepping-stones");
   expect((await readSpikeState(page))?.objectCount).toBe(6);
   await selectLevelByClick(page, "courtyard");
   expect((await readSpikeState(page))?.triggerCount).toBe(3);
 
-  // Read-only outliner + gb_* inspection inside Variant A sheet
+  // Read-only outliner + gb_* inspection inside hybrid workbench popover
+  await page.getByTestId("btn-outliner-popover").click();
   await page.getByTestId("outliner-item-elevator-center").click();
   await expect(page.getByTestId("selected-id")).toHaveText("PLAT_elevator-center");
   await expect(page.getByTestId("custom-props-box")).toContainText("gb_platform_axis");
+  await page.keyboard.press("Escape");
 
-  await page.getByTestId("btn-variant-next").click();
-  await expect(page.getByTestId("variant-b-root")).toBeVisible();
-  expect(page.url()).toContain("variant=B");
-  await selectLevelByClick(page, "courtyard-pillars");
-
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByTestId("variant-c-root")).toBeVisible();
-  expect(page.url()).toContain("variant=C");
-  await selectLevelByClick(page, "courtyard");
-
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByTestId("variant-d-root")).toBeVisible();
-  expect(page.url()).toContain("variant=D");
-
-  // Verify responsive clickability & zero switcher overlap at narrow 820x720
+  // Verify responsive clickability & zero overlap at narrow 820x720
   await page.setViewportSize({ width: 820, height: 720 });
-  await assertNoOverlapWithSwitcher(page, "btn-health-popover");
-  await assertNoOverlapWithSwitcher(page, "island-inspector-body");
+  await assertNoPairOverlap(page, "island-rail-body", "island-top-body");
+  await assertNoPairOverlap(page, "island-rail-body", "island-inspector-body");
   await selectLevelByClick(page, "stepping-stones");
-
-  await page.getByTestId("variant-option-C").click();
-  await expect(page.getByTestId("variant-c-root")).toBeVisible();
-  await assertNoOverlapWithSwitcher(page, "btn-health-popover");
   await selectLevelByClick(page, "courtyard");
 
   expect(consoleErrors).toEqual([]);
@@ -200,15 +184,14 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
   expect(glbBytes.readUInt32LE(0)).toBe(0x46546c67);
   await page.getByTestId("btn-close-export").click();
 
-  // Switch to Variant B (<ui-drawer>) and verify Import .glb… remembers UE5 + re-imports cleanly
-  await page.getByTestId("variant-option-B").click();
-  await expect(page.getByTestId("variant-b-root")).toBeVisible();
+  // Verify Import .glb… remembers UE5 and re-imports the exported .glb cleanly
   await selectLevelByClick(page, "courtyard-pillars");
   expect((await readSpikeState(page))?.triggerCount).toBe(0);
 
   await page.getByTestId("btn-open-import").click();
   await expect(page.getByTestId("dialog-import-glb")).toBeVisible();
   await expect(page.getByTestId("import-guide-body").locator("svg")).toBeVisible();
+  await expect(page.getByTestId("import-guide-body")).toContainText("100 cm");
   await page.getByTestId("import-tab-blender").click();
   await expect(page.getByTestId("import-guide-body")).toContainText("+Y Up");
 
@@ -223,8 +206,7 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
   expect(reimported?.propCount).toBe(2);
   expect(reimported?.schemaValid).toBe(true);
 
-  // Switch back to Variant D and verify live Playtest ticks advance
-  await page.getByTestId("variant-option-D").click();
+  // Verify live Playtest ticks advance
   await page.getByTestId("btn-toggle-playtest").click();
   await expect
     .poll(async () => (await readSpikeState(page))?.mode ?? "", { timeout: 5_000 })

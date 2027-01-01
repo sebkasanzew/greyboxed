@@ -133,7 +133,7 @@ interface SwitchHandle {
   sync(checked: boolean): void;
 }
 
-export function createSwitchRow(
+function createSwitchRow(
   doc: Document,
   labelText: string,
   initial: boolean,

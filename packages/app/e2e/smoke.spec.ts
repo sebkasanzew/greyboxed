@@ -19,10 +19,9 @@ declare global {
   interface Window {
     __GREYBOXED_SCENE_DIAGNOSTICS__?: BrowserSceneDiagnostics;
     __GREYBOXED_DEV__?: {
-      open(variant?: "A" | "B" | "C" | "D"): Promise<void>;
+      open(): Promise<void>;
       close(): void;
       isOpen(): boolean;
-      getVariant(): "A" | "B" | "C" | "D";
     };
   }
 }
@@ -187,11 +186,11 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   expect(await page.evaluate(() => "__UI_SDK_AGENT__" in window)).toBe(false);
   expect(await page.evaluate(() => "__EDITOR_SPIKE_STATE__" in window)).toBe(false);
 
-  // Open via console command window.__GREYBOXED_DEV__.open("B") and close cleanly
+  // Open via console command window.__GREYBOXED_DEV__.open() and close cleanly
   await page.evaluate(async () => {
-    await window["__GREYBOXED_DEV__"]?.open("B");
+    await window["__GREYBOXED_DEV__"]?.open();
   });
-  await expect(page.getByTestId("variant-b-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
   await page.evaluate(() => {
     window["__GREYBOXED_DEV__"]?.close();
   });

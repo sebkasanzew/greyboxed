@@ -1,10 +1,5 @@
 import type { WorkbenchActions, WorkbenchSnapshot } from "../ui/workbench-port";
-import {
-  buildDccTabs,
-  buildPrefixTable,
-  createModalShell,
-  type GlbModalKind,
-} from "./dcc-guide-tabs";
+import { buildDccTabs, buildPrefixTable, createDialogShell } from "./dcc-guide-tabs";
 import { createActionButton, el, setElementProp } from "./ui-helpers";
 
 interface GlbModalsHandle {
@@ -40,7 +35,6 @@ function createFileInput(
 
 export function createGlbModals(
   doc: Document,
-  kind: GlbModalKind,
   initial: WorkbenchSnapshot,
   actions: WorkbenchActions,
 ): GlbModalsHandle {
@@ -51,9 +45,8 @@ export function createGlbModals(
   const glbInput = createFileInput(doc, ".glb", "input-import-glb", onFile);
   const jsonInput = createFileInput(doc, ".json,.level.json", "input-import-json", onFile);
 
-  const exp = createModalShell(
+  const exp = createDialogShell(
     doc,
-    kind,
     "dialog-export-glb",
     "Export .glb — External 3D Authoring",
     "Color-coded meshes with gb_* custom properties.",
@@ -97,9 +90,8 @@ export function createGlbModals(
   );
   exp.body.append(expActions, expStatus, expCliRow, expTabs.element);
 
-  const imp = createModalShell(
+  const imp = createDialogShell(
     doc,
-    kind,
     "dialog-import-glb",
     "Import .glb — Export Settings Checklist",
     "Drag a .glb onto the viewport anytime to hot-reload.",

@@ -3,17 +3,6 @@ import type { RoundTripReport } from "../level-gltf/browser-io";
 import type { SpatialLintFinding } from "../level-spatial-lint";
 import type { InspectedEntityKind } from "../playground-editor-state";
 
-export type WorkbenchVariantId = "A" | "B" | "C" | "D";
-
-export const WORKBENCH_VARIANTS: readonly WorkbenchVariantId[] = ["A", "B", "C", "D"];
-
-export const VARIANT_LABELS: Readonly<Record<WorkbenchVariantId, string>> = {
-  A: "Glass Pill",
-  B: "Command Rail",
-  C: "Corner Islands",
-  D: "Hybrid",
-};
-
 export type ExternalToolId = "blender" | "godot" | "ue5";
 
 interface OutlinerItemView {
@@ -58,7 +47,6 @@ export interface WorkbenchTelemetry {
 }
 
 export interface WorkbenchSnapshot {
-  readonly variant: WorkbenchVariantId;
   readonly mode: ViewMode;
   readonly levelId: string;
   readonly levels: readonly WorkbenchLevelOption[];
@@ -81,8 +69,6 @@ export interface WorkbenchSnapshot {
 }
 
 export interface WorkbenchActions {
-  setVariant(variant: WorkbenchVariantId): void;
-  cycleVariant(delta: 1 | -1): void;
   selectLevel(levelId: string): void;
   setMode(mode: ViewMode): void;
   setCameraPreset(preset: InspectCameraPreset): void;
@@ -117,27 +103,10 @@ export interface DevWorkbenchUiAdapter {
 }
 
 export interface GreyboxedDevController {
-  open(variant?: WorkbenchVariantId): Promise<void>;
+  open(): Promise<void>;
   close(): void;
   toggle(): Promise<void>;
-  setVariant(variant: WorkbenchVariantId): void;
   isOpen(): boolean;
-  getVariant(): WorkbenchVariantId;
-}
-
-export function isWorkbenchVariantId(
-  value: string | null | undefined,
-): value is WorkbenchVariantId {
-  return value === "A" || value === "B" || value === "C" || value === "D";
-}
-
-export function stepWorkbenchVariant(
-  current: WorkbenchVariantId,
-  delta: 1 | -1,
-): WorkbenchVariantId {
-  const index = WORKBENCH_VARIANTS.indexOf(current);
-  const nextIndex = (index + delta + WORKBENCH_VARIANTS.length) % WORKBENCH_VARIANTS.length;
-  return WORKBENCH_VARIANTS[nextIndex] ?? "D";
 }
 
 const EDITABLE_TAGS = new Set(["input", "textarea", "select"]);

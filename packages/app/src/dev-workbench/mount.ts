@@ -1,5 +1,5 @@
 import { createAppUiAgent } from "../ui/agent-bridge";
-import type { DevWorkbenchUiAdapter, WorkbenchVariantId } from "../ui/workbench-port";
+import type { DevWorkbenchUiAdapter } from "../ui/workbench-port";
 import { DevWorkbenchController, type DevWorkbenchHost } from "./controller";
 import { registerWorkbenchUiElements } from "./register-elements";
 import { createDefaultWorkbenchUiAdapter } from "./workbench-adapter";
@@ -25,14 +25,13 @@ function loadWorkbenchStyles(): Promise<unknown> {
  */
 export async function mountDevWorkbench(
   host: DevWorkbenchHost,
-  initialVariant: WorkbenchVariantId,
   customAdapter?: DevWorkbenchUiAdapter,
 ): Promise<MountedDevWorkbench> {
   // Create the @ui-sdk agent BEFORE mounting any @ui-sdk/web or gb-scene-entity elements.
   const uiAgent = createAppUiAgent();
   await Promise.all([loadWorkbenchStyles(), registerWorkbenchUiElements()]);
   const adapter = customAdapter ?? createDefaultWorkbenchUiAdapter();
-  const controller = new DevWorkbenchController(host, initialVariant, adapter);
+  const controller = new DevWorkbenchController(host, adapter);
 
   return {
     controller,

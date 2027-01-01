@@ -8,7 +8,7 @@ import {
   collectOutlinerEntries,
   type EditorDocumentState,
 } from "../playground-editor-state";
-import type { ExternalToolId, WorkbenchSnapshot, WorkbenchVariantId } from "../ui/workbench-port";
+import type { ExternalToolId, WorkbenchSnapshot } from "../ui/workbench-port";
 import { buildLevelStats, formatTelemetry } from "./controller-helpers";
 
 interface EditorSpikeState {
@@ -34,7 +34,6 @@ declare global {
 }
 
 export function buildWorkbenchSnapshot(input: {
-  readonly variant: WorkbenchVariantId;
   readonly mode: ViewMode;
   readonly state: EditorDocumentState;
   readonly statusMessage: string;
@@ -49,7 +48,6 @@ export function buildWorkbenchSnapshot(input: {
   readonly lastGlbReport: RoundTripReport | null;
 }): WorkbenchSnapshot {
   return {
-    variant: input.variant,
     mode: input.mode,
     levelId: input.state.draft.id,
     levels: BUILTIN_LEVELS.map((l) => ({ id: l.id, label: l.label, detail: l.detail })),

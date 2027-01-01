@@ -146,9 +146,9 @@ function createVariantDRail(
 }
 
 /**
- * Variant D — Hybrid (synthesized from A/B/C user feedback).
- * Top-center minimal hidable pill (A), left hidable rail (B) with Schema popover (C),
- * bottom-left mode-aware hidable Selected Entity (C) / Playtest Status Bar (A).
+ * Default hybrid `@ui-sdk/web` workbench layout:
+ * top-center minimal hidable pill, left hidable rail with Schema popover,
+ * and bottom-left mode-aware hidable Selected Entity / Playtest Status Bar.
  */
 export function mountVariantD(
   container: HTMLElement,
@@ -157,7 +157,7 @@ export function mountVariantD(
 ): DevWorkbenchUiHandle {
   const doc = container.ownerDocument;
   const root = el(doc, "div", "gb-variant-root", undefined, "variant-d-root");
-  const modals = createGlbModals(doc, "dialog", initial, actions);
+  const modals = createGlbModals(doc, initial, actions);
   const schema = createSchemaIndicator(doc);
 
   const topIsland = createHidableIsland(doc, {

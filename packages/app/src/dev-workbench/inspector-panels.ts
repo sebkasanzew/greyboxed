@@ -189,28 +189,6 @@ function renderHealthInto(
   );
 }
 
-export function createSwitchVariantSync(
-  controls: {
-    readonly levelSelect: { sync(levels: WorkbenchSnapshot["levels"], id: string): void };
-    readonly modeSwitch: { sync(checked: boolean): void };
-    readonly sceneControls: { sync(overlays: WorkbenchSnapshot["overlays"]): void };
-    readonly telemetry: { sync(snapshot: WorkbenchSnapshot): void };
-    readonly modals: { sync(snapshot: WorkbenchSnapshot): void };
-    readonly syncDocs: (snapshot: WorkbenchSnapshot) => void;
-  },
-  onExtra?: (snapshot: WorkbenchSnapshot) => void,
-): (snapshot: WorkbenchSnapshot) => void {
-  return (snapshot: WorkbenchSnapshot): void => {
-    controls.levelSelect.sync(snapshot.levels, snapshot.levelId);
-    controls.modeSwitch.sync(snapshot.mode === "playtest");
-    controls.sceneControls.sync(snapshot.overlays);
-    controls.telemetry.sync(snapshot);
-    controls.modals.sync(snapshot);
-    onExtra?.(snapshot);
-    controls.syncDocs(snapshot);
-  };
-}
-
 export function createTelemetryNodes(doc: Document): {
   readonly element: HTMLElement;
   sync(snapshot: WorkbenchSnapshot): void;
