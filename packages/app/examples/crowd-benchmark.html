@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed — Instanced Crowd Showcase</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+        background: #0f172a;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 16px;
+        background: #1e293b;
+        border-bottom: 1px solid #334155;
+      }
+      .back-link {
+        color: #7dd3fc;
+        text-decoration: none;
+        font-size: 12px;
+        padding: 4px 8px;
+        border: 1px solid #334155;
+        border-radius: 4px;
+      }
+      .back-link:hover {
+        border-color: #38bdf8;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      select {
+        background: #0f172a;
+        color: #f8fafc;
+        border: 1px solid #475569;
+        border-radius: 4px;
+        padding: 6px 10px;
+        font: inherit;
+        font-size: 12px;
+      }
+      #live-metrics {
+        padding: 8px 16px;
+        font-size: 12px;
+        background: #0b1220;
+        color: #7dd3fc;
+        border-bottom: 1px solid #1e293b;
+      }
+      #crowd-canvas {
+        display: block;
+        width: 100%;
+        flex: 1;
+        min-height: 480px;
+        background: #0f172a;
+      }
+      footer {
+        padding: 10px 16px;
+        font-size: 12px;
+        color: #94a3b8;
+        background: #1e293b;
+        border-top: 1px solid #334155;
+      }
+      footer code {
+        color: #e2e8f0;
+      }
+      .status {
+        margin-left: auto;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="back-link" href="/examples/">← Examples</a>
+      <strong>Instanced Crowd Showcase</strong>
+      <label>
+        Entities
+        <select id="entity-count" data-testid="entity-count">
+          <option value="100">100</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+          <option value="2000" selected>2000</option>
+        </select>
+      </label>
+      <span id="crowd-status" data-testid="crowd-status" class="status">initializing</span>
+    </header>
+    <div id="live-metrics" data-testid="live-metrics">initializing...</div>
+    <canvas id="crowd-canvas" data-testid="crowd-canvas"></canvas>
+    <footer>
+      Uses the winning template pipeline: <code>InstancedEntityPool</code>
+      (<code>THREE.InstancedMesh</code>) + zero-copy transferable stride-10
+      <code>Float32Array</code> ping-pong pool. See
+      <code>docs/research/high-entity-instancing-and-worker-transport.md</code> for the empirical
+      comparison.
+    </footer>
+    <script type="module" src="./crowd-benchmark-main.ts"></script>
+  </body>
+</html>

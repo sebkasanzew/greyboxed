@@ -5,5 +5,5 @@
     "types": []
   },
   "include": ["src/**/*.ts", "examples/**/*.ts"],
-  "exclude": ["src/**/*.worker.ts"]
+  "exclude": ["src/**/*.worker.ts", "examples/**/*.worker.ts"]
 }

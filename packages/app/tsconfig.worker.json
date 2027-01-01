@@ -4,5 +4,5 @@
     "lib": ["ES2023", "ES2026.TypedArrays", "WebWorker"],
     "types": []
   },
-  "include": ["src/**/*.worker.ts"]
+  "include": ["src/**/*.worker.ts", "examples/**/*.worker.ts"]
 }

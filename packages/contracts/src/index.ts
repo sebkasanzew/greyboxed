@@ -124,6 +124,13 @@ export {
   selectPrimaryPlayer,
 } from "./snapshot";
 export {
+  allocateTransformBuffer,
+  interpolateTransformBuffers,
+  packSnapshotsToFloat32,
+  packTransformsToFloat32,
+  TRANSFORM_STRIDE,
+} from "./transform-buffer";
+export {
   type EntityId,
   entityId,
   IDENTITY_QUAT,

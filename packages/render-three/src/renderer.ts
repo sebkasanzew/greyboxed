@@ -16,6 +16,18 @@ export interface ShadowCapableRenderer {
   dispose(): void | Promise<void>;
 }
 
+export function resizePerspectiveCamera(
+  camera: PerspectiveCamera,
+  width: number,
+  height: number,
+): void {
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+}
+
 export interface GameRenderer {
   readonly backend: RenderBackend;
   render(scene: Scene, camera: PerspectiveCamera): void;
