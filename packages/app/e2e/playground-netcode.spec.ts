@@ -66,7 +66,7 @@ test("runs automated latency matrix with zero rollback desyncs and zero runtime 
     pageErrors.push(error.message);
   });
 
-  await page.goto("/playground-netcode.html");
+  await page.goto("/examples/rollback-duel.html");
   const canvas = page.getByTestId("netcode-canvas");
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();

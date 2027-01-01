@@ -55,7 +55,13 @@ export function castGroundEntityInWorld(
   footRadius: number,
   maxCastDistance: number,
 ): EntityId | undefined {
-  const handle = castFootGroundColliderHandle(world, record, footOffsetY, footRadius, maxCastDistance);
+  const handle = castFootGroundColliderHandle(
+    world,
+    record,
+    footOffsetY,
+    footRadius,
+    maxCastDistance,
+  );
   return handle === null ? undefined : colliderOwners.get(handle);
 }
 

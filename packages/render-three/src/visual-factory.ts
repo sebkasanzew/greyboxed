@@ -51,7 +51,6 @@ export function applyEntityTransform(visual: ManagedVisual, entity: EntitySnapsh
   );
 }
 
-
 export function createVisual(spec: VisualSpec, loader: GlbSceneLoader): ManagedVisual {
   if (spec.shape === "glb") {
     return createGlbVisual(spec, loader);

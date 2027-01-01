@@ -115,7 +115,7 @@ interface PlayerKinematicsResult {
   readonly jumped: boolean;
 }
 
-function computePlayerKinematics(
+export function computePlayerKinematics(
   intent: PlayerIntent,
   moveSpeed: MetersPerSecond,
   jumpSpeed: MetersPerSecond,

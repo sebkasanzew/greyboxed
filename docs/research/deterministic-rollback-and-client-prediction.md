@@ -1,7 +1,7 @@
 # Deterministic Rollback & Client-Side Prediction in `greyboxed`
 
 Status: Research + Playground Spike (`feat/rollback-netcode-spike`)
-Interactive playground: `/playground-netcode.html` (`packages/app/playground-netcode.html`)
+Interactive playground: `/examples/rollback-duel.html` (`packages/app/examples/rollback-duel.html`)
 Automated verification: `packages/app/e2e/playground-netcode.spec.ts`
 
 ## Executive Summary
@@ -40,7 +40,7 @@ By contrast, client-side prediction without rollback (`naive-predict`) desynchro
   - [Rapier Serialization & Snapshots](https://rapier.rs/docs/user_guides/javascript/serialization/) (`world.takeSnapshot(): Uint8Array` and `World.restoreSnapshot(data: Uint8Array): World`).
   - Local type definitions: `packages/sim/node_modules/@dimforge/rapier3d-deterministic-compat/dist/pipeline/world.d.ts`, `dynamics/rigid_body_set.d.ts`, `geometry/collider_set.d.ts`.
 - Determinism rules observed:
-  - Cross-platform determinism requires the `enhanced-determinism` build (`@dimforge/rapier3d-deterministic-compat`, never the default package) and deterministic initial math / PRNG (`SeededPrng` with explicit `getState()` / `setState()` cursor snapshotting).
+  - Cross-platform determinism requires the `enhanced-determinism` build (`@dimforge/rapier3d-deterministic-compat`, never the default package) and deterministic initial math / PRNG (`SeededPrng` with explicit `stateCursor` / `restoreStateCursor()` cursor snapshotting).
   - Non-physics game state (`tick`, `prngState`, `peerAState`, `peerBState`) must be stored alongside `rapierBytes` in `RollbackBinaryState` and restored atomically.
 - **Wave 1 Rapier 0.21.0 Runtime Quirks (verified and guarded in `rollback-arena.ts` / `rollback-arena-helpers.ts`)**:
   1. `World.restoreSnapshot(corruptBytes)` returns `undefined`/`null` at runtime instead of throwing, despite its `.d.ts` return type of `World`. Always check `restoredCandidate === null || restoredCandidate === undefined` before touching the live world.
@@ -49,7 +49,7 @@ By contrast, client-side prediction without rollback (`naive-predict`) desynchro
 
 ## Empirical Benchmark Results (300 Ticks / Case, 60 Hz, Seed `2026`)
 
-Collected from `pnpm test:e2e` running `/playground-netcode.html` in headless Chromium (SwiftShader) via the automated 9-scenario matrix (`packages/app/src/rollback-matrix.ts`):
+Collected from `pnpm test:e2e` running `/examples/rollback-duel.html` in headless Chromium (SwiftShader) via the automated 9-scenario matrix (`packages/app/src/rollback-matrix.ts`):
 
 ### `chromium-local`
 
