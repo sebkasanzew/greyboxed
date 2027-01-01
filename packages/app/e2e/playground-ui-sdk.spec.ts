@@ -31,7 +31,7 @@ test("exposes 2D HUD and 3D entities via @ui-sdk agent bridge with zero errors",
     pageErrors.push(error.message);
   });
 
-  await page.goto("/playground-ui-sdk.html");
+  await page.goto("/examples/ui-sdk.html");
 
   const canvas = page.getByTestId("playground-canvas");
   await expect(canvas).toBeVisible();
@@ -103,4 +103,18 @@ test("exposes 2D HUD and 3D entities via @ui-sdk agent bridge with zero errors",
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);
+});
+
+test("serves the examples gallery with links to starter and showcase pages", async ({ page }) => {
+  await page.goto("/examples/index.html");
+  await expect(page.getByRole("heading", { name: /Example Scenes/i })).toBeVisible();
+  await Promise.all(
+    [
+      "/",
+      "/?dev=1",
+      "/examples/camera-raycast.html",
+      "/examples/ui-sdk.html",
+      "/examples/editor.html",
+    ].map((href) => expect(page.locator(`a[href="${href}"]`)).toBeVisible()),
+  );
 });

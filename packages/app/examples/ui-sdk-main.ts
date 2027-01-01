@@ -6,16 +6,13 @@ import {
   type RenderFrame,
 } from "@greyboxed/contracts";
 import type { CameraPreset, ThreeRenderViewPort } from "@greyboxed/render-three";
-import { createSimulationBridge } from "./bridge";
-import { KeyboardInputSource } from "./keyboard-input";
-import {
-  type PlaygroundDebugState,
-  type PlaygroundEntityTelemetry,
-} from "./playground-ui-sdk-agent";
-import { PlaygroundHud } from "./playground-ui-sdk-hud";
-import { createAppUiAgent } from "./ui/agent-bridge";
-import { type EntityBadgeConfig, SceneEntityOverlay } from "./ui/scene-entity-overlay";
-import { registerUiSdkElements } from "./ui/scene-entity-primitive";
+import { createSimulationBridge } from "../src/bridge";
+import { KeyboardInputSource } from "../src/keyboard-input";
+import { createAppUiAgent } from "../src/ui/agent-bridge";
+import { type EntityBadgeConfig, SceneEntityOverlay } from "../src/ui/scene-entity-overlay";
+import { registerUiSdkElements } from "../src/ui/scene-entity-primitive";
+import { type PlaygroundDebugState, type PlaygroundEntityTelemetry } from "./ui-sdk-agent";
+import { PlaygroundHud } from "./ui-sdk-hud";
 
 const INTERACTIVE_ENTITIES: readonly EntityBadgeConfig[] = [
   { id: PLAYER_ENTITY_ID, label: "player-1", kind: "player" },

@@ -1,5 +1,9 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { actWithUiSdk, getUiSdkSnapshot } from "./ui-sdk-agent-types";
+
+const HAS_EXAMPLE_LEVELS = existsSync(path.resolve(import.meta.dirname, "../examples/levels"));
 
 interface BrowserSceneDiagnostics {
   readonly tick: number;
@@ -49,6 +53,52 @@ async function assertSceneDiagnosticsHealthy(page: Page): Promise<void> {
   await expect
     .poll(async () => isDiagnosticsHealthy(await readDiagnostics(page)), { timeout: 10_000 })
     .toBe(true);
+}
+
+async function verifyExampleLevelHotkeys(page: Page, tickBeforeSwitch: number): Promise<void> {
+  if (!HAS_EXAMPLE_LEVELS) return;
+  await page.evaluate(() => {
+    let minTick = Number.POSITIVE_INFINITY;
+    const poll = (): void => {
+      const t = window["__GREYBOXED_SCENE_DIAGNOSTICS__"]?.tick;
+      if (typeof t === "number" && t < minTick) {
+        minTick = t;
+        document.documentElement.dataset["minTickAfterSwitch"] = String(minTick);
+      }
+      if (document.documentElement.dataset["stopTickPoll"] !== "1") {
+        window.requestAnimationFrame(poll);
+      }
+    };
+    poll();
+  });
+  await page.keyboard.press("Digit2");
+  await expect
+    .poll(
+      async () =>
+        Number.parseInt(
+          (await page.evaluate(() => document.documentElement.dataset["minTickAfterSwitch"])) ??
+            "999999",
+          10,
+        ),
+      { timeout: 10_000 },
+    )
+    .toBeLessThan(tickBeforeSwitch);
+  await page.evaluate(() => {
+    document.documentElement.dataset["stopTickPoll"] = "1";
+  });
+  await page.keyboard.press("Digit1");
+  await expect
+    .poll(async () => (await readDiagnostics(page))?.tick ?? 0, { timeout: 10_000 })
+    .toBeGreaterThan(5);
+}
+
+async function verifyExampleWorkbenchSwitch(page: Page): Promise<void> {
+  if (!HAS_EXAMPLE_LEVELS) return;
+  const switchLevel = await actWithUiSdk(page, [
+    { ref: "Level Select", action: "setValue", args: ["stepping-stones"] },
+  ]);
+  expect(switchLevel.ok).toBe(true);
+  await expect(page.getByTestId("badge-prop-summit-beacon")).toBeAttached({ timeout: 10_000 });
 }
 
 test("boots clean release game on /, handles input, and lazily toggles Dev Workbench via shortcut/console", async ({
@@ -109,39 +159,7 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
     .toBeGreaterThan(15);
   const tickBeforeSwitch = (await readDiagnostics(page))?.tick ?? 0;
 
-  await page.evaluate(() => {
-    let minTick = Number.POSITIVE_INFINITY;
-    const poll = (): void => {
-      const t = window["__GREYBOXED_SCENE_DIAGNOSTICS__"]?.tick;
-      if (typeof t === "number" && t < minTick) {
-        minTick = t;
-        document.documentElement.dataset["minTickAfterSwitch"] = String(minTick);
-      }
-      if (document.documentElement.dataset["stopTickPoll"] !== "1") {
-        window.requestAnimationFrame(poll);
-      }
-    };
-    poll();
-  });
-  await page.keyboard.press("Digit2");
-  await expect
-    .poll(
-      async () =>
-        Number.parseInt(
-          (await page.evaluate(() => document.documentElement.dataset["minTickAfterSwitch"])) ??
-            "999999",
-          10,
-        ),
-      { timeout: 10_000 },
-    )
-    .toBeLessThan(tickBeforeSwitch);
-  await page.evaluate(() => {
-    document.documentElement.dataset["stopTickPoll"] = "1";
-  });
-  await page.keyboard.press("Digit1");
-  await expect
-    .poll(async () => (await readDiagnostics(page))?.tick ?? 0, { timeout: 10_000 })
-    .toBeGreaterThan(5);
+  await verifyExampleLevelHotkeys(page, tickBeforeSwitch);
 
   // Open hidden Dev Workbench via Backquote (`) shortcut
   await page.keyboard.press("Backquote");
@@ -172,11 +190,7 @@ test("boots clean release game on /, handles input, and lazily toggles Dev Workb
   expect(selectPlayer.ok).toBe(true);
   await expect(page.getByTestId("badge-player-1")).toHaveAttribute("data-selected", "");
 
-  const switchLevel = await actWithUiSdk(page, [
-    { ref: "Level Select", action: "setValue", args: ["stepping-stones"] },
-  ]);
-  expect(switchLevel.ok).toBe(true);
-  await expect(page.getByTestId("badge-prop-summit-beacon")).toBeAttached({ timeout: 10_000 });
+  await verifyExampleWorkbenchSwitch(page);
 
   // Close back to clean release mode via Backquote (`)
   await page.keyboard.press("Backquote");

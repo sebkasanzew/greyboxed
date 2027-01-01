@@ -1,10 +1,13 @@
 import {
   DEFAULT_GRAVITY_Y,
+  DEFAULT_LEVEL_CONFIG,
   type LevelConfig,
   LevelConfigSchema,
   PLAYER_SPAWN_Y,
 } from "@greyboxed/contracts";
-import { LEVEL_CATALOG, makeGroundFloor, makePropBox, makeStaticBox } from "./level-catalog";
+import { makeGroundFloor, makePropBox, makeStaticBox } from "./level-helpers";
+import { COURTYARD_PILLARS_LEVEL } from "./levels/courtyard-pillars";
+import { STEPPING_STONES_LEVEL } from "./levels/stepping-stones";
 
 interface PlaygroundLevelOption {
   readonly id: string;
@@ -128,10 +131,16 @@ const CATALOG_SHORT_LABELS: Readonly<Record<string, string>> = {
   "courtyard-pillars": "Courtyard",
 };
 
+const PRESET_CATALOG: readonly LevelConfig[] = [
+  DEFAULT_LEVEL_CONFIG,
+  STEPPING_STONES_LEVEL,
+  COURTYARD_PILLARS_LEVEL,
+];
+
 export const CAMERA_RAYCAST_LEVELS: readonly PlaygroundLevelOption[] = [
   { id: CAMERA_OCCLUSION_LAB.id, label: "Occlusion", level: CAMERA_OCCLUSION_LAB },
   { id: RAYCAST_TARGET_RANGE.id, label: "Range", level: RAYCAST_TARGET_RANGE },
-  ...LEVEL_CATALOG.map((level) => ({
+  ...PRESET_CATALOG.map((level) => ({
     id: level.id,
     label: CATALOG_SHORT_LABELS[level.id] ?? level.id,
     level,

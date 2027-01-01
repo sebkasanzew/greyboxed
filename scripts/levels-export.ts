@@ -1,23 +1,41 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { validateBytes } from "gltf-validator";
 import type { LevelConfig } from "../packages/contracts/src/index.ts";
+import { isRecord, readRecord } from "./lib/json-guards.ts";
 import { parseFlagCliArgs, registerWorkspaceHooks } from "./lib/workspace-hooks.ts";
 
 const USAGE = "Usage: pnpm levels:export <input.level.json | preset-id> --out <output.glb>";
 
+const EXAMPLE_LEVELS_DIR = path.resolve("packages/app/examples/levels");
+
+function unpackExampleLevel(mod: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(mod)) return undefined;
+  const def = readRecord(mod, "exampleLevel");
+  return def === undefined ? undefined : readRecord(def, "level");
+}
+
+async function findExampleLevel(source: string): Promise<LevelConfig | undefined> {
+  if (!existsSync(EXAMPLE_LEVELS_DIR)) return undefined;
+  const files = (await readdir(EXAMPLE_LEVELS_DIR))
+    .filter((name) => name.endsWith(".ts"))
+    .toSorted();
+  const modules: unknown[] = await Promise.all(
+    files.map((file) => import(pathToFileURL(path.join(EXAMPLE_LEVELS_DIR, file)).href)),
+  );
+  const rawMatch = modules.map(unpackExampleLevel).find((lvl) => lvl?.["id"] === source);
+  if (rawMatch === undefined) return undefined;
+  const { LevelConfigSchema } = await import("../packages/contracts/src/index.ts");
+  return LevelConfigSchema.parse(rawMatch);
+}
+
 async function findBuiltinLevel(source: string): Promise<LevelConfig | undefined> {
   const { DEFAULT_LEVEL_CONFIG } = await import("../packages/contracts/src/index.ts");
-  if (source === "default") return DEFAULT_LEVEL_CONFIG;
-  if (source === "courtyard") {
-    const { COURTYARD_SAMPLE_LEVEL } = await import(
-      "../packages/app/src/level-gltf/courtyard-sample.ts"
-    );
-    return COURTYARD_SAMPLE_LEVEL;
-  }
-  const { LEVEL_CATALOG } = await import("../packages/app/src/level-catalog.ts");
-  return LEVEL_CATALOG.find((level) => level.id === source);
+  if (source === "default" || source === DEFAULT_LEVEL_CONFIG.id) return DEFAULT_LEVEL_CONFIG;
+  return findExampleLevel(source);
 }
 
 async function resolveLevelSource(source: string): Promise<LevelConfig> {

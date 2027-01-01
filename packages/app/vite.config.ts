@@ -2,18 +2,13 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
 
-const PLAYGROUND_HTML_PATTERN = /^playground-.+\.html$/;
-
 /**
- * Discovers `index.html` and any `playground-*.html` entry points in `appDir`.
- * Explicitly excludes `preview.html` (used only by local headless asset previews).
+ * Discovers `index.html` and, when `examples/` exists, any `examples/*.html` entry points
+ * emitted under `examples/<stem>`. Explicitly excludes `preview.html` and root-level extras.
  */
 export function resolveAppHtmlInputs(appDir: string): Record<string, string> {
-  const fileNames = new Set(
-    readdirSync(appDir, { withFileTypes: true })
-      .filter((entry) => entry.isFile())
-      .map((entry) => entry.name),
-  );
+  const entries = readdirSync(appDir, { withFileTypes: true });
+  const fileNames = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
 
   if (!fileNames.has("index.html")) {
     throw new Error(`Missing required entry HTML file: ${path.join(appDir, "index.html")}`);
@@ -23,12 +18,20 @@ export function resolveAppHtmlInputs(appDir: string): Record<string, string> {
     index: path.join(appDir, "index.html"),
   };
 
-  const playgrounds = [...fileNames]
-    .filter((name) => PLAYGROUND_HTML_PATTERN.test(name))
+  const hasExamplesDir = entries.some((entry) => entry.isDirectory() && entry.name === "examples");
+  if (!hasExamplesDir) {
+    return inputs;
+  }
+
+  const examplesDir = path.join(appDir, "examples");
+  const examplePages = readdirSync(examplesDir, { withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+    .map((entry) => entry.name)
     .toSorted();
 
-  for (const fileName of playgrounds) {
-    inputs[path.basename(fileName, ".html")] = path.join(appDir, fileName);
+  for (const fileName of examplePages) {
+    const stem = path.basename(fileName, ".html");
+    inputs[`examples/${stem}`] = path.join(examplesDir, fileName);
   }
 
   return inputs;

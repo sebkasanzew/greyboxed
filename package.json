@@ -38,7 +38,8 @@
     "check:deep": "pnpm test:mutation && pnpm test:e2e",
     "worktree:add": "node scripts/worktree.ts add",
     "worktree:remove": "node scripts/worktree.ts remove",
-    "worktree:list": "node scripts/worktree.ts list"
+    "worktree:list": "node scripts/worktree.ts list",
+    "template:init": "node scripts/template-init.ts"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.4",

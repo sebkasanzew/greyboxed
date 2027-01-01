@@ -1,7 +1,7 @@
 import type { CameraPreset } from "@greyboxed/render-three";
-import { formatSnapshotSummary, runPlaygroundAgentDemo } from "./playground-ui-sdk-agent";
-import type { AppUiAgent } from "./ui/agent-bridge";
-import { readEventDetail, readEventSource } from "./ui/scene-entity-primitive";
+import type { AppUiAgent } from "../src/ui/agent-bridge";
+import { readEventDetail, readEventSource } from "../src/ui/scene-entity-primitive";
+import { formatSnapshotSummary, runPlaygroundAgentDemo } from "./ui-sdk-agent";
 
 interface PlaygroundHudCallbacks {
   onPausedChange(paused: boolean, source: string): void;

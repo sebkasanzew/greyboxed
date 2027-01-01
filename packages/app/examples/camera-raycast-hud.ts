@@ -1,6 +1,6 @@
 import type { SimulationEvent } from "@greyboxed/contracts";
 import type { CameraArmTelemetry } from "@greyboxed/render-three";
-import { CAMERA_RAYCAST_LEVELS } from "./playground-camera-raycast-levels";
+import { CAMERA_RAYCAST_LEVELS } from "./camera-raycast-levels";
 
 export interface InteractionLogEntry {
   readonly tick: number;

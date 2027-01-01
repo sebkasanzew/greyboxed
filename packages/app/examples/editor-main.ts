@@ -1,4 +1,4 @@
-import { bootstrapGame } from "./bootstrap";
+import { bootstrapGame } from "../src/bootstrap";
 
 const root = document.querySelector<HTMLElement>("#app");
 if (root === null) {

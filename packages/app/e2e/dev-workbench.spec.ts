@@ -184,10 +184,10 @@ test("Dev workbench layout, rail Schema popover, frosted popups, and outliner se
   // Level select opens blurred dropdown and Outliner popover selects entity
   await page.getByTestId("select-level-trigger").click();
   await assertHasBackdropBlur(page, "ui-select-content");
-  await page.getByTestId("select-level-option-courtyard").click();
+  await page.getByTestId("select-level-option-greybox-level").click();
   await page.getByTestId("btn-outliner-popover").click();
-  await page.getByTestId("outliner-item-elevator-center").click();
-  await expect(page.getByTestId("selected-id")).toHaveText("PLAT_elevator-center");
+  await page.getByTestId("outliner-item-prop-landmark-1").click();
+  await expect(page.getByTestId("selected-id")).toHaveText("PROP_prop-landmark-1");
   await page.keyboard.press("Escape");
 
   // Export .glb dialog opens with blurred frosted glass
@@ -241,8 +241,8 @@ test("Dev workbench animated hidable islands, playtest mode switch, and 820x720 
   expect(inspectorEdgeInset).toBe("14px");
 
   await page.getByTestId("select-level-trigger").click();
-  await page.getByTestId("select-level-option-stepping-stones").click();
-  await expect(page.getByTestId("select-level-trigger")).toContainText("stepping-stones");
+  await page.getByTestId("select-level-option-greybox-level").click();
+  await expect(page.getByTestId("select-level-trigger")).toContainText("greybox-level");
 
   expect(consoleErrors).toEqual([]);
   expect(pageErrors).toEqual([]);

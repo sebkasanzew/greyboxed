@@ -5,12 +5,12 @@ import {
   selectPrimaryPlayer,
 } from "@greyboxed/contracts";
 import type { CameraArmTelemetry } from "@greyboxed/render-three";
-import { createSimulationBridge } from "./bridge";
-import { KeyboardInputSource } from "./keyboard-input";
-import { CameraRaycastHud, type InteractionLogEntry } from "./playground-camera-raycast-hud";
-import { CAMERA_RAYCAST_LEVELS } from "./playground-camera-raycast-levels";
-import { createAppUiAgent } from "./ui/agent-bridge";
-import { readEventDetail, registerUiSdkElements } from "./ui/scene-entity-primitive";
+import { createSimulationBridge } from "../src/bridge";
+import { KeyboardInputSource } from "../src/keyboard-input";
+import { createAppUiAgent } from "../src/ui/agent-bridge";
+import { readEventDetail, registerUiSdkElements } from "../src/ui/scene-entity-primitive";
+import { CameraRaycastHud, type InteractionLogEntry } from "./camera-raycast-hud";
+import { CAMERA_RAYCAST_LEVELS } from "./camera-raycast-levels";
 
 interface CameraRaycastDebugState {
   readonly levelId: string;

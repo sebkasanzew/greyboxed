@@ -1,3 +1,12 @@
+import {
+  DEFAULT_GRAVITY_Y,
+  DEFAULT_LEVEL_CONFIG,
+  GROUND_ENTITY_ID,
+  GROUND_THICKNESS,
+  type LevelConfig,
+  LevelConfigSchema,
+  PLAYER_SPAWN_Y,
+} from "@greyboxed/contracts";
 import { describe, expect, it } from "vitest";
 import { resolveInspectedEntity } from "../src/playground-editor-inspect";
 import {
@@ -5,23 +14,69 @@ import {
   collectOutlinerEntries,
   createInitialEditorState,
   evaluateDraft,
+  levelToDraft,
   loadBuiltinLevel,
   parseUploadedLevelJson,
   SPAWN_NODE_ID,
   selectEntity,
 } from "../src/playground-editor-state";
 
+const FIXTURE_LEVEL: LevelConfig = LevelConfigSchema.parse({
+  id: "fixture-all-kinds",
+  groundHalfExtent: 14,
+  gravityY: DEFAULT_GRAVITY_Y,
+  playerSpawn: { x: 0, y: PLAYER_SPAWN_Y, z: 8 },
+  staticObjects: [
+    {
+      id: GROUND_ENTITY_ID,
+      position: { x: 0, y: -(GROUND_THICKNESS / 2), z: 0 },
+      collider: { shape: "box", halfExtents: { x: 14, y: GROUND_THICKNESS / 2, z: 14 } },
+      visual: {
+        shape: "box",
+        halfExtents: { x: 14, y: GROUND_THICKNESS / 2, z: 14 },
+        colorHex: 0x1e293b,
+      },
+    },
+    {
+      id: "wall-north",
+      position: { x: 0, y: 1.5, z: -11 },
+      collider: { shape: "box", halfExtents: { x: 9, y: 1.5, z: 0.6 } },
+      visual: { shape: "box", halfExtents: { x: 9, y: 1.5, z: 0.6 }, colorHex: 0x475569 },
+    },
+  ],
+  triggerVolumes: [
+    {
+      id: "goal-summit",
+      kind: "goal",
+      position: { x: 0, y: 2.8, z: -8 },
+      collider: { shape: "box", halfExtents: { x: 1.8, y: 1.0, z: 1.2 } },
+    },
+  ],
+  kinematicPlatforms: [
+    {
+      id: "elevator-center",
+      origin: { x: 0, y: 0.5, z: -2.5 },
+      travelOffset: { x: 0, y: 1.4, z: 0 },
+      periodTicks: 180,
+      collider: { shape: "box", halfExtents: { x: 1.8, y: 0.25, z: 1.6 } },
+      visual: { shape: "box", halfExtents: { x: 1.8, y: 0.25, z: 1.6 }, colorHex: 0x0ea5e9 },
+    },
+  ],
+  props: [
+    {
+      id: "crate-hero",
+      position: { x: 3.5, y: 0.5, z: 3.5 },
+      collider: { shape: "box", halfExtents: { x: 0.52, y: 0.5, z: 0.52 } },
+      visual: { shape: "glb", url: "/assets/props/crate/crate.glb", scale: { x: 1, y: 1, z: 1 } },
+    },
+  ],
+});
+
 describe("read-only playground editor state & inspector", () => {
-  it("loads courtyard by default and switches across all built-in catalog levels", () => {
+  it("loads an initial level and switches across every built-in catalog entry", () => {
     let state = createInitialEditorState();
     expect(state.schemaValid).toBe(true);
-    expect(state.draft.id).toBe("courtyard");
-    expect(state.draft.staticObjects.length).toBe(5);
-    expect(state.draft.triggerVolumes).toHaveLength(3);
-    expect(state.draft.kinematicPlatforms).toHaveLength(1);
-    expect(state.draft.props.length).toBe(2);
-
-    expect(BUILTIN_LEVELS.length).toBeGreaterThanOrEqual(4);
+    expect(BUILTIN_LEVELS[0]?.id).toBe(DEFAULT_LEVEL_CONFIG.id);
     for (const entry of BUILTIN_LEVELS) {
       state = loadBuiltinLevel(state, entry.id);
       expect(state.schemaValid).toBe(true);
@@ -31,7 +86,7 @@ describe("read-only playground editor state & inspector", () => {
   });
 
   it("lists all 5 glTF entity kinds in the outliner and rejects unknown selection", () => {
-    const base = createInitialEditorState();
+    const base = evaluateDraft(levelToDraft(FIXTURE_LEVEL), null, "fixture:all-kinds");
     const names = collectOutlinerEntries(base).map((entry) => entry.gltfName);
     expect(names).toContain("SPAWN_PLAYER");
     expect(names).toContain("COL_wall-north");
@@ -42,7 +97,7 @@ describe("read-only playground editor state & inspector", () => {
   });
 
   it("exposes exact gb_* custom properties for every entity kind", () => {
-    const base = createInitialEditorState();
+    const base = evaluateDraft(levelToDraft(FIXTURE_LEVEL), null, "fixture:all-kinds");
     const cases: readonly (readonly [string, string, readonly [string, string]])[] = [
       [SPAWN_NODE_ID, "SPAWN_PLAYER", ["gb_kind", "spawn"]],
       ["wall-north", "COL_wall-north", ["gb_kind", "static"]],
@@ -59,7 +114,7 @@ describe("read-only playground editor state & inspector", () => {
   });
 
   it("validates uploaded .level.json files and reports spatial lint findings", () => {
-    const initial = createInitialEditorState();
+    const initial = evaluateDraft(levelToDraft(FIXTURE_LEVEL), null, "fixture:all-kinds");
     const badJson = parseUploadedLevelJson("{broken", "bad.level.json");
     expect(badJson.state).toBeNull();
     expect(badJson.error).toMatch(/Invalid JSON/);
@@ -68,10 +123,10 @@ describe("read-only playground editor state & inspector", () => {
     expect(badSchema.state).toBeNull();
     expect(badSchema.error).toMatch(/Schema error/);
 
-    const good = parseUploadedLevelJson(initial.exportedJson, "courtyard.level.json");
+    const good = parseUploadedLevelJson(initial.exportedJson, "fixture.level.json");
     expect(good.error).toBeNull();
     expect(good.state).not.toBeNull();
-    expect(good.state?.sourceLabel).toBe("json:courtyard.level.json");
+    expect(good.state?.sourceLabel).toBe("json:fixture.level.json");
 
     const linted = evaluateDraft(
       { ...initial.draft, playerSpawn: { x: 99, y: -2, z: 0 } },

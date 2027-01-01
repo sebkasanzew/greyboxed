@@ -3,13 +3,9 @@ import type { ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
 import type { MountedDevWorkbench } from "./dev-workbench/mount";
 import type { KeyboardInputSource } from "./keyboard-input";
 import { LEVEL_CATALOG } from "./level-catalog";
-import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
 import type { DevWorkbenchUiAdapter, GreyboxedDevController } from "./ui/workbench-port";
 
 export function resolveInitialLevel(defaultLevelId: string | undefined): LevelConfig {
-  if (defaultLevelId === COURTYARD_SAMPLE_LEVEL.id) {
-    return COURTYARD_SAMPLE_LEVEL;
-  }
   return LEVEL_CATALOG.find((entry) => entry.id === defaultLevelId) ?? LEVEL_CATALOG[0];
 }
 

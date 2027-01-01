@@ -93,7 +93,7 @@ test("mounts default dev workbench, keeps level ui-select and outliner clickable
   });
 
   await page.setViewportSize({ width: 1280, height: 720 });
-  await page.goto("/playground-editor.html");
+  await page.goto("/examples/editor.html");
   await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTestId("workbench-root")).toBeVisible();
   await expect

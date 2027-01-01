@@ -22,7 +22,7 @@ packages/render-three/ → Three.js WebGPU/WebGL2 adapter behind RenderViewPort,
 packages/app/          → Thin bootstrapper: canvas, latched 3D keyboard/pointer InputSource, DebugHud, local & worker Simulation Bridges
 ```
 
-Domain vocabulary lives in [GLOSSARY.md](./GLOSSARY.md); key architectural trade-offs live in [docs/adr/](./docs/adr/); Vercel preview deployments and multi-page playground hosting are documented in [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md); deferred 3D & agentic scaling topics live in [docs/FUTURE-IMPROVEMENTS.md](./docs/FUTURE-IMPROVEMENTS.md).
+Domain vocabulary lives in [GLOSSARY.md](./GLOSSARY.md); key architectural trade-offs live in [docs/adr/](./docs/adr/); using `greyboxed` as a starter template (browsing `/examples/` and running `pnpm template:init`) is documented in [docs/TEMPLATE-USAGE.md](./docs/TEMPLATE-USAGE.md); Vercel preview deployments and multi-page playground hosting are documented in [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md); deferred 3D & agentic scaling topics live in [docs/FUTURE-IMPROVEMENTS.md](./docs/FUTURE-IMPROVEMENTS.md).
 
 ## Verification Tiers
 

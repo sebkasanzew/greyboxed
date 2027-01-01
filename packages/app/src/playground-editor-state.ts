@@ -1,7 +1,6 @@
 import { type LevelConfig, type LevelConfigInput, LevelConfigSchema } from "@greyboxed/contracts";
-import { LEVEL_CATALOG } from "./level-catalog";
+import { LEVEL_CATALOG_ENTRIES } from "./level-catalog";
 import { formatNodeName } from "./level-gltf/convention";
-import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
 import { lintLevelSpatialHealth, type SpatialLintFinding } from "./level-spatial-lint";
 
 export const SPAWN_NODE_ID = "SPAWN_PLAYER";
@@ -22,26 +21,7 @@ interface BuiltinLevelEntry {
   readonly level: LevelConfig;
 }
 
-const LEVEL_DETAILS: Readonly<Record<string, string>> = {
-  "greybox-level": "Default sandbox",
-  "stepping-stones": "Jump course",
-  "courtyard-pillars": "Pillars & sightlines",
-};
-
-export const BUILTIN_LEVELS: readonly BuiltinLevelEntry[] = [
-  {
-    id: COURTYARD_SAMPLE_LEVEL.id,
-    label: "Courtyard",
-    detail: "5S · 3T · 1P · 2D",
-    level: COURTYARD_SAMPLE_LEVEL,
-  },
-  ...LEVEL_CATALOG.map((level) => ({
-    id: level.id,
-    label: level.id,
-    detail: LEVEL_DETAILS[level.id] ?? "Built-in level",
-    level,
-  })),
-];
+export const BUILTIN_LEVELS: readonly BuiltinLevelEntry[] = LEVEL_CATALOG_ENTRIES;
 
 export interface EditorDocumentState {
   readonly draft: LevelConfigInput;
@@ -103,11 +83,8 @@ export function evaluateDraft(
 }
 
 export function createInitialEditorState(): EditorDocumentState {
-  return evaluateDraft(
-    levelToDraft(COURTYARD_SAMPLE_LEVEL),
-    null,
-    `builtin:${COURTYARD_SAMPLE_LEVEL.id}`,
-  );
+  const initial = LEVEL_CATALOG_ENTRIES[1] ?? LEVEL_CATALOG_ENTRIES[0];
+  return evaluateDraft(levelToDraft(initial.level), null, `builtin:${initial.id}`);
 }
 
 export function loadBuiltinLevel(state: EditorDocumentState, levelId: string): EditorDocumentState {
