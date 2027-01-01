@@ -1,8 +1,18 @@
 import type { LevelConfig, RenderBackendPreference, RenderFrame } from "@greyboxed/contracts";
-import { type EditorMode, EditorPlaygroundScene } from "./editor-playground-scene";
+import {
+  type EditorCameraPreset,
+  type EditorDebugOverlays,
+  type EditorMode,
+  EditorPlaygroundScene,
+} from "./editor-playground-scene";
 import { createRenderer } from "./renderer";
 
-export { type EditorMode, EditorPlaygroundScene } from "./editor-playground-scene";
+export {
+  type EditorCameraPreset,
+  type EditorDebugOverlays,
+  type EditorMode,
+  EditorPlaygroundScene,
+} from "./editor-playground-scene";
 
 export interface EditorPlaygroundViewOptions {
   readonly canvas: HTMLCanvasElement;
@@ -14,7 +24,9 @@ export interface EditorPlaygroundView {
   readonly backend: string;
   setLevel(level: LevelConfig): void;
   setMode(mode: EditorMode): void;
+  setDebugOverlays(overlays: Partial<EditorDebugOverlays>): void;
   setSelectedId(id: string | null): void;
+  setCameraPreset(preset: EditorCameraPreset): void;
   orbit(deltaYaw: number, deltaPitch: number): void;
   zoom(deltaDistance: number): void;
   resetCamera(): void;
@@ -40,8 +52,14 @@ export async function createEditorPlaygroundView(
     setMode: (mode) => {
       sceneView.setMode(mode);
     },
+    setDebugOverlays: (overlays) => {
+      sceneView.setDebugOverlays(overlays);
+    },
     setSelectedId: (id) => {
       sceneView.setSelectedId(id);
+    },
+    setCameraPreset: (preset) => {
+      sceneView.setCameraPreset(preset);
     },
     orbit: (deltaYaw, deltaPitch) => {
       sceneView.orbit(deltaYaw, deltaPitch);

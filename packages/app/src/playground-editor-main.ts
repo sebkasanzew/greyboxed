@@ -1,39 +1,32 @@
 import { DEFAULT_LEVEL_CONFIG, parseClientEnv } from "@greyboxed/contracts";
-import type { EditorPlaygroundView } from "@greyboxed/render-three";
+import type { EditorMode, EditorPlaygroundView } from "@greyboxed/render-three";
 import type { RoundTripReport } from "./level-gltf/browser-io";
-import type { SpatialLintFinding } from "./level-procedural-gen";
+import type { SpatialLintFinding } from "./level-spatial-lint";
 import {
   bindGlbDropZone,
   bindToolbarControls,
   bindViewportPointer,
+  collectDialogRefs,
   collectInspectorRefs,
   getTestCanvas,
   getTestEl,
+  getTestInput,
+  getTestSelect,
 } from "./playground-editor-bindings";
 import { createGlbActionHandlers } from "./playground-editor-glb";
+import { copyTextWithFeedback, createGuidedDialogsController } from "./playground-editor-guides";
 import {
-  importJsonIntoState,
-  nudgePlayerSpawnAxis,
-  setSelectedBoxHalfExtent,
-  setSelectedColorHex,
-  setSelectedPositionAxis,
-  setSelectedRadius,
-} from "./playground-editor-mutations";
-import {
-  addObjectToState,
-  applyPreset,
   createInitialEditorState,
-  deleteSelected,
-  duplicateSelected,
   type EditorDocumentState,
-  evaluateDraft,
-  nudgeSelectedPosition,
+  loadBuiltinLevel,
+  selectEntity,
 } from "./playground-editor-state";
 import { createPlaytestRunner, type PlaytestRunner } from "./playground-editor-telemetry";
-import { renderEditorSidebar } from "./playground-editor-ui";
+import { populateLevelSelect, renderEditorSidebar } from "./playground-editor-ui";
 
 interface EditorSpikeState {
-  readonly mode: "edit" | "playtest";
+  readonly mode: EditorMode;
+  readonly levelId: string;
   readonly selectedId: string | null;
   readonly objectCount: number;
   readonly propCount: number;
@@ -59,13 +52,17 @@ async function bootEditorPlayground(): Promise<void> {
   const canvas = getTestCanvas(doc, "editor-canvas");
   const viewport = getTestEl(doc, "editor-viewport");
   const refs = collectInspectorRefs(doc);
+  const dialogRefs = collectDialogRefs(doc);
+  const levelSelect = getTestSelect(doc, "select-level");
 
   let state: EditorDocumentState = createInitialEditorState();
-  let mode: "edit" | "playtest" = "edit";
+  let mode: EditorMode = "inspect";
   let runner: PlaytestRunner | null = null;
   let playtestTick = 0;
   let playerPosition: { readonly x: number; readonly y: number; readonly z: number } | null = null;
   let lastGlbReport: RoundTripReport | null = null;
+
+  populateLevelSelect(doc, levelSelect, state.draft.id);
 
   const { createEditorPlaygroundView } = await import("@greyboxed/render-three");
   const view: EditorPlaygroundView = await createEditorPlaygroundView({
@@ -78,6 +75,7 @@ async function bootEditorPlayground(): Promise<void> {
     const { staticObjects, props, triggerVolumes = [], kinematicPlatforms = [] } = state.draft;
     window["__EDITOR_SPIKE_STATE__"] = {
       mode,
+      levelId: state.draft.id,
       selectedId: state.selectedId,
       objectCount: staticObjects.length,
       propCount: props.length,
@@ -97,35 +95,24 @@ async function bootEditorPlayground(): Promise<void> {
       view.setLevel(state.parsed);
     }
     view.setSelectedId(state.selectedId);
-    renderEditorSidebar(doc, refs, state, {
-      onSelect: (id) => {
-        state = { ...state, selectedId: id };
-        syncUi(false);
-      },
-      onNudge: (axis, delta) => {
-        state = nudgeSelectedPosition(state, axis, delta);
-        syncUi(true);
-      },
-      onSetPos: (axis, value) => {
-        state = setSelectedPositionAxis(state, axis, value);
-        syncUi(true);
-      },
-      onSetBoxHalf: (axis, value) => {
-        state = setSelectedBoxHalfExtent(state, axis, value);
-        syncUi(true);
-      },
-      onSetRadius: (value) => {
-        state = setSelectedRadius(state, value);
-        syncUi(true);
-      },
-      onSetColor: (hex) => {
-        state = setSelectedColorHex(state, hex);
-        syncUi(true);
-      },
+    renderEditorSidebar(doc, refs, state, (id) => {
+      state = selectEntity(state, id);
+      syncUi(false);
     });
-    refs.jsonTextarea.value = state.exportedJson;
     publishWindowState();
   };
+
+  const dialogs = createGuidedDialogsController(doc, dialogRefs, {
+    onDownloadGlb: () => void glbActions.exportGlb(),
+    onRoundTrip: () => void glbActions.roundTrip(),
+    onPickGlb: () => {
+      getTestInput(doc, "input-import-glb").click();
+    },
+    onPickJson: () => {
+      getTestInput(doc, "input-import-json").click();
+    },
+    onDropFile: (file) => void handleIncomingFile(file),
+  });
 
   const glbActions = createGlbActionHandlers({
     getState: () => state,
@@ -137,78 +124,77 @@ async function bootEditorPlayground(): Promise<void> {
     },
     setStatus: (text) => {
       refs.glbStatus.textContent = text;
+      dialogs.setExportStatus(text);
+      dialogs.setImportStatus(text);
     },
     syncUi,
     publish: publishWindowState,
   });
 
-  bindToolbarControls(doc, {
-    onAdd: (kind) => {
-      state = addObjectToState(state, kind);
-      syncUi(true);
-    },
-    onDelete: () => {
-      state = deleteSelected(state);
-      syncUi(true);
-    },
-    onDuplicate: () => {
-      state = duplicateSelected(state);
-      syncUi(true);
-    },
-    onGridSnap: (snap) => {
-      state = evaluateDraft(state.draft, state.selectedId, snap);
-      syncUi(false);
-    },
-    onGenerate: (preset, seedNumber) => {
-      state = applyPreset(state, preset, seedNumber);
-      syncUi(true);
-    },
-    onSpawnNudgeY: (sign) => {
-      state = nudgePlayerSpawnAxis(state, "y", sign * state.gridSnap);
-      syncUi(true);
-    },
-    onExport: () => {
-      refs.jsonTextarea.value = state.exportedJson;
-      refs.jsonStatus.textContent = "Exported current LevelConfig JSON.";
-    },
-    onImport: () => {
-      const result = importJsonIntoState(state, refs.jsonTextarea.value);
-      state = result.state;
-      refs.jsonStatus.textContent = result.error ?? "Imported LevelConfig JSON.";
-      syncUi(result.error === null);
-    },
-    onExportGlb: () => void glbActions.exportGlb(),
-    onImportGlbFile: (file) => void glbActions.importGlb(file),
-    onRoundTripTest: () => void glbActions.roundTrip(),
-  });
-
-  bindGlbDropZone(viewport, (file) => void glbActions.importGlb(file));
+  const handleIncomingFile = async (file: File): Promise<void> => {
+    if (file.name.toLowerCase().endsWith(".json")) {
+      await glbActions.importJsonFile(file);
+    } else {
+      await glbActions.importGlb(file);
+    }
+    if (state.parsed !== null && state.sourceLabel !== `builtin:${levelSelect.value}`) {
+      dialogs.closeAll();
+    }
+  };
 
   const enterPlaytest = async (): Promise<void> => {
     if (state.parsed === null) {
-      refs.jsonStatus.textContent = "Fix schema errors before playtesting.";
+      refs.glbStatus.textContent = "Schema invalid: cannot playtest level.";
       return;
     }
     mode = "playtest";
     playtestTick = 0;
-    toggleBtn.textContent = "Stop Playtest (Edit)";
+    toggleBtn.textContent = "Back to Inspect";
     runner = await createPlaytestRunner(state.draft, window, view, refs);
     view.setMode("playtest");
     publishWindowState();
   };
 
   const exitPlaytest = (): void => {
-    mode = "edit";
-    toggleBtn.textContent = "Playtest Level";
+    mode = "inspect";
+    toggleBtn.textContent = "Playtest";
     runner?.dispose();
     runner = null;
-    view.setMode("edit");
+    view.setMode("inspect");
     publishWindowState();
   };
 
+  bindToolbarControls(doc, {
+    onSelectLevel: (levelId) => {
+      if (mode === "playtest") exitPlaytest();
+      state = loadBuiltinLevel(state, levelId);
+      refs.glbStatus.textContent = `Loaded built-in level "${levelId}".`;
+      syncUi(true);
+    },
+    onCameraPreset: (preset) => {
+      view.setCameraPreset(preset);
+    },
+    onToggleOverlay: (partial) => {
+      view.setDebugOverlays(partial);
+    },
+    onOpenImport: () => {
+      dialogs.openImport(state.draft.id);
+    },
+    onOpenExport: () => {
+      dialogs.openExport(state.draft.id);
+    },
+    onImportGlbFile: (file) => void handleIncomingFile(file),
+    onImportJsonFile: (file) => void handleIncomingFile(file),
+    onCopyJson: () => {
+      void copyTextWithFeedback(state.exportedJson, refs.copyJsonBtn, "Copy JSON");
+    },
+  });
+
+  bindGlbDropZone(viewport, (file) => void handleIncomingFile(file));
+
   const toggleBtn = getTestEl(doc, "btn-toggle-playtest");
   toggleBtn.addEventListener("click", () => {
-    if (mode === "edit") void enterPlaytest();
+    if (mode === "inspect") void enterPlaytest();
     else exitPlaytest();
   });
 
@@ -216,9 +202,9 @@ async function bootEditorPlayground(): Promise<void> {
     canvas,
     window,
     view,
-    () => mode === "edit",
+    () => mode === "inspect",
     (hit) => {
-      state = { ...state, selectedId: hit };
+      state = selectEntity(state, hit);
       syncUi(false);
     },
   );

@@ -3,169 +3,35 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>greyboxed — Level Composer & Inspector Spike</title>
-    <style>
-      :root {
-        color-scheme: dark;
-        --bg: #0b1120;
-        --panel: #111827;
-        --panel-alt: #1e293b;
-        --border: #334155;
-        --text: #f1f5f9;
-        --muted: #94a3b8;
-        --accent: #38bdf8;
-        --ok: #22c55e;
-        --warn: #f59e0b;
-        --err: #ef4444;
-      }
-      * { box-sizing: border-box; }
-      html, body {
-        margin: 0;
-        padding: 0;
-        height: 100%;
-        overflow: hidden;
-        background: var(--bg);
-        color: var(--text);
-        font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-      }
-      .shell {
-        display: grid;
-        grid-template-rows: auto 1fr;
-        height: 100vh;
-      }
-      .toolbar {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 10px;
-        background: var(--panel);
-        border-bottom: 1px solid var(--border);
-      }
-      .toolbar .sep {
-        width: 1px;
-        height: 20px;
-        background: var(--border);
-        margin: 0 2px;
-      }
-      button, select, input, textarea {
-        font: inherit;
-        color: var(--text);
-        background: var(--panel-alt);
-        border: 1px solid var(--border);
-        border-radius: 4px;
-        padding: 4px 8px;
-      }
-      button { cursor: pointer; }
-      button:hover { border-color: var(--accent); }
-      .btn-playtest {
-        margin-left: auto;
-        background: #0284c7;
-        border-color: #38bdf8;
-        font-weight: 700;
-      }
-      .workspace {
-        display: grid;
-        grid-template-columns: 1fr 310px;
-        min-height: 0;
-      }
-      .viewport {
-        position: relative;
-        min-width: 0;
-        min-height: 0;
-        background: #0f172a;
-      }
-      canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-      .telemetry-hud {
-        position: absolute;
-        left: 10px;
-        bottom: 10px;
-        display: flex;
-        gap: 10px;
-        padding: 6px 10px;
-        background: rgb(15 23 42 / 85%);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        pointer-events: none;
-      }
-      .sidebar {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 10px;
-        overflow-y: auto;
-        background: var(--panel);
-        border-left: 1px solid var(--border);
-      }
-      .card {
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        padding: 8px;
-        background: rgb(30 41 59 / 55%);
-        border: 1px solid var(--border);
-        border-radius: 6px;
-      }
-      .card-title { font-weight: 700; color: var(--accent); font-size: 11px; text-transform: uppercase; }
-      .badge-row { display: flex; gap: 6px; flex-wrap: wrap; }
-      .badge { padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; }
-      .badge-ok { background: #14532d; color: #bbf7d0; }
-      .badge-warn { background: #78350f; color: #fde68a; }
-      .badge-err { background: #7f1d1d; color: #fecaca; }
-      .lint-list { margin: 0; padding-left: 14px; display: flex; flex-direction: column; gap: 2px; }
-      .lint-err { color: #fca5a5; }
-      .lint-warn { color: #fcd34d; }
-      .entity-list { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
-      .entity-item { text-align: left; padding: 3px 6px; font-size: 11px; }
-      .entity-item.selected { background: #0c4a6e; border-color: #facc15; }
-      .field-row { display: flex; align-items: center; gap: 4px; }
-      .axis-label { width: 28px; color: var(--muted); }
-      .num-input { width: 72px; min-width: 0; flex: 1; }
-      .mini-btn { padding: 2px 7px; }
-      .color-input { padding: 1px; height: 24px; width: 48px; }
-      .selected-title { font-weight: 700; color: #facc15; }
-      .sub-label, .muted { color: var(--muted); font-size: 11px; }
-      .viewport.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
-      textarea { width: 100%; height: 110px; resize: vertical; font-size: 10px; }
-    </style>
+    <title>greyboxed — Level Preview &amp; Inspector</title>
+    <link rel="stylesheet" href="/src/playground-editor.css" />
+    <link rel="stylesheet" href="/src/playground-editor-dialogs.css" />
   </head>
   <body>
     <div class="shell">
       <header class="toolbar">
-        <button type="button" data-testid="btn-add-platform">+ Platform</button>
-        <button type="button" data-testid="btn-add-pillar">+ Pillar</button>
-        <button type="button" data-testid="btn-add-box">+ Dyn Box</button>
-        <button type="button" data-testid="btn-add-sphere">+ Dyn Sphere</button>
-        <button type="button" data-testid="btn-add-crate">+ GLB Crate</button>
+        <span class="brand">greyboxed · Read-Only Level Workbench</span>
+        <select data-testid="select-level" aria-label="Select built-in level"></select>
         <span class="sep"></span>
-        <button type="button" data-testid="btn-duplicate">Duplicate</button>
-        <button type="button" data-testid="btn-delete">Delete</button>
-        <label>Snap
-          <select data-testid="select-grid-snap">
-            <option value="0.5" selected>0.5m</option>
-            <option value="1">1.0m</option>
-          </select>
-        </label>
+        <button type="button" data-testid="btn-cam-orbit">Orbit</button>
+        <button type="button" data-testid="btn-cam-topdown">Top-Down</button>
+        <button type="button" data-testid="btn-cam-focus">Focus</button>
         <span class="sep"></span>
-        <select data-testid="select-preset">
-          <option value="courtyard">courtyard (triggers + platform)</option>
-          <option value="spiral-tower">spiral-tower</option>
-          <option value="parkour-gauntlet">parkour-gauntlet</option>
-          <option value="crate-courtyard">crate-courtyard</option>
-        </select>
-        <input type="number" data-testid="input-seed" value="42" style="width: 72px" />
-        <button type="button" data-testid="btn-generate">Generate</button>
-        <button type="button" class="btn-playtest" data-testid="btn-toggle-playtest">
-          Playtest Level
-        </button>
+        <label class="check-pill"><input type="checkbox" data-testid="toggle-grid" checked />Grid</label>
+        <label class="check-pill"><input type="checkbox" data-testid="toggle-spawn" checked />Spawn</label>
+        <label class="check-pill"><input type="checkbox" data-testid="toggle-triggers" checked />Triggers</label>
+        <div class="toolbar-right">
+          <button type="button" class="btn-secondary" data-testid="btn-open-import">Import .glb…</button>
+          <button type="button" class="btn-secondary" data-testid="btn-open-export">Export .glb…</button>
+          <button type="button" class="btn-primary" data-testid="btn-toggle-playtest">Playtest</button>
+        </div>
       </header>
       <main class="workspace">
         <section class="viewport" data-testid="editor-viewport">
           <canvas data-testid="editor-canvas"></canvas>
+          <div class="viewport-hint">
+            Read-only preview · Edit in Blender 4 / Godot 4 / UE5 · Drop .glb anytime to reload
+          </div>
           <div class="telemetry-hud">
             <span>Tick: <strong data-testid="telemetry-tick">0</strong></span>
             <span>Pos: <strong data-testid="telemetry-pos">—</strong></span>
@@ -176,56 +42,93 @@
         </section>
         <aside class="sidebar">
           <div class="card">
-            <div class="card-title">Validation & Spatial Lint</div>
+            <div class="card-title">Level Health &amp; glTF Status</div>
             <div class="badge-row">
               <span class="badge badge-ok" data-testid="schema-badge">SCHEMA VALID</span>
               <span class="badge badge-ok" data-testid="lint-badge">LINT OK (0)</span>
             </div>
+            <div class="muted" data-testid="source-readout">Source: builtin:courtyard</div>
+            <div class="stats-grid" data-testid="counts-grid"></div>
+            <div class="muted" data-testid="glb-status">Drop a .glb onto the viewport or use Import/Export.</div>
             <ul class="lint-list" data-testid="lint-list"></ul>
           </div>
           <div class="card">
-            <div class="card-title">Player Spawn</div>
-            <div class="field-row">
-              <span data-testid="spawn-readout" class="muted">0.00, 1.50, 0.00</span>
-              <button type="button" class="mini-btn" data-testid="btn-spawn-y-minus">Y−</button>
-              <button type="button" class="mini-btn" data-testid="btn-spawn-y-plus">Y+</button>
-            </div>
-          </div>
-          <div class="card">
-            <div class="card-title">Inspector</div>
-            <div data-testid="selected-body"></div>
-          </div>
-          <div class="card">
-            <div class="card-title">Level Objects</div>
+            <div class="card-title">Scene Outliner (Read-Only)</div>
             <div class="entity-list" data-testid="entity-list"></div>
           </div>
           <div class="card">
-            <div class="card-title">glTF 2.0 2-Way (Blender / Godot / UE5)</div>
-            <div class="field-row" style="flex-wrap: wrap">
-              <input
-                type="file"
-                accept=".glb"
-                data-testid="input-import-glb"
-                style="display: none"
-              />
-              <button type="button" data-testid="btn-import-glb">Import .glb</button>
-              <button type="button" data-testid="btn-export-glb">Export .glb</button>
-              <button type="button" data-testid="btn-roundtrip-glb">Round-Trip Self-Test</button>
-            </div>
-            <div class="muted" data-testid="glb-status">Drop a .glb onto the viewport or click Import.</div>
+            <div class="card-title">Selected Entity Inspector (Read-Only)</div>
+            <div data-testid="selected-body"></div>
           </div>
           <div class="card">
-            <div class="card-title">LevelConfig JSON</div>
-            <textarea data-testid="json-textarea" spellcheck="false"></textarea>
-            <div class="field-row">
-              <button type="button" data-testid="btn-export-json">Export JSON</button>
-              <button type="button" data-testid="btn-import-json">Import JSON</button>
+            <div class="card-header">
+              <span class="card-title">Compiled JSON (Read-Only)</span>
+              <button type="button" class="mini-btn" data-testid="btn-copy-json">Copy JSON</button>
             </div>
-            <div class="muted" data-testid="json-status"></div>
+            <textarea data-testid="json-textarea" readonly spellcheck="false"></textarea>
           </div>
         </aside>
       </main>
     </div>
+
+    <input type="file" accept=".glb" data-testid="input-import-glb" style="display: none" />
+    <input type="file" accept=".json,.level.json" data-testid="input-import-json" style="display: none" />
+
+    <dialog class="guide-dialog" data-testid="dialog-export-glb">
+      <div class="dialog-head">
+        <h2>Export .glb — Edit in External 3D Tool</h2>
+        <form method="dialog"><button type="submit" data-testid="btn-close-export">Close</button></form>
+      </div>
+      <div class="dialog-body">
+        <div class="action-bar">
+          <button type="button" class="btn-primary" data-testid="btn-download-glb">Download .glb</button>
+          <button type="button" data-testid="btn-roundtrip-glb">Run Round-Trip Self-Test</button>
+          <span class="muted" data-testid="export-dialog-status">Exported .glb includes color-coded meshes + gb_* custom properties.</span>
+        </div>
+        <div class="cli-row">
+          <code data-testid="export-cli-cmd"></code>
+          <button type="button" class="mini-btn" data-testid="btn-copy-export-cli">Copy CLI</button>
+        </div>
+        <div class="tool-tabs" role="tablist" data-testid="export-tool-tabs"></div>
+        <div class="guide-body" data-testid="export-guide-body"></div>
+      </div>
+    </dialog>
+
+    <dialog class="guide-dialog" data-testid="dialog-import-glb">
+      <div class="dialog-head">
+        <h2>Import .glb — Export Settings Checklist</h2>
+        <form method="dialog"><button type="submit" data-testid="btn-close-import">Close</button></form>
+      </div>
+      <div class="dialog-body">
+        <div class="dropzone" data-testid="import-dropzone">
+          <div>Drop an exported <strong>.glb</strong> (or read-only <code>.level.json</code>) here</div>
+          <div class="action-bar">
+            <button type="button" class="btn-primary" data-testid="btn-choose-glb">Choose .glb File</button>
+            <button type="button" data-testid="btn-choose-json">Load .level.json…</button>
+          </div>
+          <div class="muted" data-testid="import-dialog-status">Viewport drag-and-drop stays active anytime.</div>
+        </div>
+        <div class="cli-row">
+          <code data-testid="import-cli-cmd"></code>
+          <button type="button" class="mini-btn" data-testid="btn-copy-import-cli">Copy CLI</button>
+        </div>
+        <div class="tool-tabs" role="tablist" data-testid="import-tool-tabs"></div>
+        <div class="guide-body" data-testid="import-guide-body"></div>
+        <table class="ref-table">
+          <thead>
+            <tr><th>Node Prefix</th><th>Compiles To</th><th>Key Custom Properties (gb_*)</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>SPAWN_PLAYER</code></td><td>playerSpawn</td><td><code>gb_kind="spawn"</code></td></tr>
+            <tr><td><code>COL_&lt;id&gt;</code></td><td>staticObjects[]</td><td><code>gb_collider</code>, <code>gb_color</code></td></tr>
+            <tr><td><code>TRIG_goal_&lt;id&gt;</code></td><td>triggerVolumes[]</td><td><code>gb_trigger_kind</code> (goal / hazard / checkpoint)</td></tr>
+            <tr><td><code>PLAT_&lt;id&gt;</code></td><td>kinematicPlatforms[]</td><td><code>gb_platform_axis</code>, <code>gb_platform_amplitude</code>, <code>gb_platform_period</code></td></tr>
+            <tr><td><code>PROP_&lt;id&gt;</code></td><td>props[]</td><td><code>gb_prop_url</code>, <code>gb_random_xz</code>, <code>gb_collider</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </dialog>
+
     <script type="module" src="/src/playground-editor-main.ts"></script>
   </body>
 </html>

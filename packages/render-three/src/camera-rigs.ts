@@ -3,9 +3,9 @@ import { selectPrimaryPlayer } from "@greyboxed/contracts";
 import { Color, PerspectiveCamera, Scene, Vector3 } from "three";
 
 const MIN_PITCH = 0.12;
-const MAX_PITCH = 1.48;
-const MIN_DISTANCE = 4;
-const MAX_DISTANCE = 60;
+const MAX_PITCH = 1.54;
+const MIN_DISTANCE = 3;
+const MAX_DISTANCE = 80;
 const CHASE_DISTANCE = 10;
 const CHASE_BASE_HEIGHT = 6.5;
 const CHASE_PITCH_HEIGHT_SCALE = 3;
@@ -81,9 +81,23 @@ export class OrbitCameraRig {
   }
 
   reset(): void {
+    this.target.set(0, 1, 0);
     this.yaw = 0.65;
     this.pitch = 0.58;
     this.distance = 18;
+  }
+
+  setTopDown(span: number): void {
+    this.target.set(0, 0, 0);
+    this.yaw = 0;
+    this.pitch = MAX_PITCH;
+    this.distance = Math.min(Math.max(span * 1.15, MIN_DISTANCE), MAX_DISTANCE);
+  }
+
+  focusOn(x: number, y: number, z: number, distance: number): void {
+    this.target.set(x, y, z);
+    this.pitch = 0.5;
+    this.distance = Math.min(Math.max(distance, MIN_DISTANCE), MAX_DISTANCE);
   }
 
   apply(camera: PerspectiveCamera): void {

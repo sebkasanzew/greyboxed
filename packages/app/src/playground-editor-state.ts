@@ -1,22 +1,38 @@
-import {
-  DEFAULT_LEVEL_CONFIG,
-  type LevelConfig,
-  type LevelConfigInput,
-  LevelConfigSchema,
-} from "@greyboxed/contracts";
+import { type LevelConfig, type LevelConfigInput, LevelConfigSchema } from "@greyboxed/contracts";
+import { LEVEL_CATALOG } from "./level-catalog";
+import { formatNodeName } from "./level-gltf/convention";
 import { COURTYARD_SAMPLE_LEVEL } from "./level-gltf/courtyard-sample";
-import {
-  CRATE_ASSET_URL,
-  CRATE_COLLIDER_HALF_EXTENTS,
-  generateProceduralLevel,
-  lintLevelSpatialHealth,
-  type ProceduralLevelPreset,
-  type SpatialLintFinding,
-} from "./level-procedural-gen";
+import { lintLevelSpatialHealth, type SpatialLintFinding } from "./level-spatial-lint";
 
-export type EditorPresetId = ProceduralLevelPreset | "courtyard";
+export const SPAWN_NODE_ID = "SPAWN_PLAYER";
 
-export type AddObjectKind = "platform" | "pillar" | "box" | "sphere" | "crate";
+export type InspectedEntityKind = "spawn" | "static" | "trigger" | "platform" | "prop";
+
+interface OutlinerEntry {
+  readonly id: string;
+  readonly kind: InspectedEntityKind;
+  readonly badge: string;
+  readonly gltfName: string;
+}
+
+interface BuiltinLevelEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly level: LevelConfig;
+}
+
+export const BUILTIN_LEVELS: readonly BuiltinLevelEntry[] = [
+  {
+    id: COURTYARD_SAMPLE_LEVEL.id,
+    label: "courtyard (static + triggers + platform + props)",
+    level: COURTYARD_SAMPLE_LEVEL,
+  },
+  ...LEVEL_CATALOG.map((level) => ({
+    id: level.id,
+    label: level.id,
+    level,
+  })),
+];
 
 export interface EditorDocumentState {
   readonly draft: LevelConfigInput;
@@ -25,7 +41,7 @@ export interface EditorDocumentState {
   readonly schemaError: string | null;
   readonly lintFindings: readonly SpatialLintFinding[];
   readonly selectedId: string | null;
-  readonly gridSnap: 0.5 | 1.0;
+  readonly sourceLabel: string;
   readonly exportedJson: string;
 }
 
@@ -42,18 +58,25 @@ export function levelToDraft(level: LevelConfig): LevelConfigInput {
   };
 }
 
+function collectAllEntityIds(draft: LevelConfigInput): Set<string> {
+  return new Set([
+    SPAWN_NODE_ID,
+    ...draft.staticObjects.map((obj) => obj.id),
+    ...(draft.triggerVolumes ?? []).map((tr) => tr.id),
+    ...(draft.kinematicPlatforms ?? []).map((pl) => pl.id),
+    ...draft.props.map((prop) => prop.id),
+  ]);
+}
+
 export function evaluateDraft(
   draft: LevelConfigInput,
   selectedId: string | null,
-  gridSnap: 0.5 | 1.0,
+  sourceLabel: string,
 ): EditorDocumentState {
   const result = LevelConfigSchema.safeParse(draft);
   const parsed = result.success ? result.data : null;
   const lintFindings = parsed !== null ? lintLevelSpatialHealth(parsed) : [];
-  const allIds = new Set([
-    ...draft.staticObjects.map((obj) => obj.id),
-    ...draft.props.map((prop) => prop.id),
-  ]);
+  const allIds = collectAllEntityIds(draft);
   const safeSelected = selectedId !== null && allIds.has(selectedId) ? selectedId : null;
   const schemaError = result.success
     ? null
@@ -65,168 +88,95 @@ export function evaluateDraft(
     schemaError,
     lintFindings,
     selectedId: safeSelected,
-    gridSnap,
+    sourceLabel,
     exportedJson: JSON.stringify(draft, null, 2),
   };
 }
 
 export function createInitialEditorState(): EditorDocumentState {
-  return evaluateDraft(levelToDraft(DEFAULT_LEVEL_CONFIG), null, 0.5);
-}
-
-export function applyPreset(
-  state: EditorDocumentState,
-  preset: EditorPresetId,
-  seedNumber: number,
-): EditorDocumentState {
-  const level =
-    preset === "courtyard" ? COURTYARD_SAMPLE_LEVEL : generateProceduralLevel(preset, seedNumber);
-  return evaluateDraft(levelToDraft(level), null, state.gridSnap);
-}
-
-function nextUniqueId(draft: LevelConfigInput, prefix: string): string {
-  const taken = new Set([
-    ...draft.staticObjects.map((obj) => obj.id),
-    ...draft.props.map((prop) => prop.id),
-  ]);
-  let index = 1;
-  while (taken.has(`${prefix}-${index}`)) {
-    index += 1;
-  }
-  return `${prefix}-${index}`;
-}
-
-export function snapValue(value: number, step: number): number {
-  return Math.round(value / step) * step;
-}
-
-export function addObjectToState(
-  state: EditorDocumentState,
-  kind: AddObjectKind,
-): EditorDocumentState {
-  const id = nextUniqueId(state.draft, kind);
-  if (kind === "platform" || kind === "pillar") {
-    const isPillar = kind === "pillar";
-    const halfExtents = isPillar ? { x: 0.6, y: 1.0, z: 0.6 } : { x: 1.5, y: 0.25, z: 1.5 };
-    const pos = isPillar ? { x: 3, y: 1.0, z: 0 } : { x: 0, y: 1.0, z: -3 };
-    const colorHex = isPillar ? 0x64748b : 0x3b82f6;
-    const obj = {
-      id,
-      position: pos,
-      collider: { shape: "box" as const, halfExtents },
-      visual: { shape: "box" as const, halfExtents, colorHex },
-    };
-    return evaluateDraft(
-      { ...state.draft, staticObjects: [...state.draft.staticObjects, obj] },
-      id,
-      state.gridSnap,
-    );
-  }
-  const propMap: Record<"box" | "sphere" | "crate", LevelConfigInput["props"][number]> = {
-    crate: {
-      id,
-      position: { x: 0, y: CRATE_COLLIDER_HALF_EXTENTS.y, z: 0 },
-      collider: { shape: "box", halfExtents: { ...CRATE_COLLIDER_HALF_EXTENTS } },
-      visual: { shape: "glb", url: CRATE_ASSET_URL, scale: { x: 1, y: 1, z: 1 } },
-    },
-    sphere: {
-      id,
-      position: { x: 1, y: 0.5, z: 0 },
-      collider: { shape: "sphere", radius: 0.5 },
-      visual: { shape: "sphere", radius: 0.5, colorHex: 0xec4899 },
-    },
-    box: {
-      id,
-      position: { x: -1, y: 0.55, z: 0 },
-      collider: { shape: "box", halfExtents: { x: 0.55, y: 0.55, z: 0.55 } },
-      visual: { shape: "box", halfExtents: { x: 0.55, y: 0.55, z: 0.55 }, colorHex: 0xf59e0b },
-    },
-  };
   return evaluateDraft(
-    { ...state.draft, props: [...state.draft.props, propMap[kind]] },
-    id,
-    state.gridSnap,
+    levelToDraft(COURTYARD_SAMPLE_LEVEL),
+    null,
+    `builtin:${COURTYARD_SAMPLE_LEVEL.id}`,
   );
 }
 
-export function deleteSelected(state: EditorDocumentState): EditorDocumentState {
-  if (state.selectedId === null) {
+export function loadBuiltinLevel(state: EditorDocumentState, levelId: string): EditorDocumentState {
+  const match = BUILTIN_LEVELS.find((entry) => entry.id === levelId);
+  if (match === undefined) {
     return state;
   }
-  const nextDraft: LevelConfigInput = {
-    ...state.draft,
-    staticObjects: state.draft.staticObjects.filter((obj) => obj.id !== state.selectedId),
-    props: state.draft.props.filter((prop) => prop.id !== state.selectedId),
-  };
-  return evaluateDraft(nextDraft, null, state.gridSnap);
+  return evaluateDraft(levelToDraft(match.level), null, `builtin:${match.id}`);
 }
 
-export function duplicateSelected(state: EditorDocumentState): EditorDocumentState {
-  const targetId = state.selectedId;
-  if (targetId === null) {
-    return state;
-  }
-  const staticMatch = state.draft.staticObjects.find((obj) => obj.id === targetId);
-  if (staticMatch !== undefined) {
-    const id = nextUniqueId(state.draft, `${staticMatch.id}-copy`);
-    const copy = {
-      ...structuredClone(staticMatch),
-      id,
-      position: {
-        ...staticMatch.position,
-        x: snapValue(staticMatch.position.x + 2, state.gridSnap),
-      },
-    };
-    return evaluateDraft(
-      { ...state.draft, staticObjects: [...state.draft.staticObjects, copy] },
-      id,
-      state.gridSnap,
-    );
-  }
-  const propMatch = state.draft.props.find((prop) => prop.id === targetId);
-  if (propMatch !== undefined) {
-    const id = nextUniqueId(state.draft, `${propMatch.id}-copy`);
-    const copy = {
-      ...structuredClone(propMatch),
-      id,
-      position: { ...propMatch.position, x: snapValue(propMatch.position.x + 1.5, state.gridSnap) },
-    };
-    return evaluateDraft(
-      { ...state.draft, props: [...state.draft.props, copy] },
-      id,
-      state.gridSnap,
-    );
-  }
-  return state;
+export function collectOutlinerEntries(state: EditorDocumentState): readonly OutlinerEntry[] {
+  const { staticObjects, triggerVolumes = [], kinematicPlatforms = [], props } = state.draft;
+  return [
+    { id: SPAWN_NODE_ID, kind: "spawn", badge: "SP", gltfName: SPAWN_NODE_ID },
+    ...staticObjects.map(
+      (obj): OutlinerEntry => ({
+        id: obj.id,
+        kind: "static",
+        badge: "COL",
+        gltfName: formatNodeName("static", obj.id),
+      }),
+    ),
+    ...triggerVolumes.map(
+      (tr): OutlinerEntry => ({
+        id: tr.id,
+        kind: "trigger",
+        badge: `TR:${tr.kind[0]?.toUpperCase() ?? "T"}`,
+        gltfName: formatNodeName("trigger", tr.id, tr.kind),
+      }),
+    ),
+    ...kinematicPlatforms.map(
+      (pl): OutlinerEntry => ({
+        id: pl.id,
+        kind: "platform",
+        badge: "PLAT",
+        gltfName: formatNodeName("platform", pl.id),
+      }),
+    ),
+    ...props.map(
+      (pr): OutlinerEntry => ({
+        id: pr.id,
+        kind: "prop",
+        badge: pr.visual.shape === "glb" ? "GLB" : "PROP",
+        gltfName: formatNodeName("prop", pr.id),
+      }),
+    ),
+  ];
 }
 
-export function nudgeSelectedPosition(
-  state: EditorDocumentState,
-  axis: "x" | "y" | "z",
-  delta: number,
-): EditorDocumentState {
-  const targetId = state.selectedId;
-  if (targetId === null) {
-    return state;
+export function selectEntity(state: EditorDocumentState, id: string | null): EditorDocumentState {
+  const allIds = collectAllEntityIds(state.draft);
+  const safeId = id !== null && allIds.has(id) ? id : null;
+  return { ...state, selectedId: safeId };
+}
+
+export function parseUploadedLevelJson(
+  rawText: string,
+  filename: string,
+): { readonly state: EditorDocumentState | null; readonly error: string | null } {
+  let rawJson: unknown;
+  try {
+    rawJson = JSON.parse(rawText);
+  } catch (error: unknown) {
+    return {
+      state: null,
+      error: `Invalid JSON in ${filename}: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
-  const updatePos = <
-    T extends { readonly id: string; readonly position: { x: number; y: number; z: number } },
-  >(
-    item: T,
-  ): T => {
-    if (item.id !== targetId) {
-      return item;
-    }
-    const nextVal = snapValue(item.position[axis] + delta, state.gridSnap);
-    return { ...item, position: { ...item.position, [axis]: nextVal } };
+  const result = LevelConfigSchema.safeParse(rawJson);
+  if (!result.success) {
+    const details = result.error.issues
+      .slice(0, 3)
+      .map((issue) => `${issue.path.join(".") || "root"}: ${issue.message}`)
+      .join("; ");
+    return { state: null, error: `Schema error in ${filename}: ${details}` };
+  }
+  return {
+    state: evaluateDraft(levelToDraft(result.data), null, `json:${filename}`),
+    error: null,
   };
-  return evaluateDraft(
-    {
-      ...state.draft,
-      staticObjects: state.draft.staticObjects.map(updatePos),
-      props: state.draft.props.map(updatePos),
-    },
-    targetId,
-    state.gridSnap,
-  );
 }

@@ -5,7 +5,12 @@ import {
   inspectLevelRoundTrip,
   type RoundTripReport,
 } from "./level-gltf/browser-io";
-import { type EditorDocumentState, evaluateDraft, levelToDraft } from "./playground-editor-state";
+import {
+  type EditorDocumentState,
+  evaluateDraft,
+  levelToDraft,
+  parseUploadedLevelJson,
+} from "./playground-editor-state";
 
 interface GlbTransferResult {
   readonly state: EditorDocumentState;
@@ -52,7 +57,7 @@ async function importGlbFileIntoState(
   try {
     const compiled = await compileLevelFromGlbBytes(new Uint8Array(await file.arrayBuffer()));
     return {
-      state: evaluateDraft(levelToDraft(compiled.level), null, state.gridSnap),
+      state: evaluateDraft(levelToDraft(compiled.level), null, `glb:${file.name}`),
       status: formatImportSummary(compiled),
       report: null,
     };
@@ -65,20 +70,6 @@ async function importGlbFileIntoState(
   }
 }
 
-async function runRoundTripSelfTest(
-  level: LevelConfig,
-): Promise<GlbTransferResult & { readonly report: RoundTripReport }> {
-  const report = await inspectLevelRoundTrip(level);
-  const status = report.lossless
-    ? `LOSSLESS OK: ${report.byteLength} bytes, ${report.nodeCount} nodes, ${report.warningCount} warnings.`
-    : `DIFF (${report.diffs.length}): ${report.diffs[0] ?? "unknown"}`;
-  return {
-    state: evaluateDraft(levelToDraft(level), null, 0.5),
-    status,
-    report,
-  };
-}
-
 export function createGlbActionHandlers(ctx: {
   readonly getState: () => EditorDocumentState;
   readonly setState: (next: EditorDocumentState) => void;
@@ -89,13 +80,14 @@ export function createGlbActionHandlers(ctx: {
 }): {
   readonly exportGlb: () => Promise<void>;
   readonly importGlb: (file: File) => Promise<void>;
+  readonly importJsonFile: (file: File) => Promise<void>;
   readonly roundTrip: () => Promise<void>;
 } {
   return {
     exportGlb: async () => {
       const parsed = ctx.getState().parsed;
       if (parsed === null) {
-        ctx.setStatus("Fix schema errors before exporting .glb.");
+        ctx.setStatus("Schema invalid: cannot export .glb.");
         return;
       }
       ctx.setStatus(await exportStateToGlb(parsed));
@@ -106,15 +98,30 @@ export function createGlbActionHandlers(ctx: {
       ctx.setStatus(result.status);
       ctx.syncUi(true);
     },
+    importJsonFile: async (file) => {
+      const text = await file.text();
+      const result = parseUploadedLevelJson(text, file.name);
+      if (result.state === null) {
+        ctx.setStatus(result.error ?? "Failed to parse .level.json.");
+        return;
+      }
+      ctx.setState(result.state);
+      ctx.setStatus(`Loaded ${file.name} (${result.state.draft.id}).`);
+      ctx.syncUi(true);
+    },
     roundTrip: async () => {
       const parsed = ctx.getState().parsed;
       if (parsed === null) {
-        ctx.setStatus("Fix schema errors before self-testing .glb.");
+        ctx.setStatus("Schema invalid: cannot self-test .glb.");
         return;
       }
-      const result = await runRoundTripSelfTest(parsed);
-      ctx.setReport(result.report);
-      ctx.setStatus(result.status);
+      const report = await inspectLevelRoundTrip(parsed);
+      ctx.setReport(report);
+      ctx.setStatus(
+        report.lossless
+          ? `LOSSLESS OK: ${report.byteLength} bytes, ${report.nodeCount} nodes, ${report.warningCount} warnings.`
+          : `DIFF (${report.diffs.length}): ${report.diffs[0] ?? "unknown"}`,
+      );
       ctx.publish();
     },
   };

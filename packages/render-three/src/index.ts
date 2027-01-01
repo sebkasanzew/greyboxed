@@ -6,6 +6,8 @@ export {
 } from "./asset-loader";
 export {
   createEditorPlaygroundView,
+  type EditorCameraPreset,
+  type EditorDebugOverlays,
   type EditorMode,
   EditorPlaygroundScene,
   type EditorPlaygroundView,

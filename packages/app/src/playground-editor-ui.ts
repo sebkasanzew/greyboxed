@@ -1,7 +1,25 @@
-import type { LevelConfigInput } from "@greyboxed/contracts";
-import { findSelectedItem } from "./playground-editor-mutations";
-import type { EditorDocumentState } from "./playground-editor-state";
+import { resolveInspectedEntity } from "./playground-editor-inspect";
+import {
+  BUILTIN_LEVELS,
+  collectOutlinerEntries,
+  type EditorDocumentState,
+} from "./playground-editor-state";
 import type { TelemetryRefs } from "./playground-editor-telemetry";
+
+export function populateLevelSelect(
+  doc: Document,
+  select: HTMLSelectElement,
+  activeId: string,
+): void {
+  select.replaceChildren();
+  for (const entry of BUILTIN_LEVELS) {
+    const opt = doc.createElement("option");
+    opt.value = entry.id;
+    opt.textContent = entry.label;
+    opt.selected = entry.id === activeId;
+    select.append(opt);
+  }
+}
 
 function makeEl<K extends keyof HTMLElementTagNameMap>(
   doc: Document,
@@ -11,69 +29,23 @@ function makeEl<K extends keyof HTMLElementTagNameMap>(
   testId?: string,
 ): HTMLElementTagNameMap[K] {
   const el = doc.createElement(tag);
-  if (className !== undefined) {
-    el.className = className;
-  }
-  if (text !== undefined) {
-    el.textContent = text;
-  }
-  if (testId !== undefined) {
-    el.dataset["testid"] = testId;
-  }
+  if (className !== undefined) el.className = className;
+  if (text !== undefined) el.textContent = text;
+  if (testId !== undefined) el.dataset["testid"] = testId;
   return el;
 }
 
 export interface InspectorRefs extends TelemetryRefs {
+  readonly sourceReadout: HTMLElement;
+  readonly countsGrid: HTMLElement;
   readonly entityList: HTMLElement;
   readonly selectedBody: HTMLElement;
-  readonly spawnReadout: HTMLElement;
   readonly lintBadge: HTMLElement;
   readonly lintList: HTMLElement;
   readonly schemaBadge: HTMLElement;
   readonly jsonTextarea: HTMLTextAreaElement;
-  readonly jsonStatus: HTMLElement;
+  readonly copyJsonBtn: HTMLElement;
   readonly glbStatus: HTMLElement;
-}
-
-interface InspectorCallbacks {
-  readonly onSelect: (id: string) => void;
-  readonly onNudge: (axis: "x" | "y" | "z", delta: number) => void;
-  readonly onSetPos: (axis: "x" | "y" | "z", value: number) => void;
-  readonly onSetBoxHalf: (axis: "x" | "y" | "z", value: number) => void;
-  readonly onSetRadius: (value: number) => void;
-  readonly onSetColor: (hex: string) => void;
-}
-
-type EditableItem = LevelConfigInput["staticObjects"][number] | LevelConfigInput["props"][number];
-
-function appendStepperRow(
-  doc: Document,
-  parent: HTMLElement,
-  axis: "x" | "y" | "z",
-  value: number,
-  step: number,
-  callbacks: InspectorCallbacks,
-): void {
-  const row = makeEl(doc, "div", "field-row");
-  const minus = makeEl(doc, "button", "mini-btn", "−", `nudge-${axis}-minus`);
-  minus.type = "button";
-  minus.addEventListener("click", () => {
-    callbacks.onNudge(axis, -step);
-  });
-  const input = makeEl(doc, "input", "num-input", undefined, `input-pos-${axis}`);
-  input.type = "number";
-  input.step = String(step);
-  input.value = String(value);
-  input.addEventListener("change", () => {
-    callbacks.onSetPos(axis, Number.parseFloat(input.value));
-  });
-  const plus = makeEl(doc, "button", "mini-btn", "+", `nudge-${axis}-plus`);
-  plus.type = "button";
-  plus.addEventListener("click", () => {
-    callbacks.onNudge(axis, step);
-  });
-  row.append(makeEl(doc, "label", "axis-label", axis.toUpperCase()), minus, input, plus);
-  parent.append(row);
 }
 
 function formatLintSummary(findings: EditorDocumentState["lintFindings"]): {
@@ -82,157 +54,160 @@ function formatLintSummary(findings: EditorDocumentState["lintFindings"]): {
 } {
   const errors = findings.filter((f) => f.severity === "error").length;
   const warnings = findings.length - errors;
-  if (findings.length === 0) {
-    return { text: "LINT OK (0)", className: "badge badge-ok" };
-  }
-  const className = errors > 0 ? "badge badge-err" : "badge badge-warn";
-  return { text: `LINT ${errors}E / ${warnings}W`, className };
+  if (findings.length === 0) return { text: "LINT OK (0)", className: "badge badge-ok" };
+  return {
+    text: `LINT ${errors}E / ${warnings}W`,
+    className: errors > 0 ? "badge badge-err" : "badge badge-warn",
+  };
 }
 
-function renderLintList(doc: Document, list: HTMLElement, state: EditorDocumentState): void {
-  list.replaceChildren();
-  for (const finding of state.lintFindings) {
-    const cls = finding.severity === "error" ? "lint-err" : "lint-warn";
-    list.append(makeEl(doc, "li", cls, `[${finding.code}] ${finding.message}`));
-  }
-}
-
-function renderValidation(doc: Document, refs: InspectorRefs, state: EditorDocumentState): void {
+function renderSchemaBadge(refs: InspectorRefs, state: EditorDocumentState): void {
   refs.schemaBadge.textContent = state.schemaValid ? "SCHEMA VALID" : "SCHEMA INVALID";
   refs.schemaBadge.className = state.schemaValid ? "badge badge-ok" : "badge badge-err";
   refs.schemaBadge.title = state.schemaError ?? "LevelConfigSchema.safeParse passed";
+}
+
+function renderLintBadgeAndList(
+  doc: Document,
+  refs: InspectorRefs,
+  state: EditorDocumentState,
+): void {
   const lint = formatLintSummary(state.lintFindings);
   refs.lintBadge.textContent = lint.text;
   refs.lintBadge.className = lint.className;
-  renderLintList(doc, refs.lintList, state);
+  refs.lintList.replaceChildren();
+  for (const finding of state.lintFindings) {
+    const cls = finding.severity === "error" ? "lint-err" : "lint-warn";
+    refs.lintList.append(makeEl(doc, "li", cls, `[${finding.code}] ${finding.message}`));
+  }
 }
 
-function collectEntityEntries(state: EditorDocumentState): readonly (readonly [string, string])[] {
-  const { staticObjects, triggerVolumes = [], kinematicPlatforms = [], props } = state.draft;
+function renderBadgesAndLint(doc: Document, refs: InspectorRefs, state: EditorDocumentState): void {
+  renderSchemaBadge(refs, state);
+  renderLintBadgeAndList(doc, refs, state);
+}
+
+function formatSpawnCoord(draft: EditorDocumentState["draft"]): string {
+  const spawn = draft.playerSpawn ?? { x: 0, y: 1.5, z: 0 };
+  return `${spawn.x.toFixed(1)}, ${spawn.y.toFixed(1)}, ${spawn.z.toFixed(1)}`;
+}
+
+function countOptional(list: readonly unknown[] | undefined): string {
+  return String(list === undefined ? 0 : list.length);
+}
+
+function buildLevelStats(
+  draft: EditorDocumentState["draft"],
+): readonly (readonly [string, string])[] {
   return [
-    ...staticObjects.map((obj): readonly [string, string] => [obj.id, "S"]),
-    ...triggerVolumes.map((tr): readonly [string, string] => [tr.id, `T:${tr.kind[0] ?? "t"}`]),
-    ...kinematicPlatforms.map((pl): readonly [string, string] => [pl.id, "P"]),
-    ...props.map((pr): readonly [string, string] => [pr.id, pr.visual.shape === "glb" ? "G" : "D"]),
+    ["Static", String(draft.staticObjects.length)],
+    ["Triggers", countOptional(draft.triggerVolumes)],
+    ["Platforms", countOptional(draft.kinematicPlatforms)],
+    ["Props", String(draft.props.length)],
+    ["Gravity", `${draft.gravityY ?? -18} m/s²`],
+    ["Ground", `±${draft.groundHalfExtent ?? 12} m`],
+    ["Spawn", formatSpawnCoord(draft)],
   ];
 }
 
-function renderEntityList(
+function renderLevelStats(doc: Document, refs: InspectorRefs, state: EditorDocumentState): void {
+  refs.sourceReadout.textContent = `Source: ${state.sourceLabel}`;
+  refs.countsGrid.replaceChildren();
+  for (const [label, value] of buildLevelStats(state.draft)) {
+    const cell = makeEl(doc, "div", "stat-cell");
+    cell.append(makeEl(doc, "span", "muted", label), makeEl(doc, "strong", undefined, value));
+    refs.countsGrid.append(cell);
+  }
+}
+
+function renderOutliner(
   doc: Document,
   refs: InspectorRefs,
   state: EditorDocumentState,
   onSelect: (id: string) => void,
 ): void {
   refs.entityList.replaceChildren();
-  for (const [id, label] of collectEntityEntries(state)) {
-    const cls = id === state.selectedId ? "entity-item selected" : "entity-item";
-    const btn = makeEl(doc, "button", cls, `${label} ${id}`);
+  for (const entry of collectOutlinerEntries(state)) {
+    const cls = entry.id === state.selectedId ? "entity-item selected" : "entity-item";
+    const btn = makeEl(doc, "button", cls);
     btn.type = "button";
+    btn.dataset["testid"] = `outliner-item-${entry.id}`;
+    btn.append(
+      makeEl(doc, "span", `prefix-pill prefix-${entry.kind}`, entry.badge),
+      makeEl(doc, "span", undefined, entry.gltfName),
+    );
     btn.addEventListener("click", () => {
-      onSelect(id);
+      onSelect(entry.id);
     });
     refs.entityList.append(btn);
   }
 }
 
-function appendBoxDimControls(
+function appendKvRows(
   doc: Document,
   parent: HTMLElement,
-  halfExtents: { readonly x: number; readonly y: number; readonly z: number },
-  onSetBoxHalf: InspectorCallbacks["onSetBoxHalf"],
+  rows: readonly (readonly [string, string])[],
 ): void {
-  parent.append(makeEl(doc, "div", "sub-label", "Half-Extents (m)"));
-  const dimRow = makeEl(doc, "div", "field-row");
-  for (const axis of ["x", "y", "z"] as const) {
-    const dimInput = makeEl(doc, "input", "num-input");
-    dimInput.type = "number";
-    dimInput.step = "0.1";
-    dimInput.min = "0.1";
-    dimInput.value = String(halfExtents[axis]);
-    dimInput.addEventListener("change", () => {
-      onSetBoxHalf(axis, Number.parseFloat(dimInput.value));
-    });
-    dimRow.append(dimInput);
+  for (const [key, value] of rows) {
+    const row = makeEl(doc, "div", "kv-row");
+    row.append(makeEl(doc, "span", "kv-key", key), makeEl(doc, "code", "kv-val", value));
+    parent.append(row);
   }
-  parent.append(dimRow);
 }
 
-function appendSphereDimControls(
+function renderSelectedInspector(
   doc: Document,
-  parent: HTMLElement,
-  radius: number,
-  onSetRadius: InspectorCallbacks["onSetRadius"],
+  refs: InspectorRefs,
+  state: EditorDocumentState,
 ): void {
-  const row = makeEl(doc, "div", "field-row");
-  const input = makeEl(doc, "input", "num-input");
-  input.type = "number";
-  input.step = "0.1";
-  input.min = "0.1";
-  input.value = String(radius);
-  input.addEventListener("change", () => {
-    onSetRadius(Number.parseFloat(input.value));
-  });
-  row.append(makeEl(doc, "label", "axis-label", "R"), input);
-  parent.append(row);
-}
-
-function appendItemDimensionControls(
-  doc: Document,
-  parent: HTMLElement,
-  item: EditableItem,
-  callbacks: InspectorCallbacks,
-): void {
-  if (item.visual.shape === "box" && item.collider.shape === "box") {
-    appendBoxDimControls(doc, parent, item.collider.halfExtents, callbacks.onSetBoxHalf);
+  refs.selectedBody.replaceChildren();
+  const inspected = resolveInspectedEntity(state);
+  if (inspected === null) {
+    refs.selectedBody.append(
+      makeEl(
+        doc,
+        "div",
+        "muted",
+        "Click any entity in the 3D viewport or Scene Outliner to inspect its glTF node and gb_* properties (read-only).",
+      ),
+    );
     return;
   }
-  if (item.visual.shape === "sphere") {
-    appendSphereDimControls(doc, parent, item.visual.radius, callbacks.onSetRadius);
-  }
-}
-
-function appendColorControl(
-  doc: Document,
-  parent: HTMLElement,
-  item: EditableItem,
-  onSetColor: (hex: string) => void,
-): void {
-  if (item.visual.shape === "glb") {
-    return;
-  }
-  const row = makeEl(doc, "div", "field-row");
-  const colorInput = makeEl(doc, "input", "color-input");
-  colorInput.type = "color";
-  colorInput.value = `#${(item.visual.colorHex ?? 0xf59e0b).toString(16).padStart(6, "0")}`;
-  colorInput.addEventListener("input", () => {
-    onSetColor(colorInput.value);
-  });
-  row.append(makeEl(doc, "label", "axis-label", "HEX"), colorInput);
-  parent.append(row);
+  const { position: pos, rotation: q } = inspected;
+  const rows: (readonly [string, string])[] = [
+    ["Position", `(${pos.x.toFixed(2)}, ${pos.y.toFixed(2)}, ${pos.z.toFixed(2)}) m`],
+    ...(q === undefined
+      ? []
+      : [
+          [
+            "Rotation",
+            `q(${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}, ${q.w.toFixed(2)})`,
+          ] as const,
+        ]),
+    ["Collider", inspected.colliderSummary],
+    ["Visual", inspected.visualSummary],
+    ...inspected.details,
+  ];
+  refs.selectedBody.append(
+    makeEl(doc, "div", "selected-title", inspected.gltfName, "selected-id"),
+    makeEl(doc, "div", "muted", inspected.category),
+  );
+  appendKvRows(doc, refs.selectedBody, rows);
+  const extrasBox = makeEl(doc, "div", "extras-box", undefined, "custom-props-box");
+  extrasBox.append(makeEl(doc, "div", "sub-label", "External Tool Custom Properties (gb_*)"));
+  appendKvRows(doc, extrasBox, inspected.customProperties);
+  refs.selectedBody.append(extrasBox);
 }
 
 export function renderEditorSidebar(
   doc: Document,
   refs: InspectorRefs,
   state: EditorDocumentState,
-  callbacks: InspectorCallbacks,
+  onSelect: (id: string) => void,
 ): void {
-  renderValidation(doc, refs, state);
-  renderEntityList(doc, refs, state, callbacks.onSelect);
-
-  const spawn = state.draft.playerSpawn ?? { x: 0, y: 1.5, z: 0 };
-  refs.spawnReadout.textContent = `${spawn.x.toFixed(2)}, ${spawn.y.toFixed(2)}, ${spawn.z.toFixed(2)}`;
-
-  refs.selectedBody.replaceChildren();
-  const item = findSelectedItem(state);
-  if (item === null) {
-    refs.selectedBody.append(makeEl(doc, "div", "muted", "Click an object in 3D or the list."));
-    return;
-  }
-  refs.selectedBody.append(makeEl(doc, "div", "selected-title", item.id, "selected-id"));
-  for (const axis of ["x", "y", "z"] as const) {
-    appendStepperRow(doc, refs.selectedBody, axis, item.position[axis], state.gridSnap, callbacks);
-  }
-  appendItemDimensionControls(doc, refs.selectedBody, item, callbacks);
-  appendColorControl(doc, refs.selectedBody, item, callbacks.onSetColor);
+  renderBadgesAndLint(doc, refs, state);
+  renderLevelStats(doc, refs, state);
+  renderOutliner(doc, refs, state, onSelect);
+  renderSelectedInspector(doc, refs, state);
+  refs.jsonTextarea.value = state.exportedJson;
 }
