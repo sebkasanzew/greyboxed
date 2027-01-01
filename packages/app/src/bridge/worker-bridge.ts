@@ -129,6 +129,7 @@ class WorkerSimulationBridge implements SimulationBridge {
         rejectPending(this.pendingLevelLoads, message.requestId, failure) ||
         rejectPending(this.pendingReplays, message.requestId, failure);
       if (handled) {
+        // Intentional per-request error isolation: keep unrelated pending requests alive.
         return;
       }
     }
