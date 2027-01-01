@@ -129,6 +129,30 @@ export class LevelMechanisms {
     return this.platformVelocities.get(id);
   }
 
+  get respawnPoint(): Vec3Meters {
+    return this.playerRespawnPoint;
+  }
+
+  restoreRespawnPoint(point: Vec3Meters): void {
+    this.playerRespawnPoint = point;
+  }
+
+  syncPlatformVelocities(
+    platforms: readonly KinematicPlatformSpec[],
+    restoredTick: Tick,
+    dt: Seconds,
+  ): void {
+    for (const platform of platforms) {
+      if (restoredTick === 0) {
+        this.platformVelocities.set(platform.id, vec3MetersPerSecond(0, 0, 0));
+      } else {
+        const prev = computePlatformPosition(platform, restoredTick - 1);
+        const current = computePlatformPosition(platform, restoredTick);
+        this.platformVelocities.set(platform.id, computePlatformVelocity(prev, current, dt));
+      }
+    }
+  }
+
   clear(): void {
     this.triggersById.clear();
     this.platformVelocities.clear();

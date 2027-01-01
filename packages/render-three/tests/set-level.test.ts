@@ -160,4 +160,65 @@ describe("ThreeSceneView.setLevel", () => {
 
     view.dispose();
   });
+
+  it("disposes and rebuilds trigger volume visuals across setLevel", () => {
+    const levelWithTriggers: LevelConfig = {
+      ...DEFAULT_LEVEL_CONFIG,
+      id: "triggers-a",
+      triggerVolumes: [
+        {
+          id: entityId("goal-a"),
+          kind: "goal",
+          position: vec3Meters(0, 1, -2),
+          rotation: IDENTITY_QUAT,
+          collider: { shape: "box", halfExtents: vec3Meters(1, 1, 1) },
+        },
+        {
+          id: entityId("hazard-a"),
+          kind: "hazard",
+          position: vec3Meters(3, 1, -2),
+          rotation: IDENTITY_QUAT,
+          collider: { shape: "sphere", radius: meters(0.75) },
+        },
+      ],
+    };
+    const view = new ThreeSceneView(levelWithTriggers);
+    const meshesA = view.scene.children.filter((child): child is Mesh => child instanceof Mesh);
+    expect(meshesA).toHaveLength(levelWithTriggers.staticObjects.length + 2);
+    const triggerMeshesA = meshesA.slice(levelWithTriggers.staticObjects.length);
+    const disposeSpies = triggerMeshesA.map((mesh) => vi.spyOn(mesh.geometry, "dispose"));
+    const matSpies = triggerMeshesA
+      .map((mesh) => mesh.material)
+      .filter((mat): mat is Material => mat instanceof Material)
+      .map((mat) => vi.spyOn(mat, "dispose"));
+
+    const levelNext: LevelConfig = {
+      ...DEFAULT_LEVEL_CONFIG,
+      id: "triggers-b",
+      triggerVolumes: [
+        {
+          id: entityId("checkpoint-b"),
+          kind: "checkpoint",
+          position: vec3Meters(-2, 1, -2),
+          rotation: IDENTITY_QUAT,
+          collider: { shape: "box", halfExtents: vec3Meters(1, 1, 1) },
+        },
+      ],
+    };
+    view.setLevel(levelNext);
+
+    for (const spy of disposeSpies) {
+      expect(spy).toHaveBeenCalledTimes(1);
+    }
+    for (const spy of matSpies) {
+      expect(spy).toHaveBeenCalledTimes(1);
+    }
+    const meshesB = view.scene.children.filter((child) => child instanceof Mesh);
+    expect(meshesB).toHaveLength(levelNext.staticObjects.length + 1);
+    for (const oldMesh of triggerMeshesA) {
+      expect(oldMesh.parent).toBeNull();
+    }
+
+    view.dispose();
+  });
 });

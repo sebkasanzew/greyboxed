@@ -3,7 +3,7 @@ import { World } from "@dimforge/rapier3d-deterministic-compat";
 import type { CheckpointFixedBodyEntry, EntityId } from "@greyboxed/contracts";
 import { CheckpointMismatchError } from "./checkpoint";
 
-export type PhysicsMotion = "fixed" | "dynamic" | "kinematic";
+type PhysicsMotion = "fixed" | "dynamic" | "kinematic";
 
 export interface BodyRecord {
   readonly body: RigidBody;

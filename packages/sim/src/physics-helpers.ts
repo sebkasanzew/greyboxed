@@ -1,8 +1,6 @@
 import {
-  type Collider,
   ColliderDesc,
   type EventQueue,
-  type RigidBody,
   RigidBodyDesc,
   World,
 } from "@dimforge/rapier3d-deterministic-compat";
@@ -38,11 +36,6 @@ export interface PhysicsBodyReadout {
   readonly position: Vec3Meters;
   readonly velocity: Vec3MetersPerSecond;
   readonly rotation: Quat;
-}
-
-export interface BodyRecord {
-  readonly body: RigidBody;
-  readonly collider: Collider;
 }
 
 interface CollisionContactPair {

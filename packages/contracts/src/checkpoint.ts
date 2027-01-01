@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { EntityIdFieldSchema, VisualSpecSchema } from "./level";
+import { EntityIdFieldSchema, Vec3MetersSchema, VisualSpecSchema } from "./level";
 import {
   LookPitchSchema,
   LookYawSchema,
@@ -17,6 +17,9 @@ export const EntityStateSchema = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("prop"),
+  }),
+  z.object({
+    kind: z.literal("kinematic_platform"),
   }),
 ]);
 
@@ -50,6 +53,7 @@ export const SimulationCheckpointSchema = z
     rapierSnapshotBase64: z.string().min(1),
     fixedBodies: z.array(CheckpointFixedBodyEntrySchema).readonly(),
     entities: z.array(CheckpointEntityEntrySchema).readonly(),
+    playerRespawnPoint: Vec3MetersSchema.optional(),
   })
   .transform((raw) => ({
     ...raw,

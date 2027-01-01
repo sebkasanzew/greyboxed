@@ -147,6 +147,7 @@ export function createSimulationCheckpoint(params: {
   readonly fixedBodies: readonly CheckpointFixedBodyEntry[];
   readonly records: Iterable<RegisteredEntityRecord>;
   readonly dynamicHandles: ReadonlyMap<EntityId, { bodyHandle: number; colliderHandle: number }>;
+  readonly playerRespawnPoint?: SimulationCheckpoint["playerRespawnPoint"];
 }): SimulationCheckpoint {
   return SimulationCheckpointSchema.parse({
     version: 1,
@@ -159,5 +160,8 @@ export function createSimulationCheckpoint(params: {
     rapierSnapshotBase64: encodeBytesToBase64(params.rapierBytes),
     fixedBodies: params.fixedBodies,
     entities: buildCheckpointEntities(params.records, params.dynamicHandles),
+    ...(params.playerRespawnPoint !== undefined
+      ? { playerRespawnPoint: params.playerRespawnPoint }
+      : {}),
   });
 }
