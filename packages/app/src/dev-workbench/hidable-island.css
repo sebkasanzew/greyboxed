@@ -14,7 +14,6 @@
   transition:
     transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 220ms ease;
-  will-change: transform, opacity;
 }
 
 .gb-island-toggle-wrap {
@@ -22,7 +21,6 @@
   pointer-events: auto;
   flex-shrink: 0;
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .gb-island-toggle {
@@ -56,7 +54,6 @@
   width: 12px;
   height: 12px;
   transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
-  will-change: transform;
 }
 
 .gb-island[data-collapsed="true"] .gb-island-body {

@@ -136,7 +136,7 @@ test("mounts default hybrid workbench without switcher, keeps level ui-select an
   expect(pageErrors).toEqual([]);
 });
 
-test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, and playtests", async ({
+test("guides Blender/Godot/UE5 export and round-trips .glb download + re-import", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -206,7 +206,26 @@ test("guides export/import for Blender/Godot/UE5 with SVGs, round-trips .glb, an
   expect(reimported?.propCount).toBe(2);
   expect(reimported?.schemaValid).toBe(true);
 
-  // Verify live Playtest ticks advance
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("switches cleanly between inspect and playtest modes with advancing ticks", async ({
+  page,
+}) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error") consoleErrors.push(msg.text());
+  });
+  page.on("pageerror", (err) => {
+    pageErrors.push(err.message);
+  });
+
+  await page.goto("/?dev=1");
+  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await selectLevelByClick(page, "courtyard");
+
   await page.getByTestId("btn-toggle-playtest").click();
   await expect
     .poll(async () => (await readSpikeState(page))?.mode ?? "", { timeout: 5_000 })

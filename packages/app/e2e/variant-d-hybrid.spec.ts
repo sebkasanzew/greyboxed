@@ -96,9 +96,10 @@ async function assertIslandToggleCycle(page: Page, toggleTestId: string): Promis
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
 }
 
-test("Variant D hybrid layout, mode-aware islands, schema popover, and animated toggles", async ({
-  page,
-}) => {
+function trackPageErrors(page: Page): {
+  readonly consoleErrors: string[];
+  readonly pageErrors: string[];
+} {
   const consoleErrors: string[] = [];
   const pageErrors: string[] = [];
   page.on("console", (msg) => {
@@ -107,6 +108,13 @@ test("Variant D hybrid layout, mode-aware islands, schema popover, and animated 
   page.on("pageerror", (err) => {
     pageErrors.push(err.message);
   });
+  return { consoleErrors, pageErrors };
+}
+
+test("Variant D layout, rail Schema popover, frosted popups, and outliner selection", async ({
+  page,
+}) => {
+  const { consoleErrors, pageErrors } = trackPageErrors(page);
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/?dev=1");
@@ -187,6 +195,19 @@ test("Variant D hybrid layout, mode-aware islands, schema popover, and animated 
   await assertHasBackdropBlur(page, '[data-testid="dialog-export-glb"] ui-dialog-content');
   await page.getByTestId("btn-close-export").click();
   await expect(page.getByTestId("dialog-export-glb")).toBeHidden();
+
+  expect(consoleErrors).toEqual([]);
+  expect(pageErrors).toEqual([]);
+});
+
+test("Variant D animated hidable islands, playtest mode switch, and 820x720 narrow layout", async ({
+  page,
+}) => {
+  const { consoleErrors, pageErrors } = trackPageErrors(page);
+
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/?dev=1");
+  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
 
   // Collapse & restore all 3 inspect-mode hidable islands
   await assertIslandToggleCycle(page, "toggle-island-top");
