@@ -3,7 +3,8 @@ import {
   Box3,
   Box3Helper,
   type DirectionalLight,
-  GridHelper,
+  type GridHelper,
+  type Object3D,
   type PerspectiveCamera,
   Raycaster,
   type Scene,
@@ -19,51 +20,71 @@ import {
 import {
   applyObjectTransform,
   attachEditorLighting,
+  clearPreviewVisualMaps,
+  clearSceneVisualMap,
   createSpawnMarkerGizmo,
   findEntityIdOnAncestors,
+  focusOrbitRigOnObject,
   type ManagedGizmo,
+  mountLevelPreviewVisuals,
+  type PreviewVisualMaps,
+  rebuildLevelGrid,
+  resolveSelectedPreviewObject,
+  setMapVisibility,
   tagObjectEntityId,
 } from "./editor-gizmos";
 import { createVisual, type ManagedVisual } from "./visual-factory";
 
-export type EditorMode = "edit" | "playtest";
+export type EditorMode = "inspect" | "playtest";
+export type EditorCameraPreset = "orbit" | "top-down" | "focus";
+
+export interface EditorDebugOverlays {
+  readonly grid: boolean;
+  readonly spawn: boolean;
+  readonly triggers: boolean;
+}
 
 export class EditorPlaygroundScene {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
   readonly selectionHelper: Box3Helper;
   readonly spawnMarker: ManagedGizmo["root"];
+  readonly triggerRoots: Object3D[] = [];
 
   private readonly assetLoader: GlbSceneLoader;
   private readonly spawnGizmo: ManagedGizmo;
   private readonly selectionBox = new Box3();
   private readonly raycaster = new Raycaster();
   private readonly ndc = new Vector2();
-  private readonly staticVisuals = new Map<string, ManagedVisual>();
-  private readonly propPreviewVisuals = new Map<string, ManagedVisual>();
+  private readonly maps: PreviewVisualMaps;
   private readonly playtestVisuals = new Map<EntityId, ManagedVisual>();
   private readonly orbitRig = new OrbitCameraRig();
   private readonly chaseRig = new ChaseCameraRig();
   private readonly keyLight: DirectionalLight;
 
-  private gridHelper: GridHelper;
+  private gridHelper: GridHelper | null = null;
+  private groundHalfExtent = 12;
   private selectedId: string | null = null;
-  private currentMode: EditorMode = "edit";
+  private currentMode: EditorMode = "inspect";
+  private overlays: EditorDebugOverlays = { grid: true, spawn: true, triggers: true };
 
   constructor(level: LevelConfig, assetLoader: GlbSceneLoader = new GLTFAssetLoader()) {
     this.assetLoader = assetLoader;
     const stage = createStageSceneAndCamera(250);
     this.scene = stage.scene;
     this.camera = stage.camera;
-
     this.keyLight = attachEditorLighting(this.scene);
-
-    this.gridHelper = new GridHelper(24, 24, 0x38bdf8, 0x334155);
-    this.gridHelper.position.y = 0.01;
-    this.scene.add(this.gridHelper);
+    this.maps = {
+      staticVisuals: new Map(),
+      triggerVisuals: new Map(),
+      platformVisuals: new Map(),
+      propPreviewVisuals: new Map(),
+      triggerRoots: this.triggerRoots,
+    };
 
     this.spawnGizmo = createSpawnMarkerGizmo();
     this.spawnMarker = this.spawnGizmo.root;
+    tagObjectEntityId(this.spawnMarker, "SPAWN_PLAYER");
     this.scene.add(this.spawnMarker);
 
     this.selectionHelper = new Box3Helper(this.selectionBox, 0xfacc15);
@@ -78,53 +99,40 @@ export class EditorPlaygroundScene {
     return this.currentMode;
   }
 
+  get gridVisible(): boolean {
+    return this.gridHelper?.visible ?? false;
+  }
+
   setLevel(level: LevelConfig): void {
-    this.clearVisualMap(this.staticVisuals);
-    this.clearVisualMap(this.propPreviewVisuals);
-
-    const span = Math.max(2, Math.round(level.groundHalfExtent * 2));
-    this.scene.remove(this.gridHelper);
-    this.gridHelper.dispose();
-    this.gridHelper = new GridHelper(span, span, 0x38bdf8, 0x334155);
-    this.gridHelper.position.y = 0.01;
-    this.scene.add(this.gridHelper);
-
-    const bound = level.groundHalfExtent + 4;
-    this.keyLight.shadow.camera.left = -bound;
-    this.keyLight.shadow.camera.right = bound;
-    this.keyLight.shadow.camera.top = bound;
-    this.keyLight.shadow.camera.bottom = -bound;
-
-    for (const staticObj of level.staticObjects) {
-      this.mountEditVisual(staticObj, this.staticVisuals, true);
-    }
-    for (const prop of level.props) {
-      this.mountEditVisual(prop, this.propPreviewVisuals, this.currentMode === "edit");
-    }
-
+    this.groundHalfExtent = level.groundHalfExtent;
+    this.gridHelper = rebuildLevelGrid(
+      this.scene,
+      this.gridHelper,
+      level.groundHalfExtent,
+      this.keyLight,
+    );
+    mountLevelPreviewVisuals(this.scene, level, this.assetLoader, this.maps);
     this.spawnMarker.position.set(level.playerSpawn.x, 0, level.playerSpawn.z);
-    this.spawnMarker.visible = this.currentMode === "edit";
+    this.applyVisibility();
     this.updateSelectionHelper();
   }
 
   setMode(nextMode: EditorMode): void {
-    if (this.currentMode === nextMode) {
-      return;
-    }
+    if (this.currentMode === nextMode) return;
     this.currentMode = nextMode;
-    const isEdit = nextMode === "edit";
-    for (const visual of this.propPreviewVisuals.values()) {
-      visual.root.visible = isEdit;
-    }
-    this.spawnMarker.visible = isEdit;
-    if (isEdit) {
-      this.clearVisualMap(this.playtestVisuals);
+    if (nextMode === "inspect") {
+      clearSceneVisualMap(this.scene, this.playtestVisuals);
       this.chaseRig.reset();
       this.orbitRig.apply(this.camera);
-      this.updateSelectionHelper();
-    } else {
-      this.selectionHelper.visible = false;
     }
+    this.applyVisibility();
+    this.updateSelectionHelper();
+  }
+
+  setDebugOverlays(next: Partial<EditorDebugOverlays>): void {
+    this.overlays = { ...this.overlays, ...next };
+    this.applyVisibility();
+    this.updateSelectionHelper();
   }
 
   setSelectedId(id: string | null): void {
@@ -133,24 +141,28 @@ export class EditorPlaygroundScene {
   }
 
   orbit(deltaYaw: number, deltaPitch: number): void {
-    if (this.currentMode !== "edit") {
-      return;
-    }
+    if (this.currentMode !== "inspect") return;
     this.orbitRig.orbit(deltaYaw, deltaPitch);
     this.orbitRig.apply(this.camera);
   }
 
   zoom(deltaDistance: number): void {
-    if (this.currentMode !== "edit") {
-      return;
-    }
+    if (this.currentMode !== "inspect") return;
     this.orbitRig.zoom(deltaDistance);
     this.orbitRig.apply(this.camera);
   }
 
-  resetCamera(): void {
-    this.orbitRig.reset();
+  setCameraPreset(preset: EditorCameraPreset): void {
+    if (this.currentMode !== "inspect") return;
+    if (preset === "orbit") this.orbitRig.reset();
+    else if (preset === "top-down") {
+      this.orbitRig.setTopDown(Math.max(12, this.groundHalfExtent * 2.1));
+    } else focusOrbitRigOnObject(this.scene, this.orbitRig, this.getSelectedObject());
     this.orbitRig.apply(this.camera);
+  }
+
+  resetCamera(): void {
+    this.setCameraPreset("orbit");
   }
 
   pickObjectAtNdc(ndcX: number, ndcY: number): string | null {
@@ -158,15 +170,16 @@ export class EditorPlaygroundScene {
     this.camera.updateMatrixWorld(true);
     this.ndc.set(ndcX, ndcY);
     this.raycaster.setFromCamera(this.ndc, this.camera);
-    const candidates = [
-      ...Array.from(this.propPreviewVisuals.values(), (entry) => entry.root),
-      ...Array.from(this.staticVisuals.values(), (entry) => entry.root),
+    const candidates: Object3D[] = [
+      ...(this.spawnMarker.visible ? [this.spawnMarker] : []),
+      ...Array.from(this.maps.propPreviewVisuals.values(), (entry) => entry.root),
+      ...Array.from(this.maps.platformVisuals.values(), (entry) => entry.root),
+      ...(this.overlays.triggers ? this.triggerRoots : []),
+      ...Array.from(this.maps.staticVisuals.values(), (entry) => entry.root),
     ];
     for (const hit of this.raycaster.intersectObjects(candidates, true)) {
       const entityId = findEntityIdOnAncestors(hit.object);
-      if (entityId !== null) {
-        return entityId;
-      }
+      if (entityId !== null) return entityId;
     }
     return null;
   }
@@ -198,52 +211,39 @@ export class EditorPlaygroundScene {
   }
 
   dispose(): void {
-    this.clearVisualMap(this.staticVisuals);
-    this.clearVisualMap(this.propPreviewVisuals);
-    this.clearVisualMap(this.playtestVisuals);
-    this.scene.remove(this.gridHelper);
-    this.gridHelper.dispose();
+    clearPreviewVisualMaps(this.scene, this.maps);
+    clearSceneVisualMap(this.scene, this.playtestVisuals);
+    if (this.gridHelper !== null) {
+      this.scene.remove(this.gridHelper);
+      this.gridHelper.dispose();
+    }
     this.scene.remove(this.spawnMarker);
     this.spawnGizmo.dispose();
     this.scene.remove(this.selectionHelper);
     this.selectionHelper.dispose();
   }
 
+  private applyVisibility(): void {
+    const isInspect = this.currentMode === "inspect";
+    if (this.gridHelper !== null) this.gridHelper.visible = this.overlays.grid;
+    this.spawnMarker.visible = isInspect && this.overlays.spawn;
+    setMapVisibility(this.maps.propPreviewVisuals, isInspect);
+    setMapVisibility(this.maps.platformVisuals, isInspect);
+    setMapVisibility(this.maps.triggerVisuals, this.overlays.triggers);
+  }
+
+  private getSelectedObject(): Object3D | undefined {
+    return resolveSelectedPreviewObject(this.maps, this.spawnMarker, this.selectedId);
+  }
+
   private updateSelectionHelper(): void {
-    if (this.currentMode !== "edit" || this.selectedId === null) {
-      this.selectionHelper.visible = false;
-      return;
-    }
-    const target =
-      this.propPreviewVisuals.get(this.selectedId) ?? this.staticVisuals.get(this.selectedId);
-    if (target === undefined) {
+    const target = this.currentMode === "inspect" ? this.getSelectedObject() : undefined;
+    if (target === undefined || !target.visible) {
       this.selectionHelper.visible = false;
       return;
     }
     this.scene.updateMatrixWorld(true);
-    this.selectionBox.setFromObject(target.root);
+    this.selectionBox.setFromObject(target);
     this.selectionHelper.visible = !this.selectionBox.isEmpty();
-  }
-
-  private mountEditVisual(
-    spec: LevelConfig["staticObjects"][number] | LevelConfig["props"][number],
-    targetMap: Map<string, ManagedVisual>,
-    visible: boolean,
-  ): void {
-    const visual = createVisual(spec.visual, this.assetLoader);
-    const rotation = "rotation" in spec ? spec.rotation : undefined;
-    applyObjectTransform(visual.root, spec.position, rotation);
-    visual.root.visible = visible;
-    tagObjectEntityId(visual.root, spec.id);
-    this.scene.add(visual.root);
-    targetMap.set(spec.id, visual);
-  }
-
-  private clearVisualMap(map: Map<string, ManagedVisual>): void {
-    for (const visual of map.values()) {
-      this.scene.remove(visual.root);
-      visual.dispose();
-    }
-    map.clear();
   }
 }

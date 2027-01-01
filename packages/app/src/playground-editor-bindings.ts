@@ -1,5 +1,9 @@
-import type { EditorPlaygroundView } from "@greyboxed/render-three";
-import type { AddObjectKind, EditorPresetId } from "./playground-editor-state";
+import type {
+  EditorCameraPreset,
+  EditorDebugOverlays,
+  EditorPlaygroundView,
+} from "@greyboxed/render-three";
+import type { GuidedDialogRefs } from "./playground-editor-guides";
 import type { InspectorRefs } from "./playground-editor-ui";
 
 export function getTestEl(doc: Document, testId: string): HTMLElement {
@@ -18,6 +22,14 @@ export function getTestCanvas(doc: Document, testId: string): HTMLCanvasElement 
   return el;
 }
 
+function getTestDialog(doc: Document, testId: string): HTMLDialogElement {
+  const el = getTestEl(doc, testId);
+  if (!(el instanceof HTMLDialogElement)) {
+    throw new Error(`Expected <dialog> for [data-testid="${testId}"]`);
+  }
+  return el;
+}
+
 function getTestTextarea(doc: Document, testId: string): HTMLTextAreaElement {
   const el = getTestEl(doc, testId);
   if (!(el instanceof HTMLTextAreaElement)) {
@@ -26,7 +38,7 @@ function getTestTextarea(doc: Document, testId: string): HTMLTextAreaElement {
   return el;
 }
 
-function getTestSelect(doc: Document, testId: string): HTMLSelectElement {
+export function getTestSelect(doc: Document, testId: string): HTMLSelectElement {
   const el = getTestEl(doc, testId);
   if (!(el instanceof HTMLSelectElement)) {
     throw new Error(`Expected <select> for [data-testid="${testId}"]`);
@@ -34,7 +46,7 @@ function getTestSelect(doc: Document, testId: string): HTMLSelectElement {
   return el;
 }
 
-function getTestInput(doc: Document, testId: string): HTMLInputElement {
+export function getTestInput(doc: Document, testId: string): HTMLInputElement {
   const el = getTestEl(doc, testId);
   if (!(el instanceof HTMLInputElement)) {
     throw new Error(`Expected <input> for [data-testid="${testId}"]`);
@@ -44,14 +56,15 @@ function getTestInput(doc: Document, testId: string): HTMLInputElement {
 
 export function collectInspectorRefs(doc: Document): InspectorRefs {
   return {
+    sourceReadout: getTestEl(doc, "source-readout"),
+    countsGrid: getTestEl(doc, "counts-grid"),
     entityList: getTestEl(doc, "entity-list"),
     selectedBody: getTestEl(doc, "selected-body"),
-    spawnReadout: getTestEl(doc, "spawn-readout"),
     lintBadge: getTestEl(doc, "lint-badge"),
     lintList: getTestEl(doc, "lint-list"),
     schemaBadge: getTestEl(doc, "schema-badge"),
     jsonTextarea: getTestTextarea(doc, "json-textarea"),
-    jsonStatus: getTestEl(doc, "json-status"),
+    copyJsonBtn: getTestEl(doc, "btn-copy-json"),
     glbStatus: getTestEl(doc, "glb-status"),
     telemetryTick: getTestEl(doc, "telemetry-tick"),
     telemetryPos: getTestEl(doc, "telemetry-pos"),
@@ -61,77 +74,85 @@ export function collectInspectorRefs(doc: Document): InspectorRefs {
   };
 }
 
-function isPreset(value: string): value is EditorPresetId {
-  return (
-    value === "courtyard" ||
-    value === "spiral-tower" ||
-    value === "parkour-gauntlet" ||
-    value === "crate-courtyard"
-  );
+export function collectDialogRefs(doc: Document): GuidedDialogRefs {
+  return {
+    exportDialog: getTestDialog(doc, "dialog-export-glb"),
+    importDialog: getTestDialog(doc, "dialog-import-glb"),
+    exportTabs: getTestEl(doc, "export-tool-tabs"),
+    importTabs: getTestEl(doc, "import-tool-tabs"),
+    exportGuideBody: getTestEl(doc, "export-guide-body"),
+    importGuideBody: getTestEl(doc, "import-guide-body"),
+    exportCli: getTestEl(doc, "export-cli-cmd"),
+    importCli: getTestEl(doc, "import-cli-cmd"),
+    exportCopyCliBtn: getTestEl(doc, "btn-copy-export-cli"),
+    importCopyCliBtn: getTestEl(doc, "btn-copy-import-cli"),
+    exportDownloadBtn: getTestEl(doc, "btn-download-glb"),
+    exportRoundTripBtn: getTestEl(doc, "btn-roundtrip-glb"),
+    exportStatus: getTestEl(doc, "export-dialog-status"),
+    importStatus: getTestEl(doc, "import-dialog-status"),
+    importDropzone: getTestEl(doc, "import-dropzone"),
+    importFileBtn: getTestEl(doc, "btn-choose-glb"),
+    importJsonBtn: getTestEl(doc, "btn-choose-json"),
+  };
 }
 
 interface ToolbarHandlers {
-  readonly onAdd: (kind: AddObjectKind) => void;
-  readonly onDelete: () => void;
-  readonly onDuplicate: () => void;
-  readonly onGridSnap: (step: 0.5 | 1.0) => void;
-  readonly onGenerate: (preset: EditorPresetId, seedNumber: number) => void;
-  readonly onSpawnNudgeY: (deltaSign: 1 | -1) => void;
-  readonly onExport: () => void;
-  readonly onImport: () => void;
-  readonly onExportGlb: () => void;
+  readonly onSelectLevel: (levelId: string) => void;
+  readonly onCameraPreset: (preset: EditorCameraPreset) => void;
+  readonly onToggleOverlay: (partial: Partial<EditorDebugOverlays>) => void;
+  readonly onOpenImport: () => void;
+  readonly onOpenExport: () => void;
   readonly onImportGlbFile: (file: File) => void;
-  readonly onRoundTripTest: () => void;
+  readonly onImportJsonFile: (file: File) => void;
+  readonly onCopyJson: () => void;
 }
 
 export function bindToolbarControls(doc: Document, handlers: ToolbarHandlers): void {
-  const addBindings: readonly (readonly [string, AddObjectKind])[] = [
-    ["btn-add-platform", "platform"],
-    ["btn-add-pillar", "pillar"],
-    ["btn-add-box", "box"],
-    ["btn-add-sphere", "sphere"],
-    ["btn-add-crate", "crate"],
+  const select = getTestSelect(doc, "select-level");
+  select.addEventListener("change", () => {
+    handlers.onSelectLevel(select.value);
+  });
+
+  const presets: readonly (readonly [string, EditorCameraPreset])[] = [
+    ["btn-cam-orbit", "orbit"],
+    ["btn-cam-topdown", "top-down"],
+    ["btn-cam-focus", "focus"],
   ];
-  for (const [testId, kind] of addBindings) {
+  for (const [testId, preset] of presets) {
     getTestEl(doc, testId).addEventListener("click", () => {
-      handlers.onAdd(kind);
+      handlers.onCameraPreset(preset);
     });
   }
-  getTestEl(doc, "btn-delete").addEventListener("click", handlers.onDelete);
-  getTestEl(doc, "btn-duplicate").addEventListener("click", handlers.onDuplicate);
-  getTestSelect(doc, "select-grid-snap").addEventListener("change", (event) => {
-    const snap =
-      event.target instanceof HTMLSelectElement && event.target.value === "1" ? 1.0 : 0.5;
-    handlers.onGridSnap(snap);
-  });
-  getTestEl(doc, "btn-generate").addEventListener("click", () => {
-    const presetVal = getTestSelect(doc, "select-preset").value;
-    const seedVal = Number.parseInt(getTestInput(doc, "input-seed").value, 10);
-    if (isPreset(presetVal)) {
-      handlers.onGenerate(presetVal, Number.isFinite(seedVal) ? seedVal : 1);
-    }
-  });
-  getTestEl(doc, "btn-spawn-y-plus").addEventListener("click", () => {
-    handlers.onSpawnNudgeY(1);
-  });
-  getTestEl(doc, "btn-spawn-y-minus").addEventListener("click", () => {
-    handlers.onSpawnNudgeY(-1);
-  });
-  getTestEl(doc, "btn-export-json").addEventListener("click", handlers.onExport);
-  getTestEl(doc, "btn-import-json").addEventListener("click", handlers.onImport);
+
+  const overlays: readonly (readonly [string, keyof EditorDebugOverlays])[] = [
+    ["toggle-grid", "grid"],
+    ["toggle-spawn", "spawn"],
+    ["toggle-triggers", "triggers"],
+  ];
+  for (const [testId, key] of overlays) {
+    const checkbox = getTestInput(doc, testId);
+    checkbox.addEventListener("change", () => {
+      handlers.onToggleOverlay({ [key]: checkbox.checked });
+    });
+  }
+
+  getTestEl(doc, "btn-open-import").addEventListener("click", handlers.onOpenImport);
+  getTestEl(doc, "btn-open-export").addEventListener("click", handlers.onOpenExport);
+  getTestEl(doc, "btn-copy-json").addEventListener("click", handlers.onCopyJson);
+
   const glbInput = getTestInput(doc, "input-import-glb");
-  getTestEl(doc, "btn-import-glb").addEventListener("click", () => {
-    glbInput.click();
-  });
   glbInput.addEventListener("change", () => {
     const file = glbInput.files?.[0];
-    if (file !== undefined) {
-      handlers.onImportGlbFile(file);
-    }
+    if (file !== undefined) handlers.onImportGlbFile(file);
     glbInput.value = "";
   });
-  getTestEl(doc, "btn-export-glb").addEventListener("click", handlers.onExportGlb);
-  getTestEl(doc, "btn-roundtrip-glb").addEventListener("click", handlers.onRoundTripTest);
+
+  const jsonInput = getTestInput(doc, "input-import-json");
+  jsonInput.addEventListener("change", () => {
+    const file = jsonInput.files?.[0];
+    if (file !== undefined) handlers.onImportJsonFile(file);
+    jsonInput.value = "";
+  });
 }
 
 export function bindGlbDropZone(viewport: HTMLElement, onFile: (file: File) => void): void {
@@ -146,9 +167,7 @@ export function bindGlbDropZone(viewport: HTMLElement, onFile: (file: File) => v
     e.preventDefault();
     viewport.classList.remove("drag-over");
     const file = e.dataTransfer?.files[0];
-    if (file !== undefined) {
-      onFile(file);
-    }
+    if (file !== undefined) onFile(file);
   });
 }
 
@@ -156,7 +175,7 @@ export function bindViewportPointer(
   canvas: HTMLCanvasElement,
   win: Window,
   view: EditorPlaygroundView,
-  isEditMode: () => boolean,
+  isInspectMode: () => boolean,
   onPick: (id: string | null) => void,
 ): void {
   let pointerDown = false;
@@ -171,24 +190,18 @@ export function bindViewportPointer(
     lastY = e.clientY;
   });
   win.addEventListener("pointermove", (e) => {
-    if (!pointerDown || !isEditMode()) {
-      return;
-    }
+    if (!pointerDown || !isInspectMode()) return;
     const dx = e.clientX - lastX;
     const dy = e.clientY - lastY;
-    if (Math.hypot(dx, dy) > 2) {
-      pointerMoved = true;
-    }
+    if (Math.hypot(dx, dy) > 2) pointerMoved = true;
     lastX = e.clientX;
     lastY = e.clientY;
     view.orbit(-dx * 0.008, dy * 0.006);
   });
   win.addEventListener("pointerup", (e) => {
-    if (!pointerDown) {
-      return;
-    }
+    if (!pointerDown) return;
     pointerDown = false;
-    if (!pointerMoved && isEditMode()) {
+    if (!pointerMoved && isInspectMode()) {
       const rect = canvas.getBoundingClientRect();
       const ndcX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       const ndcY = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -198,7 +211,7 @@ export function bindViewportPointer(
   canvas.addEventListener(
     "wheel",
     (e) => {
-      if (isEditMode()) {
+      if (isInspectMode()) {
         e.preventDefault();
         view.zoom(e.deltaY * 0.012);
       }

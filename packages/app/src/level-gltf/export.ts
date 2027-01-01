@@ -12,6 +12,7 @@ import {
   DEFAULT_PROP_COLOR_HEX,
   DEFAULT_STATIC_COLOR_HEX,
   formatNodeName,
+  getDominantPlatformAxis,
   LEVEL_GLTF_VERSION,
   TRIGGER_COLORS_HEX,
 } from "./convention";
@@ -27,18 +28,6 @@ function toHexString(colorHex: number): string {
 
 function visualColorHex(visual: VisualSpec, fallback: number): number {
   return visual.shape === "glb" ? fallback : visual.colorHex;
-}
-
-function dominantAxis(offset: { readonly x: number; readonly y: number; readonly z: number }): {
-  readonly axis: "x" | "y" | "z";
-  readonly amplitude: number;
-} {
-  const ax = Math.abs(offset.x);
-  const ay = Math.abs(offset.y);
-  const az = Math.abs(offset.z);
-  if (ax >= ay && ax >= az) return { axis: "x", amplitude: offset.x };
-  if (az >= ax && az >= ay) return { axis: "z", amplitude: offset.z };
-  return { axis: "y", amplitude: offset.y };
 }
 
 function buildTriggerEmissive(colorHex: number): readonly [number, number, number] {
@@ -125,7 +114,7 @@ function attachPlatformNode(
   const colorHex = visualColorHex(plat.visual, DEFAULT_PLATFORM_COLOR_HEX);
   const mat = palette.get(colorHex, { roughness: 0.45 });
   const mesh = buildColliderMesh(doc, buffer, name, plat.collider, mat);
-  const { axis, amplitude } = dominantAxis(plat.travelOffset);
+  const { axis, amplitude } = getDominantPlatformAxis(plat.travelOffset);
   const node = doc
     .createNode(name)
     .setMesh(mesh)

@@ -167,6 +167,22 @@ export function formatNodeName(kind: LevelNodeKind, id: string, triggerKind?: Tr
   return `${NODE_PREFIX[kind]}${id}`;
 }
 
+export function getDominantPlatformAxis(offset: {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}): {
+  readonly axis: "x" | "y" | "z";
+  readonly amplitude: number;
+} {
+  const ax = Math.abs(offset.x);
+  const ay = Math.abs(offset.y);
+  const az = Math.abs(offset.z);
+  if (ax >= ay && ax >= az) return { axis: "x", amplitude: offset.x };
+  if (az >= ax && az >= ay) return { axis: "z", amplitude: offset.z };
+  return { axis: "y", amplitude: offset.y };
+}
+
 export function readWorldTransform(node: Node): WorldTransform {
   const t = node.getWorldTranslation();
   const r = node.getWorldRotation();

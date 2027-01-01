@@ -6,18 +6,9 @@ import type { LevelConfig } from "../packages/contracts/src/index.ts";
 import { parseFlagCliArgs, registerWorkspaceHooks } from "./lib/workspace-hooks.ts";
 
 const USAGE = "Usage: pnpm levels:export <input.level.json | preset-id> --out <output.glb>";
-const PROCEDURAL_PRESETS = new Set(["spiral-tower", "parkour-gauntlet", "crate-courtyard"]);
 
-function isProceduralPreset(
-  source: string,
-): source is "spiral-tower" | "parkour-gauntlet" | "crate-courtyard" {
-  return PROCEDURAL_PRESETS.has(source);
-}
-
-async function resolveLevelSource(source: string): Promise<LevelConfig> {
-  const { DEFAULT_LEVEL_CONFIG, LevelConfigSchema } = await import(
-    "../packages/contracts/src/index.ts"
-  );
+async function findBuiltinLevel(source: string): Promise<LevelConfig | undefined> {
+  const { DEFAULT_LEVEL_CONFIG } = await import("../packages/contracts/src/index.ts");
   if (source === "default") return DEFAULT_LEVEL_CONFIG;
   if (source === "courtyard") {
     const { COURTYARD_SAMPLE_LEVEL } = await import(
@@ -25,10 +16,14 @@ async function resolveLevelSource(source: string): Promise<LevelConfig> {
     );
     return COURTYARD_SAMPLE_LEVEL;
   }
-  if (isProceduralPreset(source)) {
-    const { generateProceduralLevel } = await import("../packages/app/src/level-procedural-gen.ts");
-    return generateProceduralLevel(source, 42);
-  }
+  const { LEVEL_CATALOG } = await import("../packages/app/src/level-catalog.ts");
+  return LEVEL_CATALOG.find((level) => level.id === source);
+}
+
+async function resolveLevelSource(source: string): Promise<LevelConfig> {
+  const builtin = await findBuiltinLevel(source);
+  if (builtin !== undefined) return builtin;
+  const { LevelConfigSchema } = await import("../packages/contracts/src/index.ts");
   const raw: unknown = JSON.parse(await readFile(path.resolve(source), "utf8"));
   return LevelConfigSchema.parse(raw);
 }
