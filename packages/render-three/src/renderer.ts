@@ -20,6 +20,7 @@ export interface GameRenderer {
   readonly backend: RenderBackend;
   render(scene: Scene, camera: PerspectiveCamera): void;
   getRenderTelemetry(): SceneRenderTelemetry;
+  getGlContext(): WebGLRenderingContext | WebGL2RenderingContext | null;
   setSize(width: number, height: number): void;
   dispose(): void;
 }
@@ -27,6 +28,7 @@ export interface GameRenderer {
 interface RendererTelemetryHooks {
   onAfterRender?(): void;
   readTelemetry?(): SceneRenderTelemetry;
+  readGlContext?(): WebGLRenderingContext | WebGL2RenderingContext | null;
 }
 
 export function wrapRenderer(
@@ -50,6 +52,9 @@ export function wrapRenderer(
           framebuffer: null,
         }
       );
+    },
+    getGlContext(): WebGLRenderingContext | WebGL2RenderingContext | null {
+      return hooks?.readGlContext?.() ?? null;
     },
     setSize(width: number, height: number): void {
       renderer.setSize(width, height, false);
@@ -138,6 +143,9 @@ export async function createRenderer(
         triangles,
         framebuffer,
       };
+    },
+    readGlContext(): WebGLRenderingContext | WebGL2RenderingContext {
+      return webglRenderer.getContext();
     },
   });
 }

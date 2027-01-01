@@ -6,8 +6,8 @@ import type {
 import { createGlbModals } from "./dcc-guide-content";
 import { createHidableIsland } from "./hidable-island";
 import { createDocSyncer, createTelemetryNodes, formatLintBadge } from "./inspector-panels";
-import { createGlbIoSection, createLevelAndModeControls } from "./mode-control";
-import { createCameraAndOverlayControls, createCloseButton, el } from "./ui-helpers";
+import { createLevelAndModeControls, createWorkbenchRail } from "./mode-control";
+import { createCloseButton, el } from "./ui-helpers";
 
 interface SchemaViewState {
   readonly dotClass: string;
@@ -118,33 +118,6 @@ function makeBottomIsland(
   });
 }
 
-function createWorkbenchRail(
-  doc: Document,
-  initial: WorkbenchSnapshot,
-  actions: WorkbenchActions,
-  modals: ReturnType<typeof createGlbModals>,
-): {
-  readonly rail: ReturnType<typeof createHidableIsland>;
-  readonly sceneControls: ReturnType<typeof createCameraAndOverlayControls>;
-} {
-  const rail = createHidableIsland(doc, {
-    edge: "left",
-    testId: "toggle-island-rail",
-    bodyTestId: "island-rail-body",
-    label: "tools rail",
-    className: "gbw-rail-island",
-    bodyClassName: "gbw-rail-body",
-  });
-  const sceneControls = createCameraAndOverlayControls(
-    doc,
-    initial.overlays,
-    (preset) => actions.setCameraPreset(preset),
-    (partial) => actions.setOverlay(partial),
-  );
-  rail.body.append(sceneControls.element, ...createGlbIoSection(doc, modals));
-  return { rail, sceneControls };
-}
-
 /**
  * Default hybrid `@ui-sdk/web` workbench layout:
  * top-center minimal hidable pill, left hidable rail with Schema popover,
@@ -175,7 +148,8 @@ export function mountWorkbenchView(
     createCloseButton(doc, () => actions.closeWorkbench()),
   );
 
-  const { rail: railIsland, sceneControls } = createWorkbenchRail(doc, initial, actions, modals);
+  const railControls = createWorkbenchRail(doc, initial, actions, modals);
+  const railIsland = railControls.rail;
   railIsland.body.append(schema.element);
   const inspectorIsland = makeBottomIsland(
     doc,
@@ -216,7 +190,7 @@ export function mountWorkbenchView(
     statusIsland.element.hidden = !isPlaytest;
     levelSelect.sync(snapshot.levels, snapshot.levelId);
     modeSeg.sync(snapshot.mode);
-    sceneControls.sync(snapshot.overlays);
+    railControls.sync(snapshot);
     schema.sync(snapshot);
     telemetry.sync(snapshot);
     backendVal.textContent = snapshot.telemetry.backend;

@@ -5,6 +5,13 @@ export {
   type LoadedGlbAsset,
 } from "./asset-loader";
 export {
+  createDevPerfMonitor,
+  type DevPerfMonitor,
+  type DevPerfMonitorOptions,
+  type PerfTelemetrySnapshot,
+  type StatsGlConstructor,
+} from "./dev-perf-monitor";
+export {
   type DebugOverlays,
   type InspectCameraPreset,
   InspectStage,

@@ -1,5 +1,10 @@
-import { type LevelConfigInput, type RenderFrame, selectPrimaryPlayer } from "@greyboxed/contracts";
-import type { ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
+import {
+  INITIAL_TICK,
+  type LevelConfigInput,
+  type RenderFrame,
+  selectPrimaryPlayer,
+} from "@greyboxed/contracts";
+import type { DevPerfMonitor, ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
 import type { ExternalToolId, WorkbenchTelemetry } from "../ui/workbench-port";
 
 const TOOL_STORAGE_KEY = "greyboxed-preferred-dcc-tool";
@@ -163,5 +168,51 @@ export function bindInspectPointerAndDrop(ctx: {
     win.removeEventListener("dragover", onDragOver);
     win.removeEventListener("dragleave", onDragLeave);
     win.removeEventListener("drop", onDrop);
+  };
+}
+
+export interface PerfToggleHandle {
+  isEnabled(): boolean;
+  setEnabled(enabled: boolean): void;
+  dispose(): void;
+}
+
+export function createPerfToggleController(
+  view: ThreeRenderViewPort,
+  container: HTMLElement,
+  onSync: () => void,
+  getInspectReplayFrame: () => RenderFrame | null,
+): PerfToggleHandle {
+  let enabled = false;
+  let disposed = false;
+  let monitor: DevPerfMonitor | null = null;
+
+  return {
+    isEnabled: () => enabled,
+    setEnabled(next: boolean): void {
+      if (disposed) return;
+      enabled = next;
+      if (!next) {
+        monitor?.setVisible(false);
+        onSync();
+        return;
+      }
+      if (monitor === null) monitor = view.createPerfMonitor(container);
+      const active = monitor;
+      active.setVisible(true);
+      onSync();
+      void active.start().then(() => {
+        if (disposed || !enabled || monitor !== active) return;
+        active.setVisible(true);
+        const replay = getInspectReplayFrame();
+        if (replay !== null && replay.tick !== INITIAL_TICK) view.applyFrame(replay);
+      });
+    },
+    dispose(): void {
+      disposed = true;
+      enabled = false;
+      monitor?.dispose();
+      monitor = null;
+    },
   };
 }

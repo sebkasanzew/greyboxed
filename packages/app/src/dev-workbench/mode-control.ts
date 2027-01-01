@@ -1,7 +1,15 @@
 import type { ViewMode } from "@greyboxed/render-three";
 import { readEventDetail } from "../ui/scene-entity-primitive";
 import type { WorkbenchActions, WorkbenchSnapshot } from "../ui/workbench-port";
-import { createActionButton, createLevelSelect, el, setElementProp } from "./ui-helpers";
+import { createHidableIsland } from "./hidable-island";
+import {
+  createActionButton,
+  createCameraAndOverlayControls,
+  createLevelSelect,
+  createSwitchRow,
+  el,
+  setElementProp,
+} from "./ui-helpers";
 
 interface ModeSegmentedHandle {
   readonly element: HTMLElement;
@@ -65,7 +73,47 @@ export function createLevelAndModeControls(
   return { levelSelect, modeSeg };
 }
 
-export function createGlbIoSection(
+export function createWorkbenchRail(
+  doc: Document,
+  initial: WorkbenchSnapshot,
+  actions: WorkbenchActions,
+  modals: { openImport(): void; openExport(): void },
+): {
+  readonly rail: ReturnType<typeof createHidableIsland>;
+  sync(snapshot: WorkbenchSnapshot): void;
+} {
+  const rail = createHidableIsland(doc, {
+    edge: "left",
+    testId: "toggle-island-rail",
+    bodyTestId: "island-rail-body",
+    label: "tools rail",
+    className: "gbw-rail-island",
+    bodyClassName: "gbw-rail-body",
+  });
+  const sceneControls = createCameraAndOverlayControls(
+    doc,
+    initial.overlays,
+    (preset) => actions.setCameraPreset(preset),
+    (partial) => actions.setOverlay(partial),
+  );
+  const perfSwitch = createSwitchRow(
+    doc,
+    "Perf",
+    initial.perfEnabled,
+    (on) => actions.setPerfEnabled(on),
+    "toggle-perf",
+  );
+  rail.body.append(sceneControls.element, perfSwitch.element, ...createGlbIoSection(doc, modals));
+  return {
+    rail,
+    sync(snapshot: WorkbenchSnapshot): void {
+      sceneControls.sync(snapshot.overlays);
+      perfSwitch.sync(snapshot.perfEnabled);
+    },
+  };
+}
+
+function createGlbIoSection(
   doc: Document,
   modals: { openImport(): void; openExport(): void },
 ): readonly HTMLElement[] {

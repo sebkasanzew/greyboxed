@@ -9,13 +9,18 @@ Pair this workflow with the `render-adapter` skill (`.agents/skills/render-adapt
 ## 1. Reproduce & Capture Runtime State
 
 1. Confirm zero console/page errors and capture the active backend (`?renderer=webgpu` vs `?renderer=webgl2`).
-2. Compare against the `sim` layer first: if entity coordinates or grounding look wrong, run `pnpm check:determinism --json` and inspect snapshots via the `sim-change` / `replay-debugging` skills before blaming the renderer.
+2. Open the Dev Workbench via `` ` ``, `Ctrl+Shift+D`, `/?dev=1`, or `await window.__GREYBOXED_DEV__.open()`, and toggle **Perf** (`stats-gl`, lazily loaded at top-right) to check live FPS, CPU ms, and WebGL2 GPU ms (note: see `docs/DEV-INSPECTION.md` for Three.js r188 WebGPU timestamp fallback details).
+3. Inspect `window.__GREYBOXED_SCENE_DIAGNOSTICS__` (from `view.inspectScene()` when `VITE_GAME_DEBUG=true`) for `drawCalls`, `triangles`, `visibleEntityIds`, `groundClearanceMeters`, and WebGL2 `framebuffer.isBlank`.
+4. Compare against the `sim` layer first: if entity coordinates or grounding look wrong, run `pnpm check:determinism --json` and inspect snapshots via the `sim-change` / `replay-debugging` skills before blaming the renderer.
 
 ## 2. Choose the Right Inspection Tool
 
-- **Live scene graph & materials (`threejs-devtools-mcp`)**: Connect a coding agent to the running Three.js app via `threejs-devtools-mcp` to inspect scene hierarchy, camera frustum/pose, transforms, draw lists, lights, and material properties live without littering source files with temporary logs.
+Full setup commands and caveats live in `docs/DEV-INSPECTION.md`.
+
+- **Built-in perf overlay (`Perf` / `stats-gl`)**: Toggle **Perf** in the Dev Workbench left rail for low-overhead FPS/CPU/GPU readout with 0 bytes added to release `/`.
+- **Live scene graph & materials (`threejs-devtools-mcp`)**: Connect a coding agent via `npx -y threejs-devtools-mcp` to inspect scene hierarchy, camera frustum/pose, transforms, draw lists, lights, and material properties live without littering source files with temporary logs.
 - **WebGL2 frame capture (`Spector.js`)**: Force WebGL2 (`?renderer=webgl2`) and capture a single frame in Spector.js to inspect every draw call, bound texture, uniform, depth/blend state, and compiled GLSL shader when debugging z-fighting, missing meshes, black frames, or alpha sorting bugs.
-- **WebGPU frame capture (`webgpu_inspector`)**: On WebGPU (`?renderer=webgpu`), use `webgpu_inspector` to capture render passes, bind groups, pipeline state, and WGSL shaders for backend-specific artifacts or validation errors.
+- **WebGPU frame capture (`webgpu_inspector`)**: On WebGPU (`?renderer=webgpu`), use `webgpu_inspector` (`brendan-duncan/webgpu_inspector`) in DevTools to capture render passes, bind groups, pipeline state, and WGSL shaders for backend-specific artifacts or validation errors.
 
 ## 3. Lock Fixes with Visual Regression Baselines
 

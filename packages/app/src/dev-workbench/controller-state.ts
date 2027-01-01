@@ -38,6 +38,7 @@ export function buildWorkbenchSnapshot(input: {
   readonly state: EditorDocumentState;
   readonly statusMessage: string;
   readonly overlays: DebugOverlays;
+  readonly perfEnabled: boolean;
   readonly latestFrame: RenderFrame | null;
   readonly lastEventText: string;
   readonly backend: string;
@@ -61,6 +62,7 @@ export function buildWorkbenchSnapshot(input: {
     selectedId: input.state.selectedId,
     selectedEntity: resolveInspectedEntity(input.state),
     overlays: input.overlays,
+    perfEnabled: input.perfEnabled,
     exportedJson: input.state.exportedJson,
     telemetry: formatTelemetry(
       input.latestFrame,
