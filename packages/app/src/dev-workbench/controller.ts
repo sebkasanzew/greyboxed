@@ -1,6 +1,6 @@
 import type { LevelConfig, LevelConfigInput, RenderFrame } from "@greyboxed/contracts";
 import type { DebugOverlays, ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
-import type { DevAudioBridge } from "../bootstrap-dev";
+import type { DevAudioBridge } from "../bootstrap-audio";
 import type { RoundTripReport } from "../level-gltf/browser-io";
 import { createGlbActionHandlers } from "../playground-editor-glb";
 import {
@@ -97,16 +97,10 @@ export class DevWorkbenchController {
         this.lastGlbReport = report;
       },
       setStatus: (text) => {
-        this.statusMessage = text;
-        this.exportStatus = text;
-        this.importStatus = text;
+        this.statusMessage = this.exportStatus = this.importStatus = text;
       },
-      syncUi: (syncScene) => {
-        void this.commitState(syncScene);
-      },
-      publish: () => {
-        this.pushSnapshot();
-      },
+      syncUi: (syncScene) => void this.commitState(syncScene),
+      publish: () => this.pushSnapshot(),
     });
 
     const push = (): void => this.pushSnapshot();
@@ -145,10 +139,6 @@ export class DevWorkbenchController {
     this.pushSnapshot();
   }
 
-  onAudioChanged(): void {
-    this.pushSnapshot();
-  }
-
   onFrame(frame: RenderFrame, width: number, height: number): void {
     this.latestFrame = frame;
     const latest = frame.events.at(-1);
@@ -156,7 +146,6 @@ export class DevWorkbenchController {
     if (this.mode === "playtest") this.entityOverlay.updatePositions(width, height);
     this.pushSnapshot();
   }
-
   setMode(nextMode: ViewMode): void {
     this.mode = nextMode;
     this.overlayEl.hidden = nextMode !== "playtest";
@@ -164,7 +153,9 @@ export class DevWorkbenchController {
     this.host.onModeChange(nextMode);
     this.pushSnapshot();
   }
-
+  onAudioChanged(): void {
+    this.pushSnapshot();
+  }
   notifyReplayChanged(): void {
     this.pushSnapshot();
   }
@@ -196,9 +187,7 @@ export class DevWorkbenchController {
       },
       setPerfEnabled: (enabled) => this.perfToggle.setEnabled(enabled),
       setAudioMuted: (muted) => host.audio.setMuted(muted),
-      testAudio: () => {
-        void host.audio.testSpatialSweep();
-      },
+      testAudio: () => void host.audio.testSpatialSweep(),
       selectEntity: (id) => {
         this.state = selectEntity(this.state, id);
         host.view.setInspectSelectedId(this.state.selectedId);
@@ -225,9 +214,7 @@ export class DevWorkbenchController {
   }
 
   private async commitState(syncScene: boolean): Promise<void> {
-    if (syncScene && this.state.parsed !== null) {
-      await this.host.loadLevel(this.state.parsed);
-    }
+    if (syncScene && this.state.parsed !== null) await this.host.loadLevel(this.state.parsed);
     this.host.view.setInspectSelectedId(this.state.selectedId);
     this.pushSnapshot();
   }

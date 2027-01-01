@@ -1,6 +1,6 @@
 import type { LevelConfig, LevelConfigInput, RenderFrame } from "@greyboxed/contracts";
 import type { ThreeRenderViewPort, ViewMode } from "@greyboxed/render-three";
-import type { AudioOutputLevel } from "./audio/audio-meter";
+import type { DevAudioBridge } from "./bootstrap-audio";
 import { CompositeInputSource, type InputSourceKind } from "./composite-input";
 import type { MountedDevWorkbench } from "./dev-workbench/mount";
 import { GamepadInputSource } from "./gamepad-input";
@@ -13,17 +13,10 @@ import {
   type DevWorkbenchUiAdapter,
   type GreyboxedDevController,
   isEditableEventTarget,
-  type WorkbenchAudioStatus,
 } from "./ui/workbench-port";
 
 export function findKnownLevelById(levelId: string): LevelConfig | undefined {
   return LEVEL_CATALOG.find((entry) => entry.id === levelId);
-}
-
-export interface DevAudioBridge {
-  getStatus(): WorkbenchAudioStatus;
-  setMuted(muted: boolean): void;
-  testSpatialSweep(): Promise<boolean>;
 }
 
 export function createGameCanvasElements(doc: Document): {
@@ -37,44 +30,6 @@ export function createGameCanvasElements(doc: Document): {
   reticle.className = "reticle";
   reticle.setAttribute("aria-hidden", "true");
   return { canvas, reticle };
-}
-
-export function createDevAudioBridge(
-  audio: {
-    readonly audioState: WorkbenchAudioStatus["state"];
-    readonly muted: boolean;
-    getOutputLevel(): AudioOutputLevel;
-    setMuted(muted: boolean): void;
-    playTestSpatialSweep(): Promise<boolean>;
-  },
-  onChanged: () => void,
-): DevAudioBridge {
-  let testing = false;
-  return {
-    getStatus: () => ({
-      state: audio.audioState,
-      muted: audio.muted,
-      peak: audio.getOutputLevel().peak,
-      testing,
-    }),
-    setMuted: (muted) => audio.setMuted(muted),
-    testSpatialSweep: async () => {
-      if (audio.muted) audio.setMuted(false);
-      testing = true;
-      onChanged();
-      const played = await audio.playTestSpatialSweep();
-      if (!played) {
-        testing = false;
-        onChanged();
-        return false;
-      }
-      globalThis.setTimeout(() => {
-        testing = false;
-        onChanged();
-      }, 780);
-      return true;
-    },
-  };
 }
 
 export function resolveInitialLevel(defaultLevelId: string | undefined): LevelConfig {
