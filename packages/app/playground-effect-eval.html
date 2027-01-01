@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>greyboxed — Effect.ts Empirical Evaluation Explorer</title>
+    <style>
+      @layer ui-sdk;
+      :root {
+        color-scheme: dark;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      .ev-shell {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 20px 18px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .ev-header {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        padding-bottom: 14px;
+        border-bottom: 1px solid rgb(148 163 184 / 22%);
+      }
+      .ev-header h1 { margin: 0; font-size: 18px; color: #f8fafc; }
+      .ev-subtitle { margin: 4px 0 0; font-size: 12px; color: #94a3b8; }
+      .ev-badge {
+        padding: 6px 12px;
+        border-radius: 999px;
+        border: 1px solid rgb(248 113 113 / 55%);
+        background: rgb(239 68 68 / 14%);
+        color: #fca5a5;
+        font-size: 11.5px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .ev-kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+      .ev-kpi {
+        padding: 12px;
+        border: 1px solid rgb(148 163 184 / 24%);
+        border-radius: 9px;
+        background: rgb(15 23 42 / 90%);
+      }
+      .ev-kpi-label { font-size: 11px; color: #94a3b8; }
+      .ev-kpi-value { margin-top: 4px; font-size: 20px; font-weight: 700; color: #f8fafc; }
+      .ev-kpi-sub { margin-top: 2px; font-size: 10.5px; color: #64748b; }
+      .ev-accent-ok { color: #34d399; }
+      .ev-accent-bad { color: #f87171; }
+      .ev-accent-warn { color: #fbbf24; }
+      .ev-seg {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        padding: 3px;
+        border: 1px solid rgb(148 163 184 / 28%);
+        border-radius: 8px;
+        background: #1e293b;
+        isolation: isolate;
+      }
+      .ev-seg-indicator {
+        position: absolute;
+        z-index: -1;
+        top: var(--segmented-control-indicator-top);
+        left: var(--segmented-control-indicator-left);
+        width: var(--segmented-control-indicator-width);
+        height: var(--segmented-control-indicator-height);
+        border-radius: 6px;
+        background: #0284c7;
+        transition: top 160ms ease, left 160ms ease, width 160ms ease, height 160ms ease;
+      }
+      .ev-seg-indicator:not([data-visible]) { opacity: 0; }
+      .ev-seg-item {
+        padding: 8px 6px;
+        border-radius: 6px;
+        font-size: 11.5px;
+        text-align: center;
+        color: #cbd5e1;
+        cursor: pointer;
+        user-select: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .ev-seg-item[data-checked] { color: #f8fafc; font-weight: 700; }
+      .ev-seg-item:focus-visible, .ev-filter-btn:focus-visible {
+        outline: 2px solid #38bdf8;
+        outline-offset: 2px;
+      }
+      .ev-panel { display: flex; flex-direction: column; gap: 14px; }
+      .ev-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+      }
+      .ev-card {
+        padding: 14px;
+        border: 1px solid rgb(148 163 184 / 24%);
+        border-radius: 9px;
+        background: #0b1220;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ev-card h2 { margin: 0; font-size: 13px; color: #7dd3fc; }
+      .ev-card p { margin: 0; font-size: 11.5px; color: #cbd5e1; line-height: 1.5; }
+      .ev-bar-row { display: flex; flex-direction: column; gap: 4px; }
+      .ev-bar-meta { display: flex; justify-content: space-between; font-size: 11px; color: #cbd5e1; }
+      .ev-bar-track {
+        height: 12px;
+        border-radius: 999px;
+        background: #1e293b;
+        overflow: hidden;
+      }
+      .ev-bar-fill { height: 100%; border-radius: 999px; }
+      .ev-table-wrap { overflow-x: auto; }
+      .ev-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11.5px;
+      }
+      .ev-table th, .ev-table td {
+        padding: 7px 9px;
+        border-bottom: 1px solid rgb(148 163 184 / 16%);
+        text-align: left;
+        vertical-align: top;
+      }
+      .ev-table th { color: #94a3b8; font-weight: 600; white-space: nowrap; }
+      .ev-pill {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+      }
+      .ev-pill-pass { background: rgb(16 185 129 / 18%); color: #6ee7b7; border: 1px solid rgb(16 185 129 / 40%); }
+      .ev-pill-fail { background: rgb(239 68 68 / 18%); color: #fca5a5; border: 1px solid rgb(239 68 68 / 40%); }
+      .ev-pill-defer { background: rgb(245 158 11 / 16%); color: #fde68a; border: 1px solid rgb(245 158 11 / 40%); }
+      .ev-filter-bar { display: flex; gap: 8px; flex-wrap: wrap; }
+      .ev-filter-btn {
+        padding: 5px 11px;
+        border-radius: 6px;
+        border: 1px solid rgb(148 163 184 / 30%);
+        background: #1e293b;
+        color: #cbd5e1;
+        font: inherit;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .ev-filter-btn[aria-pressed="true"] {
+        border-color: #38bdf8;
+        background: rgb(2 132 199 / 28%);
+        color: #f8fafc;
+      }
+      .ev-code {
+        margin: 0;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid rgb(148 163 184 / 20%);
+        background: #020617;
+        color: #e2e8f0;
+        font-size: 11px;
+        line-height: 1.45;
+        overflow-x: auto;
+      }
+      .ev-note { font-size: 11px; color: #94a3b8; line-height: 1.5; }
+      @media (prefers-reduced-motion: reduce) {
+        .ev-seg-indicator { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="ev-shell">
+      <header class="ev-header">
+        <div>
+          <h1>Effect.ts (<code>effect@4.2.3</code>) Empirical Evaluation</h1>
+          <p class="ev-subtitle">Controlled single-shot <code>flash_lite</code> A/B benchmark (n = 1/arm) · TS 7.1.2 · Vite 8.4.6 · Oxlint · 60 Hz Sim</p>
+        </div>
+        <div class="ev-badge" data-testid="ev-verdict">VERDICT: DO NOT ADOPT IN CORE</div>
+      </header>
+      <section class="ev-kpis" id="ev-kpis" aria-label="Headline benchmark metrics"></section>
+      <nav id="ev-tabs-slot" aria-label="Evaluation views"></nav>
+      <section class="ev-panel" id="ev-view" data-testid="ev-view"></section>
+    </main>
+    <script type="module" src="/src/playground-effect-eval-main.ts"></script>
+  </body>
+</html>
