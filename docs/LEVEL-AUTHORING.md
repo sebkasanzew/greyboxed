@@ -36,17 +36,42 @@ Built-in level IDs accepted by `levels:export`: `default` (`greybox-level`), `co
 
 > Sample level location: `assets/levels/courtyard.glb` and `packages/app/public/levels/courtyard.level.json` (kept outside `packages/app/public/assets/` so prop preview checks in `scripts/assets-validate.ts` stay isolated).
 
-## Browser Workbench (`/playground-editor.html`)
+## Browser Workbench (Hidden Dev Mode & `/playground-editor.html`)
 
-The browser workbench is strictly **inspect, debug, import/export, and playtest only** — there are no in-browser add/delete/duplicate/edit controls:
+The released game at `/` launches **only the clean 3D simulation** (fullscreen canvas + subtle center reticle — zero debug HUD, outliner, badges, or `@ui-sdk` / `@gltf-transform` bundles loaded).
 
-- **Level Selector:** Switch between `courtyard` and every level in `LEVEL_CATALOG`.
-- **Camera Presets & Debug Overlays:** Toggle `Orbit`, `Top-Down`, `Focus` (selected entity), plus `Grid`, `Spawn`, and `Triggers` overlays.
-- **Scene Outliner & Inspector (Read-Only):** Click any entity in 3D or in the outliner (`SPAWN_PLAYER`, `COL_*`, `TRIG_*`, `PLAT_*`, `PROP_*`) to inspect its exact glTF node name, transform, collider, visual spec, and the **External Tool Custom Properties (`gb_*`)** to edit in Blender/Godot/UE5.
-- **Import `.glb…` Dialog:** Drag-and-drop or browse for a `.glb` (or read-only `.level.json`), copy the `levels:compile` CLI command, and view tool-specific export checklists with inline UI mockups.
-- **Export `.glb…` Dialog:** Download `<level-id>.glb`, run the in-memory **Round-Trip Self-Test** (`LOSSLESS OK` + byte size & node count), copy the `levels:export` CLI command, and view tool-specific import/editing guides.
-- **Playtest:** Launches the deterministic Rapier simulation in-browser with live telemetry (`Tick`, `Pos`, `Speed`, `Grounded`, `Event`).
-- **Bundle note:** `@gltf-transform/core` is dynamically imported only inside `/playground-editor.html`, keeping a **0.00 kB delta** on the production `index.html` bundle.
+Open the read-only **Dev Workbench** on demand via any of:
+
+1. **Keyboard shortcut:** `` ` `` (`Backquote`) or `Ctrl+Shift+D` (ignored while typing inside inputs/textareas/selects).
+2. **Browser console API:** `window.__GREYBOXED_DEV__` (`open(variant?)`, `close()`, `toggle()`, `setVariant("A" | "B" | "C")`, `isOpen()`, `getVariant()`).
+3. **URL query param:** `/?dev=1`, `/?dev=1&variant=A`, `/?dev=1&variant=B`, `/?dev=1&variant=C`.
+4. **Preview alias route:** `/playground-editor.html` (forwards directly into `bootstrapGame(root, { initialDevOpen: true, defaultLevelId: "courtyard" })`).
+
+### Switchable `@ui-sdk/web` Prototypes (`/prototype` Pattern)
+
+When Dev Mode is open, a floating bottom-center pill (and `←` / `→` arrow keys) switches between three structurally distinct borderless `@ui-sdk/web` layouts, syncing `?variant=A|B|C` in the URL:
+
+- **Variant A — `Glass Pill`:** Centered floating frosted-glass top pill + floating right sheet with `<ui-tabs>` (`Outliner` | `Inspector` | `Health`) + `<ui-dialog>` for Import/Export `.glb`.
+- **Variant B — `Command Rail`:** Zero top bar; vertical floating left command rail + `<ui-collapsible>` 3-column bottom dock + `<ui-drawer side="right">` for Import/Export `.glb`.
+- **Variant C — `Corner Islands`:** Zero bars or sidebars; 4 tiny corner islands powered by `<ui-popover>` panels + `<ui-dialog>` for Import/Export `.glb`.
+
+### Replacing or Retheming the Workbench UI
+
+Workbench state/logic (`DevWorkbenchController`) is strictly decoupled from presentation via `DevWorkbenchUiAdapter` (`packages/app/src/ui/workbench-port.ts`):
+
+- **Retheme:** Override `@ui-sdk/core/web.css` `--ui-*` tokens or `--gb-*` glass tokens (`--gb-surface`, `--gb-accent`, `--gb-blur`, etc.).
+- **Swap the UI framework:** Pass a custom React+shadcn, Svelte, Solid, or plain DOM implementation to `bootstrapGame(root, { devWorkbenchUi: myAdapter })`.
+
+### Capabilities (Read-Only Inspect & Playtest)
+
+There are no in-browser add/delete/duplicate/edit controls — edit levels exclusively in Blender 4 / Godot 4 / UE5:
+
+- **Level Selector:** `@ui-sdk/web` `<ui-select>` switching between `Courtyard` and every level in `LEVEL_CATALOG`.
+- **Camera Presets & Debug Overlays:** `Orbit`, `Top`, `Focus` (selected entity), plus `Grid`, `Spawn`, and `Triggers` switches.
+- **Scene Outliner & Inspector (Read-Only):** Click any entity in 3D or in the outliner (`SPAWN_PLAYER`, `COL_*`, `TRIG_*`, `PLAT_*`, `PROP_*`) to inspect its exact glTF node name, transform, collider, visual spec, and **External Tool Custom Properties (`gb_*`)**.
+- **Import `.glb…` / Export `.glb…`:** Drag-and-drop or browse for `.glb`/`.level.json`, download `<level-id>.glb`, run the in-memory **Round-Trip Self-Test** (`LOSSLESS OK`), copy CLI commands, and follow tool-specific Blender/Godot/UE5 inline SVG guides.
+- **Mode Toggle (`Inspect` / `Playtest`):** Switches between free `OrbitCameraRig` inspection and the live deterministic Rapier simulation with `SpringArmCamera` and telemetry.
+- **Bundle note:** `@ui-sdk/web`, `@ui-sdk/core/web.css`, and `@gltf-transform/core` are dynamically imported only when Dev Mode opens, keeping clean release `/` lean.
 
 ## Node Naming Convention
 

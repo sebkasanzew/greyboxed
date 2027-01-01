@@ -1,0 +1,231 @@
+.gb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--gb-surface-subtle);
+  color: var(--gb-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    transform 90ms ease;
+}
+
+.gb-btn:hover {
+  background: var(--gb-surface-hover);
+}
+
+.gb-btn:active {
+  transform: scale(0.98);
+}
+
+.gb-btn-primary {
+  background: var(--gb-accent);
+  color: #05131f;
+  font-weight: 650;
+}
+
+.gb-btn-primary:hover {
+  background: #7dd3fc;
+}
+
+.gb-btn-ghost {
+  background: transparent;
+  color: var(--gb-muted);
+}
+
+.gb-btn-ghost:hover {
+  background: var(--gb-surface-subtle);
+  color: var(--gb-text);
+}
+
+.gb-btn-icon {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.gb-btn-sm {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  border-radius: 7px;
+}
+
+.gb-select-root {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.gb-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  min-width: 116px;
+  max-width: 170px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--gb-surface-subtle);
+  color: var(--gb-text);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gb-select-trigger:hover {
+  background: var(--gb-surface-hover);
+}
+
+.gb-select-trigger ui-select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gb-select-chevron {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+[data-slot="select-content"],
+[data-slot="popover-content"] {
+  pointer-events: auto;
+  border: 0;
+  border-radius: 12px;
+  background: var(--gb-surface-elevated);
+  backdrop-filter: var(--gb-blur);
+  -webkit-backdrop-filter: var(--gb-blur);
+  box-shadow: var(--ui-shadow);
+  padding: 6px;
+  color: var(--gb-text);
+}
+
+[data-slot="select-item"] {
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 11.5px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+[data-slot="select-item"]:hover,
+[data-slot="select-item"][data-highlighted] {
+  background: var(--gb-surface-hover);
+}
+
+[data-slot="select-item"][data-selected] {
+  background: var(--gb-surface-active);
+  color: #bae6fd;
+}
+
+.gb-seg {
+  position: relative;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgb(255 255 255 / 6%);
+  isolation: isolate;
+}
+
+.gb-seg-indicator {
+  position: absolute;
+  z-index: -1;
+  top: var(--segmented-control-indicator-top);
+  left: var(--segmented-control-indicator-left);
+  width: var(--segmented-control-indicator-width);
+  height: var(--segmented-control-indicator-height);
+  border-radius: 8px;
+  background: rgb(56 189 248 / 26%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 14%);
+  transition:
+    top 160ms ease,
+    left 160ms ease,
+    width 160ms ease,
+    height 160ms ease;
+}
+
+.gb-seg-indicator:not([data-visible]) {
+  opacity: 0;
+}
+
+.gb-seg-item {
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--gb-muted);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.gb-seg-item[data-checked] {
+  color: #e0f2fe;
+}
+
+.gb-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11.5px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+.gb-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 32px;
+  height: 18px;
+  padding: 2px;
+  margin-block-start: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 14%);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease;
+}
+
+.gb-switch[data-checked] {
+  background: var(--gb-accent);
+}
+
+.gb-switch-thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-inline-start: 0;
+  border-radius: 999px;
+  background: #f8fafc;
+  transition: transform 140ms ease;
+}
+
+.gb-switch-thumb[data-checked] {
+  margin-inline-start: 0;
+  transform: translateX(14px);
+}

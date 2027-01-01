@@ -1,0 +1,132 @@
+@import "@ui-sdk/core/web.css";
+
+:root {
+  --lightningcss-light: ;
+  --lightningcss-dark: initial;
+  color-scheme: dark;
+
+  --gb-surface: rgb(12 18 30 / 74%);
+  --gb-surface-elevated: rgb(16 23 38 / 88%);
+  --gb-surface-subtle: rgb(255 255 255 / 6%);
+  --gb-surface-hover: rgb(255 255 255 / 12%);
+  --gb-surface-active: rgb(56 189 248 / 20%);
+  --gb-accent: #38bdf8;
+  --gb-ok: #34d399;
+  --gb-warn: #fbbf24;
+  --gb-err: #f87171;
+  --gb-text: #f1f5f9;
+  --gb-muted: #94a3b8;
+  --gb-blur: blur(20px) saturate(145%);
+  --gb-shadow: 0 14px 40px rgb(0 0 0 / 46%), inset 0 1px 0 rgb(255 255 255 / 8%);
+  --gb-ring: 0 0 0 1px rgb(255 255 255 / 8%);
+
+  --ui-background: rgb(15 22 36 / 92%);
+  --ui-foreground: var(--gb-text);
+  --ui-muted: var(--gb-surface-subtle);
+  --ui-muted-foreground: var(--gb-muted);
+  --ui-border: transparent;
+  --ui-input: rgb(255 255 255 / 10%);
+  --ui-primary: var(--gb-accent);
+  --ui-primary-foreground: #05131f;
+  --ui-destructive: var(--gb-err);
+  --ui-ring: rgb(56 189 248 / 55%);
+  --ui-ring-border: var(--gb-accent);
+  --ui-overlay: rgb(2 6 23 / 62%);
+  --ui-shadow: 0 20px 56px rgb(0 0 0 / 58%), var(--gb-ring);
+  --ui-radius: 10px;
+  --ui-font-size: 12px;
+  --ui-font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ui-font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+}
+
+.gb-workbench,
+.gb-variant-root {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  font-family: var(--ui-font-sans);
+  font-size: 12px;
+  color: var(--gb-text);
+  user-select: none;
+}
+
+.gb-workbench.drag-over::after {
+  content: "Drop .glb or .level.json to reload";
+  position: fixed;
+  inset: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 20px;
+  background: rgb(14 165 233 / 18%);
+  backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 2px var(--gb-accent);
+  color: #e0f2fe;
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.gb-glass {
+  pointer-events: auto;
+  background: var(--gb-surface);
+  backdrop-filter: var(--gb-blur);
+  -webkit-backdrop-filter: var(--gb-blur);
+  box-shadow: var(--gb-shadow);
+  border: 0;
+}
+
+.gb-muted {
+  color: var(--gb-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.gb-mono {
+  font-family: var(--ui-font-mono);
+}
+
+.gb-section-label {
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--gb-muted);
+}
+
+.gb-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gb-row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.gb-row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.gb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}

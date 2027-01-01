@@ -4,14 +4,12 @@ import {
   type LevelConfig,
   type RenderFrame,
   type SceneDiagnostics,
-  type SimulationEvent,
   type Tick,
 } from "@greyboxed/contracts";
 import {
   Color,
-  DirectionalLight,
+  type DirectionalLight,
   type GridHelper,
-  HemisphereLight,
   type Object3D,
   type PerspectiveCamera,
   Scene,
@@ -19,13 +17,19 @@ import {
 import { GLTFAssetLoader, type GlbSceneLoader } from "./asset-loader";
 import { FollowCameraRig } from "./camera-rig";
 import {
+  type DebugOverlays,
+  type InspectCameraPreset,
+  InspectStage,
+  type ViewMode,
+} from "./inspect-stage";
+import {
   computeSceneDiagnostics,
   SCENE_BACKGROUND_HEX,
   type SceneRenderTelemetry,
 } from "./scene-diagnostics";
-import { populateLevelStaticVisuals } from "./scene-level-builder";
+import { SceneEntitySync } from "./scene-entity-sync";
+import { attachSceneLighting, createLevelGrid } from "./scene-level-builder";
 import type { CameraArmTelemetry } from "./spring-arm-camera";
-import { createVisual, type ManagedVisual } from "./visual-factory";
 
 const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
   backend: "three",
@@ -34,40 +38,29 @@ const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
   framebuffer: null,
 };
 
-const EVENT_HIGHLIGHT_SECONDS = 0.16;
-
 export class ThreeSceneView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
-  private readonly cameraRig: FollowCameraRig;
+  readonly inspectStage: InspectStage;
+  private readonly cameraRig = new FollowCameraRig();
   private readonly assetLoader: GlbSceneLoader;
   private readonly keyLight: DirectionalLight;
-  private readonly staticVisuals: ManagedVisual[] = [];
+  private readonly entities = new SceneEntitySync();
   private gridHelper: GridHelper | undefined;
-  private readonly entityVisuals = new Map<EntityId, ManagedVisual>();
-  private readonly highlightTimers = new Map<EntityId, number>();
   private latestTick: Tick = INITIAL_TICK;
 
   constructor(level: LevelConfig, assetLoader: GlbSceneLoader = new GLTFAssetLoader()) {
     this.assetLoader = assetLoader;
     this.scene = new Scene();
     this.scene.background = new Color(SCENE_BACKGROUND_HEX);
-
-    this.cameraRig = new FollowCameraRig();
     this.camera = this.cameraRig.camera;
-
-    const hemiLight = new HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
-    this.scene.add(hemiLight);
-
-    this.keyLight = new DirectionalLight(0xffffff, 1.4);
-    this.keyLight.position.set(10, 18, 12);
-    this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
-    this.keyLight.shadow.camera.near = 1;
-    this.keyLight.shadow.camera.far = 60;
-    this.scene.add(this.keyLight);
-
+    this.keyLight = attachSceneLighting(this.scene);
+    this.inspectStage = new InspectStage(this.scene, this.assetLoader);
     this.buildLevel(level);
+  }
+
+  get viewMode(): ViewMode {
+    return this.inspectStage.mode;
   }
 
   setLevel(level: LevelConfig): void {
@@ -76,51 +69,50 @@ export class ThreeSceneView {
     this.buildLevel(level);
   }
 
-  applyFrame(frame: RenderFrame): void {
-    this.latestTick = frame.tick;
-    this.processEvents(frame.events);
-    const seen = new Set<EntityId>();
-
-    for (const entity of frame.entities) {
-      seen.add(entity.id);
-      let visual = this.entityVisuals.get(entity.id);
-      if (visual === undefined) {
-        visual = createVisual(entity.visual, this.assetLoader);
-        this.entityVisuals.set(entity.id, visual);
-        this.scene.add(visual.root);
-      }
-      visual.root.position.set(entity.position.x, entity.position.y, entity.position.z);
-      visual.root.quaternion.set(
-        entity.rotation.x,
-        entity.rotation.y,
-        entity.rotation.z,
-        entity.rotation.w,
-      );
-      this.updateEntityHighlight(entity.id, visual, frame.dtSeconds);
-    }
-
-    for (const [id, visual] of this.entityVisuals) {
-      if (!seen.has(id)) {
-        this.scene.remove(visual.root);
-        visual.dispose();
-        this.entityVisuals.delete(id);
-        this.highlightTimers.delete(id);
-      }
-    }
-
-    this.cameraRig.update(frame);
-    this.updateVisualFrames(frame);
+  setViewMode(mode: ViewMode): void {
+    this.inspectStage.setViewMode(mode, this.camera);
+    this.entities.setVisible(mode === "playtest");
   }
 
-  private updateVisualFrames(frame: RenderFrame): void {
-    for (const staticVisual of this.staticVisuals) {
-      staticVisual.updateFrame?.(this.camera, undefined, frame.dtSeconds);
+  setDebugOverlays(overlays: Partial<DebugOverlays>): void {
+    this.inspectStage.setDebugOverlays(overlays);
+  }
+
+  setInspectCameraPreset(preset: InspectCameraPreset): void {
+    this.inspectStage.setCameraPreset(preset, this.camera);
+  }
+
+  orbitInspect(deltaYaw: number, deltaPitch: number): void {
+    this.inspectStage.orbit(deltaYaw, deltaPitch, this.camera);
+  }
+
+  zoomInspect(deltaDistance: number): void {
+    this.inspectStage.zoom(deltaDistance, this.camera);
+  }
+
+  pickLevelObjectAtNdc(ndcX: number, ndcY: number): string | null {
+    return this.inspectStage.pickObjectAtNdc(ndcX, ndcY, this.camera);
+  }
+
+  setInspectSelectedId(id: string | null): void {
+    this.inspectStage.setSelectedId(id);
+  }
+
+  applyFrame(frame: RenderFrame): void {
+    this.latestTick = frame.tick;
+    const showEntities = this.inspectStage.mode === "playtest";
+    this.entities.applyFrame(this.scene, frame, this.assetLoader, showEntities, () => {
+      this.cameraRig.reset();
+    });
+    if (showEntities) {
+      this.cameraRig.update(frame);
+    } else {
+      this.inspectStage.applyOrbitCamera(this.camera);
     }
-    for (const entity of frame.entities) {
-      this.entityVisuals
-        .get(entity.id)
-        ?.updateFrame?.(this.camera, entity.animation, frame.dtSeconds);
+    for (const visual of this.inspectStage.maps.staticVisuals.values()) {
+      visual.updateFrame?.(this.camera, undefined, frame.dtSeconds);
     }
+    this.entities.updateFrames(this.camera, frame);
   }
 
   resize(width: number, height: number): void {
@@ -133,10 +125,13 @@ export class ThreeSceneView {
 
   inspectScene(telemetry: SceneRenderTelemetry = DEFAULT_TELEMETRY): SceneDiagnostics {
     const entityRoots = new Map<EntityId, Object3D>();
-    for (const [id, visual] of this.entityVisuals) {
+    for (const [id, visual] of this.entities.visuals) {
       entityRoots.set(id, visual.root);
     }
-    const staticRoots = this.staticVisuals.map((visual) => visual.root);
+    const staticRoots = [
+      ...Array.from(this.inspectStage.maps.staticVisuals.values(), (v) => v.root),
+      ...this.inspectStage.triggerRoots,
+    ];
     return computeSceneDiagnostics({
       camera: this.camera,
       entityRoots,
@@ -147,7 +142,7 @@ export class ThreeSceneView {
   }
 
   getEntityVisualRoot(id: string): Object3D | undefined {
-    for (const [entityId, visual] of this.entityVisuals) {
+    for (const [entityId, visual] of this.entities.visuals) {
       if (entityId === id) {
         return visual.root;
       }
@@ -156,73 +151,33 @@ export class ThreeSceneView {
   }
 
   getEntityVisualEntries(): readonly (readonly [EntityId, Object3D])[] {
-    const entries: (readonly [EntityId, Object3D])[] = [];
-    for (const [entityId, visual] of this.entityVisuals) {
-      entries.push([entityId, visual.root]);
-    }
-    return entries;
+    return Array.from(this.entities.visuals.entries(), ([id, visual]) => [id, visual.root]);
   }
 
   dispose(): void {
     this.clearLevel();
+    this.inspectStage.dispose();
   }
 
   private buildLevel(level: LevelConfig): void {
-    const built = populateLevelStaticVisuals(this.scene, this.keyLight, level, this.assetLoader);
-    this.staticVisuals.push(...built.staticVisuals);
-    this.cameraRig.setStaticRoots(built.solidRoots);
-    this.gridHelper = built.gridHelper;
+    const grid = createLevelGrid(this.scene, this.keyLight, level, []);
+    this.gridHelper = grid;
+    this.inspectStage.setLevel(level, grid);
+    const solidRoots = Array.from(this.inspectStage.maps.staticVisuals.values(), (v) => v.root);
+    for (const root of solidRoots) {
+      root.updateMatrixWorld(true);
+    }
+    this.cameraRig.setStaticRoots(solidRoots);
   }
 
   private clearLevel(): void {
     this.cameraRig.setStaticRoots([]);
-    for (const visual of this.entityVisuals.values()) {
-      this.scene.remove(visual.root);
-      visual.dispose();
-    }
-    this.entityVisuals.clear();
-    this.highlightTimers.clear();
-    for (const staticVisual of this.staticVisuals) {
-      this.scene.remove(staticVisual.root);
-      staticVisual.dispose();
-    }
-    this.staticVisuals.length = 0;
+    this.entities.clear(this.scene);
+    this.inspectStage.clearLevel();
     if (this.gridHelper !== undefined) {
       this.scene.remove(this.gridHelper);
       this.gridHelper.dispose();
       this.gridHelper = undefined;
-    }
-  }
-
-  private processEvents(events: readonly SimulationEvent[]): void {
-    for (const event of events) {
-      if (event.type === "world_reset") {
-        this.cameraRig.reset();
-        this.highlightTimers.clear();
-      } else if (event.type === "jumped" || event.type === "landed") {
-        this.highlightTimers.set(event.entityId, EVENT_HIGHLIGHT_SECONDS);
-      } else if (event.type === "collided") {
-        this.highlightTimers.set(event.entityA, EVENT_HIGHLIGHT_SECONDS);
-        this.highlightTimers.set(event.entityB, EVENT_HIGHLIGHT_SECONDS);
-      } else if (event.type === "interacted") {
-        this.highlightTimers.set(event.actorId, EVENT_HIGHLIGHT_SECONDS);
-        this.highlightTimers.set(event.targetId, EVENT_HIGHLIGHT_SECONDS);
-      }
-    }
-  }
-
-  private updateEntityHighlight(id: EntityId, visual: ManagedVisual, dtSeconds: number): void {
-    const remaining = this.highlightTimers.get(id) ?? 0;
-    const next = Math.max(0, remaining - Math.max(0, dtSeconds));
-    if (next > 0) {
-      this.highlightTimers.set(id, next);
-    } else {
-      this.highlightTimers.delete(id);
-    }
-    if (visual.highlightMaterial !== undefined) {
-      const intensity = next > 0 ? (next / EVENT_HIGHLIGHT_SECONDS) * 0.45 : 0;
-      visual.highlightMaterial.emissive.setHex(0xffffff);
-      visual.highlightMaterial.emissiveIntensity = intensity;
     }
   }
 }

@@ -3,10 +3,7 @@ import {
   Box3,
   ConeGeometry,
   CylinderGeometry,
-  DirectionalLight,
-  GridHelper,
   Group,
-  HemisphereLight,
   Material,
   Mesh,
   MeshBasicMaterial,
@@ -82,7 +79,7 @@ export function findEntityIdOnAncestors(node: Object3D | null): string | null {
   return null;
 }
 
-export function applyObjectTransform(
+function applyObjectTransform(
   target: Object3D,
   position: { readonly x: number; readonly y: number; readonly z: number },
   rotation?: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
@@ -93,39 +90,7 @@ export function applyObjectTransform(
   }
 }
 
-export function attachEditorLighting(scene: Scene): DirectionalLight {
-  scene.add(new HemisphereLight(0xdbeafe, 0x1e293b, 0.85));
-  const keyLight = new DirectionalLight(0xffffff, 1.4);
-  keyLight.position.set(12, 20, 14);
-  keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
-  scene.add(keyLight);
-  return keyLight;
-}
-
-export function rebuildLevelGrid(
-  scene: Scene,
-  previous: GridHelper | null,
-  groundHalfExtent: number,
-  keyLight: DirectionalLight,
-): GridHelper {
-  if (previous !== null) {
-    scene.remove(previous);
-    previous.dispose();
-  }
-  const span = Math.max(2, Math.round(groundHalfExtent * 2));
-  const next = new GridHelper(span, span, 0x38bdf8, 0x334155);
-  next.position.y = 0.01;
-  scene.add(next);
-  const bound = groundHalfExtent + 4;
-  keyLight.shadow.camera.left = -bound;
-  keyLight.shadow.camera.right = bound;
-  keyLight.shadow.camera.top = bound;
-  keyLight.shadow.camera.bottom = -bound;
-  return next;
-}
-
-export function clearSceneVisualMap(scene: Scene, map: Map<string, ManagedVisual>): void {
+function clearSceneVisualMap(scene: Scene, map: Map<string, ManagedVisual>): void {
   for (const visual of map.values()) {
     scene.remove(visual.root);
     visual.dispose();

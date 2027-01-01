@@ -169,7 +169,7 @@ export class SceneEntityOverlay {
   }
 
   private readonly handleCanvasPointerDown = (event: PointerEvent): void => {
-    if (event.button !== 0 || this.canvas === undefined) {
+    if (event.button !== 0 || this.canvas === undefined || this.container.hidden) {
       return;
     }
     const ndc = clientPointToNdc(this.canvas.getBoundingClientRect(), event.clientX, event.clientY);
