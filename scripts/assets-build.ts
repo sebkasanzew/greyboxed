@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeGlbFile } from "./assets-normalize.ts";
-import { previewGlbAsset } from "./assets-preview.ts";
+import { type PreviewReceipt, previewGlbAsset, previewGlbAssets } from "./assets-preview.ts";
 import {
   type AssetRole,
   type AssetSidecarMetadata,
@@ -63,11 +63,21 @@ function resolveRawOutput(posixRel: string): { readonly role: AssetRole; readonl
   return { role, outRel: `${roleFolder}/${stem}/${stem}.glb` };
 }
 
-async function renderAndLogPreview(outputPath: string): Promise<void> {
-  const receipt = await previewGlbAsset(outputPath);
+function logPreviewReceipt(receipt: PreviewReceipt): void {
   process.stdout.write(
     `assets:preview: ${receipt.previewPng} (coverage=${(receipt.nonBlankPixelCoverage * 100).toFixed(1)}%)\n`,
   );
+}
+
+async function renderAndLogPreview(outputPath: string): Promise<void> {
+  logPreviewReceipt(await previewGlbAsset(outputPath));
+}
+
+async function previewAndLogBatch(outputPaths: readonly string[]): Promise<void> {
+  const receipts = await previewGlbAssets(outputPaths);
+  for (const receipt of receipts) {
+    logPreviewReceipt(receipt);
+  }
 }
 
 export async function buildScultaAsset(scultaPath: string, skipPreview = false): Promise<string> {
@@ -116,11 +126,7 @@ async function main(): Promise<void> {
     targets.map((scultaPath) => buildScultaAsset(scultaPath, true)),
   );
   if (!skipPreview) {
-    // Serialize browser previews to avoid spawning concurrent Vite dev servers and Chromium instances.
-    await outputPaths.reduce<Promise<void>>(
-      (chain, outputPath) => chain.then(() => renderAndLogPreview(outputPath)),
-      Promise.resolve(),
-    );
+    await previewAndLogBatch(outputPaths);
   }
 }
 
