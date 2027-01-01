@@ -24,9 +24,9 @@ Full setup commands and caveats live in `docs/DEV-INSPECTION.md`.
 
 ## 3. Lock Fixes with Visual Regression Baselines
 
-- Add or update a Playwright visual assertion using `expect(canvas).toHaveScreenshot()` for the affected scene/camera angle.
-- Generate and compare screenshot baselines inside the pinned Linux Docker CI image (font rasterization and headless software WebGL/WebGPU drivers drift across macOS and Linux hosts).
-- Never commit macOS-generated golden PNGs as CI baselines; update baselines in Linux Docker and review the diff image before committing.
+- Add or update a Playwright visual assertion using `expect(page).toHaveScreenshot()` in `packages/app/e2e-visual/` (`pnpm test:visual`, `pnpm test:visual:update`). See [`docs/VISUAL-REGRESSION.md`](../../../docs/VISUAL-REGRESSION.md) for stabilization rules, platform-suffixed snapshots, and Docker parity commands.
+- Generate and compare Linux screenshot baselines inside the pinned Playwright Docker CI image (font rasterization and headless software WebGL/WebGPU drivers drift across macOS and Linux hosts).
+- Never commit macOS-generated golden PNGs (`-darwin.png`) as Linux CI baselines (`-linux.png`); update Linux baselines in Docker and review the diff image before committing.
 
 ## 4. Verify Completion
 

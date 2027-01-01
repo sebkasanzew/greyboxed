@@ -18,6 +18,7 @@ export default defineConfig({
     "packages/app/src/dev-workbench/hidable-island.css",
     "packages/app/src/dev-workbench/workbench-view.css",
     "playwright.config.ts",
+    "playwright.visual.config.ts",
     "vitest.config.ts",
     "stryker.config.mjs",
     "packages/app/vite.config.ts",

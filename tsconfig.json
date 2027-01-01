@@ -10,6 +10,7 @@
     "packages/*/tests/**/*.ts",
     "packages/contracts/testing/**/*.ts",
     "packages/app/e2e/**/*.ts",
+    "packages/app/e2e-visual/**/*.ts",
     "packages/app/vite.config.ts",
     "*.config.ts"
   ]
