@@ -111,15 +111,14 @@ function trackPageErrors(page: Page): {
   return { consoleErrors, pageErrors };
 }
 
-test("Variant D layout, rail Schema popover, frosted popups, and outliner selection", async ({
+test("Dev workbench layout, rail Schema popover, frosted popups, and outliner selection", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = trackPageErrors(page);
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/?dev=1");
-  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("prototype-switcher")).toHaveCount(0);
+  await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
 
   // Top pill: no "greyboxed" text and no "Inspector" button
   const topPill = page.getByTestId("island-top-body");
@@ -200,14 +199,14 @@ test("Variant D layout, rail Schema popover, frosted popups, and outliner select
   expect(pageErrors).toEqual([]);
 });
 
-test("Variant D animated hidable islands, playtest mode switch, and 820x720 narrow layout", async ({
+test("Dev workbench animated hidable islands, playtest mode switch, and 820x720 narrow layout", async ({
   page,
 }) => {
   const { consoleErrors, pageErrors } = trackPageErrors(page);
 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/?dev=1");
-  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
 
   // Collapse & restore all 3 inspect-mode hidable islands
   await assertIslandToggleCycle(page, "toggle-island-top");

@@ -80,7 +80,7 @@ async function assertNoPairOverlap(page: Page, idA: string, idB: string): Promis
   expect(separated).toBe(true);
 }
 
-test("mounts default hybrid workbench without switcher, keeps level ui-select and outliner clickable", async ({
+test("mounts default dev workbench, keeps level ui-select and outliner clickable", async ({
   page,
 }) => {
   const consoleErrors: string[] = [];
@@ -95,12 +95,7 @@ test("mounts default hybrid workbench without switcher, keeps level ui-select an
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/playground-editor.html");
   await expect(page.getByTestId("dev-workbench")).toBeVisible({ timeout: 10_000 });
-  await expect(page.getByTestId("variant-d-root")).toBeVisible();
-  await Promise.all(
-    ["prototype-switcher", "variant-a-root", "variant-b-root", "variant-c-root"].map((id) =>
-      expect(page.getByTestId(id)).toHaveCount(0),
-    ),
-  );
+  await expect(page.getByTestId("workbench-root")).toBeVisible();
   await expect
     .poll(async () => (await readSpikeState(page))?.schemaValid ?? false, { timeout: 10_000 })
     .toBe(true);
@@ -149,7 +144,7 @@ test("guides Blender/Godot/UE5 export and round-trips .glb download + re-import"
   });
 
   await page.goto("/?dev=1");
-  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
   await selectLevelByClick(page, "courtyard");
 
   // Open Export .glb… <ui-dialog> and inspect Blender/Godot/UE5 <ui-tabs> SVGs
@@ -223,7 +218,7 @@ test("switches cleanly between inspect and playtest modes with advancing ticks",
   });
 
   await page.goto("/?dev=1");
-  await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("workbench-root")).toBeVisible({ timeout: 10_000 });
   await selectLevelByClick(page, "courtyard");
 
   await page.getByTestId("btn-toggle-playtest").click();

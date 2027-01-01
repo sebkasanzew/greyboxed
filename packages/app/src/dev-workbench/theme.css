@@ -42,7 +42,7 @@
 }
 
 .gb-workbench,
-.gb-variant-root {
+.gb-workbench-root {
   position: fixed;
   inset: 0;
   z-index: 20;
