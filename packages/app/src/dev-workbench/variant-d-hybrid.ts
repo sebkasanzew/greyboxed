@@ -43,10 +43,10 @@ function createSchemaIndicator(doc: Document): {
   readonly healthBody: HTMLElement;
   sync(snapshot: WorkbenchSnapshot): void;
 } {
-  const wrap = el(doc, "div", "gb-glass gbd-schema-pill");
   const pop = doc.createElement("ui-popover");
+  pop.className = "gbd-schema-popover";
   const trig = doc.createElement("ui-popover-trigger");
-  const btn = el(doc, "button", "gb-btn gb-btn-ghost gb-btn-sm", undefined, "btn-health-popover");
+  const btn = el(doc, "button", "gb-btn gbd-schema-btn", undefined, "btn-health-popover");
   btn.type = "button";
   const dot = el(doc, "span", "gb-dot");
   const countChip = el(doc, "span", "gb-mono gbd-schema-count", "");
@@ -55,6 +55,8 @@ function createSchemaIndicator(doc: Document): {
   trig.append(btn);
 
   const content = doc.createElement("ui-popover-content");
+  content.setAttribute("side", "right");
+  content.setAttribute("side-offset", "20");
   content.setAttribute("hidden", "");
   content.dataset["testid"] = "schema-popover-content";
   const popBody = el(doc, "div", "gb-popover-wide");
@@ -64,10 +66,9 @@ function createSchemaIndicator(doc: Document): {
   popBody.append(schemaErrorBanner, healthBody);
   content.append(popBody);
   pop.append(trig, content);
-  wrap.append(pop);
 
   return {
-    element: wrap,
+    element: pop,
     healthBody,
     sync(snapshot: WorkbenchSnapshot): void {
       const view = deriveSchemaViewState(snapshot);
@@ -146,7 +147,7 @@ function createVariantDRail(
 
 /**
  * Variant D — Hybrid (synthesized from A/B/C user feedback).
- * Top-left Schema popover (C), top-center minimal hidable pill (A), left hidable rail (B),
+ * Top-center minimal hidable pill (A), left hidable rail (B) with Schema popover (C),
  * bottom-left mode-aware hidable Selected Entity (C) / Playtest Status Bar (A).
  */
 export function mountVariantD(
@@ -175,6 +176,7 @@ export function mountVariantD(
   );
 
   const { rail: railIsland, sceneControls } = createVariantDRail(doc, initial, actions, modals);
+  railIsland.body.append(schema.element);
   const inspectorIsland = makeBottomIsland(
     doc,
     "toggle-island-inspector",
@@ -224,7 +226,6 @@ export function mountVariantD(
   sync(initial);
 
   root.append(
-    schema.element,
     topIsland.element,
     railIsland.element,
     inspectorIsland.element,
