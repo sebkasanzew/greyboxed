@@ -30,16 +30,16 @@ https://<project>-git-<branch>-<scope>.vercel.app
 
 Reviewers can playtest the live WebGPU/WebGL2 build and any interactive playgrounds directly from the PR without checking out the branch locally.
 
-## Multi-Page Playgrounds (`/` and `/playground-*.html`)
+## Multi-Page Examples (`/` and `/examples/*.html`)
 
 `packages/app/vite.config.ts` uses `resolveAppHtmlInputs` to auto-discover build entry points in `packages/app/`:
 
 - `packages/app/index.html` → deployed at `/`
-- `packages/app/playground-<name>.html` → deployed at `/playground-<name>.html`
+- `packages/app/examples/<name>.html` → deployed at `/examples/<name>.html` (when `packages/app/examples/` exists)
 
-Adding a new standalone playground HTML file (for example `packages/app/playground-physics.html` pointing to `/src/playground-physics-main.ts`, registered in `fallow.config.ts` `supportEntry`) automatically includes it in both production builds and every PR Preview URL — no edits to `vite.config.ts` or `vercel.json` are needed.
+Adding a new standalone example HTML file (for example `packages/app/examples/physics.html` pointing to `./physics-main.ts`, registered in `fallow.config.ts` `supportEntry`) automatically includes it in both production builds and every PR Preview URL — no edits to `vite.config.ts` or `vercel.json` are needed. Run `pnpm template:init` to strip `packages/app/examples/` when starting a clean game.
 
-`packages/app/preview.html` is **explicitly excluded** from builds and deployments. It is used solely for local headless asset previews (`pnpm assets:preview`).
+`packages/app/preview.html`, `packages/app/examples/preview.html`, and root-level extras (such as legacy `playground-*.html`) are **explicitly excluded** from builds and deployments. `preview.html` is used solely for local headless asset previews (`pnpm assets:preview`).
 
 ## Bundle Budget Enforcement on Vercel CI
 

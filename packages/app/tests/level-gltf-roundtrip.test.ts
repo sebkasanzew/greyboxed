@@ -9,6 +9,7 @@ import {
 } from "@greyboxed/contracts";
 import { validateBytes } from "gltf-validator";
 import { describe, expect, it } from "vitest";
+import { EXAMPLE_LEVEL_DEFINITIONS } from "../src/example-levels";
 import { diffLevels } from "../src/level-gltf/compare";
 import { compileLevelDocument } from "../src/level-gltf/compile";
 import { exportLevelDocument } from "../src/level-gltf/export";
@@ -118,14 +119,25 @@ describe("level-gltf 2-way compiler & exporter", () => {
     expect(diffLevels(FULL_FEATURE_LEVEL, compiled.level)).toEqual([]);
   });
 
-  it("round-trips DEFAULT_LEVEL_CONFIG cleanly", async () => {
+  it("round-trips DEFAULT_LEVEL_CONFIG and discovered example levels cleanly", async () => {
     const io = new NodeIO();
-    const bytes = await io.writeBinary(exportLevelDocument(DEFAULT_LEVEL_CONFIG));
-    const report = await validateBytes(bytes);
-    const compiled = compileLevelDocument(await io.readBinary(bytes));
-    expect(report.issues.numErrors).toBe(0);
-    expect(report.issues.numWarnings).toBe(0);
-    expect(compiled.warnings).toEqual([]);
-    expect(diffLevels(DEFAULT_LEVEL_CONFIG, compiled.level)).toEqual([]);
+    const samples = [
+      DEFAULT_LEVEL_CONFIG,
+      ...EXAMPLE_LEVEL_DEFINITIONS.map((entry) => entry.level),
+    ];
+    const results = await Promise.all(
+      samples.map(async (sample) => {
+        const bytes = await io.writeBinary(exportLevelDocument(sample));
+        const report = await validateBytes(bytes);
+        const compiled = compileLevelDocument(await io.readBinary(bytes));
+        return { sample, report, compiled };
+      }),
+    );
+    for (const { sample, report, compiled } of results) {
+      expect(report.issues.numErrors).toBe(0);
+      expect(report.issues.numWarnings).toBe(0);
+      expect(compiled.warnings).toEqual([]);
+      expect(diffLevels(sample, compiled.level)).toEqual([]);
+    }
   });
 });

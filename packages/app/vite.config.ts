@@ -25,7 +25,9 @@ export function resolveAppHtmlInputs(appDir: string): Record<string, string> {
 
   const examplesDir = path.join(appDir, "examples");
   const examplePages = readdirSync(examplesDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith(".html"))
+    .filter(
+      (entry) => entry.isFile() && entry.name.endsWith(".html") && entry.name !== "preview.html",
+    )
     .map((entry) => entry.name)
     .toSorted();
 

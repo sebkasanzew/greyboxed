@@ -77,6 +77,21 @@ describe("read-only playground editor state & inspector", () => {
     let state = createInitialEditorState();
     expect(state.schemaValid).toBe(true);
     expect(BUILTIN_LEVELS[0]?.id).toBe(DEFAULT_LEVEL_CONFIG.id);
+
+    const courtyardEntry = BUILTIN_LEVELS.find((entry) => entry.id === "courtyard");
+    const expectedInitial = courtyardEntry?.level ?? DEFAULT_LEVEL_CONFIG;
+    expect(state.draft.id).toBe(expectedInitial.id);
+    expect(state.sourceLabel).toBe(`builtin:${expectedInitial.id}`);
+    expect({
+      triggerCount: state.draft.triggerVolumes?.length ?? 0,
+      platformCount: state.draft.kinematicPlatforms?.length ?? 0,
+      propCount: state.draft.props.length,
+    }).toEqual({
+      triggerCount: expectedInitial.triggerVolumes.length,
+      platformCount: expectedInitial.kinematicPlatforms.length,
+      propCount: expectedInitial.props.length,
+    });
+
     for (const entry of BUILTIN_LEVELS) {
       state = loadBuiltinLevel(state, entry.id);
       expect(state.schemaValid).toBe(true);

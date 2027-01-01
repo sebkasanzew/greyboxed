@@ -10,7 +10,7 @@ import { parseFlagCliArgs, registerWorkspaceHooks } from "./lib/workspace-hooks.
 
 const USAGE = "Usage: pnpm levels:export <input.level.json | preset-id> --out <output.glb>";
 
-const EXAMPLE_LEVELS_DIR = path.resolve("packages/app/examples/levels");
+const EXAMPLE_LEVELS_DIR = path.resolve(import.meta.dirname, "../packages/app/examples/levels");
 
 function unpackExampleLevel(mod: unknown): Record<string, unknown> | undefined {
   if (!isRecord(mod)) return undefined;

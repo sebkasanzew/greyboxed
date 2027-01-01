@@ -1,7 +1,9 @@
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
 import { collectExampleLevels } from "../../packages/app/src/example-levels.ts";
 import { resolveAppHtmlInputs } from "../../packages/app/vite.config.ts";
@@ -10,6 +12,9 @@ import {
   runTemplateInit,
   stripExamplesFromFallowConfig,
 } from "../template-init.ts";
+
+const execFileAsync = promisify(execFile);
+const SCRIPT_PATH = path.resolve(import.meta.dirname, "../template-init.ts");
 
 const tempDirs: string[] = [];
 
@@ -149,5 +154,89 @@ export default defineConfig({
   ],
 });
 `);
+  });
+
+  it("handles multi-entry lines, trailing comments, ./ prefixes, bare paths, and boundary zones", () => {
+    const config = `import { defineConfig } from "fallow/config";
+
+export default defineConfig({
+  supportEntry: [
+    "fallow.config.ts", "./packages/app/examples/a.ts", "packages/app/src/b.ts",
+    "packages/app/examples", // bare dir entry
+    'packages/app/examples/c.ts', /* inline block comment */
+    // keep comment mentioning "packages/app/examples/ignored.ts"
+    "packages/app/src/d.ts", "packages/app/examples/e.ts", "packages/app/examples/f.ts",
+  ],
+  boundaries: {
+    zones: [
+      { name: "app", patterns: ["packages/app/src/**"] },
+      {
+        name: "examples",
+        patterns: ["packages/app/examples/**"],
+      },
+    ],
+    rules: [
+      { from: "app", allow: ["contracts"] },
+      { from: "examples", allow: ["contracts", "app"] },
+    ],
+  },
+});
+`;
+    const { content, removedLines } = stripExamplesFromFallowConfig(config);
+    expect(removedLines.length).toBe(7);
+    expect(content).toContain('"fallow.config.ts", "packages/app/src/b.ts"');
+    expect(content).toContain('"packages/app/src/d.ts",');
+    expect(content).toContain('// keep comment mentioning "packages/app/examples/ignored.ts"');
+    expect(content).not.toContain('"./packages/app/examples/a.ts"');
+    expect(content).not.toContain('"packages/app/examples"');
+    expect(content).not.toContain("'packages/app/examples/c.ts'");
+    expect(content).not.toContain('"packages/app/examples/e.ts"');
+    expect(content).not.toContain('"packages/app/examples/f.ts"');
+    expect(content).not.toContain('name: "examples"');
+    expect(content).not.toContain('from: "examples"');
+    expect(content).toContain('name: "app"');
+  });
+
+  it("throws when a stale non-array packages/app/examples literal remains and deletes nothing", async () => {
+    const root = await createFixtureRepo();
+    await writeFile(
+      path.join(root, "fallow.config.ts"),
+      `export default { custom: "packages/app/examples/oops.ts" };\n`,
+    );
+
+    await expect(runTemplateInit({ rootDir: root, dryRun: false })).rejects.toThrow(
+      /stale packages\/app\/examples/,
+    );
+    expect(existsSync(path.join(root, "packages/app/examples"))).toBe(true);
+  });
+
+  it("throws when --name is passed without root package.json and deletes nothing", async () => {
+    const root = await createFixtureRepo();
+    await rm(path.join(root, "package.json"));
+
+    await expect(
+      runTemplateInit({ rootDir: root, name: "my-game", dryRun: false }),
+    ).rejects.toThrow(/package\.json is missing/);
+    expect(existsSync(path.join(root, "packages/app/examples"))).toBe(true);
+  });
+
+  it("refuses to run outside a greyboxed repo root", async () => {
+    const randomDir = await mkdtemp(path.join(tmpdir(), "greyboxed-not-a-repo-"));
+    tempDirs.push(randomDir);
+
+    await expect(runTemplateInit({ rootDir: randomDir, dryRun: false })).rejects.toThrow(
+      /does not look like a greyboxed repo root/,
+    );
+  });
+
+  it("refuses destructive CLI execution on non-TTY stdin without --yes or --dry-run", async () => {
+    const root = await createFixtureRepo();
+
+    await expect(
+      execFileAsync(process.execPath, [SCRIPT_PATH], { cwd: root }),
+    ).rejects.toMatchObject({
+      stderr: expect.stringMatching(/Refusing destructive cleanup without confirmation/),
+    });
+    expect(existsSync(path.join(root, "packages/app/examples"))).toBe(true);
   });
 });

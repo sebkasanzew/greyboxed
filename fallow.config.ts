@@ -74,6 +74,10 @@ export default defineConfig({
         name: "app",
         patterns: ["packages/app/src/**"],
       },
+      {
+        name: "examples",
+        patterns: ["packages/app/examples/**"],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
@@ -82,6 +86,10 @@ export default defineConfig({
       {
         from: "app",
         allow: ["contracts", "sim", "render-three"],
+      },
+      {
+        from: "examples",
+        allow: ["contracts", "sim", "render-three", "app"],
       },
     ],
   },

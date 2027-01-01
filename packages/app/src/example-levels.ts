@@ -1,3 +1,5 @@
+// fallow-ignore-file boundary-violation
+// Optional template discovery: only this file globs ../examples/levels/*.ts so core app files stay isolated.
 import type { LevelConfig } from "@greyboxed/contracts";
 
 export interface ExampleLevelDefinition {
