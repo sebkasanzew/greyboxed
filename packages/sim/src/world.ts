@@ -16,11 +16,9 @@ import {
   type PhysicsRuntimeIdentity,
   PLAYER_ENTITY_ID,
   type PlayerEntityState,
-  type PlayerIntent,
   type SimulationCheckpoint,
   type SimulationCheckpointInput,
   SimulationCheckpointSchema,
-  type SimulationEvent,
   type SimulationSnapshot,
   type SimulationStepOutput,
   type Tick,
@@ -38,10 +36,9 @@ import { sanitizeIntent } from "./input";
 import { LevelMechanisms } from "./kinematics-and-triggers";
 import { DeterministicPhysicsWorld } from "./physics-world";
 import {
-  buildPlayerStepEvents,
-  computePlayerKinematics,
   populateInitialLevel,
   samplePlayerGroundEntity,
+  stepPlayerAndMechanisms,
 } from "./player-kinematics";
 import { SeededPrng } from "./prng";
 import { initRapier, RAPIER_PHYSICS_RUNTIME } from "./rapier-runtime";
@@ -147,9 +144,23 @@ export class SimulationWorld {
       this.currentTick = tick(stepTick + 1);
       return { snapshot: this.getSnapshot(), events: [{ tick: stepTick, type: "world_reset" }] };
     }
-    const events = this.advancePhysicsTick(stepTick, intent);
+    const step = stepPlayerAndMechanisms({
+      physics: this.physics,
+      mechanisms: this.mechanisms,
+      level: this.level,
+      stepTick,
+      dt: this.config.fixedTimestepSeconds,
+      intent,
+      moveSpeed: this.config.moveSpeed,
+      jumpSpeed: this.config.jumpSpeed,
+      wasGrounded: this.playerState.grounded,
+      groundEntityId: this.groundEntityId,
+    });
+    this.groundEntityId = step.groundEntityId;
+    this.playerState = step.playerState;
+    this.playerRecord.state = step.playerState;
     this.currentTick = tick(stepTick + 1);
-    return { snapshot: this.getSnapshot(), events };
+    return { snapshot: this.getSnapshot(), events: step.events };
   }
 
   getSnapshot(): SimulationSnapshot {
@@ -181,6 +192,7 @@ export class SimulationWorld {
       fixedBodies: snap.fixedHandles,
       records: this.dynamicEntities.values(),
       dynamicHandles: snap.dynamicHandles,
+      playerRespawnPoint: this.mechanisms.respawnPoint,
     });
   }
 
@@ -201,6 +213,14 @@ export class SimulationWorld {
     this.playerRecord = registry.playerRecord;
     this.playerState = registry.playerState;
     this.groundEntityId = samplePlayerGroundEntity(this.physics);
+    this.mechanisms.restoreRespawnPoint(
+      decoded.checkpoint.playerRespawnPoint ?? this.level.playerSpawn,
+    );
+    this.mechanisms.syncPlatformVelocities(
+      this.level.kinematicPlatforms,
+      decoded.checkpoint.tick,
+      this.config.fixedTimestepSeconds,
+    );
     this.prng.restoreStateCursor(decoded.checkpoint.prngState);
     this.currentTick = decoded.checkpoint.tick;
   }
@@ -209,43 +229,6 @@ export class SimulationWorld {
     this.dynamicEntities.clear();
     this.mechanisms.clear();
     this.physics.dispose();
-  }
-
-  private advancePhysicsTick(stepTick: Tick, intent: PlayerIntent): SimulationEvent[] {
-    const dt = this.config.fixedTimestepSeconds;
-    this.mechanisms.advancePlatforms(this.level.kinematicPlatforms, stepTick, dt, this.physics);
-    const wasGrounded = this.playerState.grounded;
-    const preVy = this.physics.readBody(PLAYER_ENTITY_ID).velocity.y;
-    const kin = computePlayerKinematics(
-      intent,
-      this.config.moveSpeed,
-      this.config.jumpSpeed,
-      wasGrounded,
-      preVy,
-    );
-    this.physics.setRotation(PLAYER_ENTITY_ID, kin.rotation);
-    const vel = this.mechanisms.applyPlatformCarry(this.groundEntityId, kin.velocity);
-    this.physics.setLinearVelocity(PLAYER_ENTITY_ID, vel);
-    const { collisions, sensorEvents } = this.physics.step();
-    const triggerEvents = this.mechanisms.processSensorEvents(
-      stepTick,
-      sensorEvents,
-      this.level.playerSpawn,
-      this.physics,
-    );
-    this.groundEntityId = samplePlayerGroundEntity(this.physics);
-    const nowGrounded = this.groundEntityId !== undefined;
-    this.playerState = {
-      kind: "player",
-      grounded: nowGrounded,
-      lookYaw: intent.lookYaw,
-      lookPitch: intent.lookPitch,
-    };
-    this.playerRecord.state = this.playerState;
-    return [
-      ...buildPlayerStepEvents(stepTick, kin.jumped, wasGrounded, nowGrounded, preVy, collisions),
-      ...triggerEvents,
-    ];
   }
 
   private resetWorld(): void {
@@ -258,14 +241,10 @@ export class SimulationWorld {
   }
 
   private populateInitialWorld(): void {
-    const initial = populateInitialLevel(this.physics, this.level, this.prng);
-    this.mechanisms.populate(this.level, this.physics, (id, visual) => {
-      initial.entities.set(id, { id, visual, state: { kind: "kinematic_platform" } });
-    });
+    const initial = populateInitialLevel(this.physics, this.mechanisms, this.level, this.prng);
     this.dynamicEntities = initial.entities;
     this.playerRecord = initial.playerRecord;
-    this.groundEntityId = samplePlayerGroundEntity(this.physics);
-    this.playerState = { ...initial.playerState, grounded: this.groundEntityId !== undefined };
-    this.playerRecord.state = this.playerState;
+    this.playerState = initial.playerState;
+    this.groundEntityId = initial.groundEntityId;
   }
 }

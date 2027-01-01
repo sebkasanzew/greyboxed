@@ -21,6 +21,7 @@ import {
   yawToQuat,
 } from "@greyboxed/contracts";
 import type { RegisteredEntityRecord } from "./checkpoint";
+import type { LevelMechanisms } from "./kinematics-and-triggers";
 import type { DeterministicPhysicsWorld } from "./physics-world";
 import type { SeededPrng } from "./prng";
 
@@ -44,12 +45,9 @@ export function samplePlayerGroundEntity(physics: DeterministicPhysicsWorld): En
   );
 }
 
-export function samplePlayerGrounded(physics: DeterministicPhysicsWorld): boolean {
-  return samplePlayerGroundEntity(physics) !== undefined;
-}
-
 export function populateInitialLevel(
   physics: DeterministicPhysicsWorld,
+  mechanisms: LevelMechanisms,
   level: LevelConfig,
   prng: SeededPrng,
 ): {
@@ -58,9 +56,13 @@ export function populateInitialLevel(
   playerState: PlayerEntityState;
   groundEntityId: EntityId | undefined;
 } {
+  const entities = new Map<EntityId, RegisteredEntityRecord>();
   for (const staticObj of level.staticObjects) {
     physics.spawnBody({ ...staticObj, motion: "fixed" });
   }
+  mechanisms.populate(level, physics, (id, visual) => {
+    entities.set(id, { id, visual, state: { kind: "kinematic_platform" } });
+  });
   physics.spawnBody({
     id: PLAYER_ENTITY_ID,
     motion: "dynamic",
@@ -81,7 +83,7 @@ export function populateInitialLevel(
     visual: PLAYER_VISUAL,
     state: playerState,
   };
-  const entities = new Map<EntityId, RegisteredEntityRecord>([[PLAYER_ENTITY_ID, playerRecord]]);
+  entities.set(PLAYER_ENTITY_ID, playerRecord);
   for (const propSpec of level.props) {
     const position = resolvePropSpawnPosition(propSpec, prng);
     physics.spawnBody({ ...propSpec, position, motion: "dynamic" });
@@ -112,7 +114,7 @@ interface PlayerKinematicsResult {
   readonly jumped: boolean;
 }
 
-export function computePlayerKinematics(
+function computePlayerKinematics(
   intent: PlayerIntent,
   moveSpeed: MetersPerSecond,
   jumpSpeed: MetersPerSecond,
@@ -142,7 +144,60 @@ export function computePlayerKinematics(
   };
 }
 
-export function buildPlayerStepEvents(
+interface StepTickParams {
+  readonly physics: DeterministicPhysicsWorld;
+  readonly mechanisms: LevelMechanisms;
+  readonly level: LevelConfig;
+  readonly stepTick: Tick;
+  readonly dt: Parameters<LevelMechanisms["advancePlatforms"]>[2];
+  readonly intent: PlayerIntent;
+  readonly moveSpeed: MetersPerSecond;
+  readonly jumpSpeed: MetersPerSecond;
+  readonly wasGrounded: boolean;
+  readonly groundEntityId: EntityId | undefined;
+}
+
+export function stepPlayerAndMechanisms(params: StepTickParams): {
+  readonly groundEntityId: EntityId | undefined;
+  readonly playerState: PlayerEntityState;
+  readonly events: SimulationEvent[];
+} {
+  const { physics, mechanisms, level, stepTick, dt, intent, wasGrounded } = params;
+  mechanisms.advancePlatforms(level.kinematicPlatforms, stepTick, dt, physics);
+  const preVy = physics.readBody(PLAYER_ENTITY_ID).velocity.y;
+  const kin = computePlayerKinematics(
+    intent,
+    params.moveSpeed,
+    params.jumpSpeed,
+    wasGrounded,
+    preVy,
+  );
+  physics.setRotation(PLAYER_ENTITY_ID, kin.rotation);
+  const vel = mechanisms.applyPlatformCarry(params.groundEntityId, kin.velocity);
+  physics.setLinearVelocity(PLAYER_ENTITY_ID, vel);
+  const { collisions, sensorEvents } = physics.step();
+  const triggerEvents = mechanisms.processSensorEvents(
+    stepTick,
+    sensorEvents,
+    level.playerSpawn,
+    physics,
+  );
+  const groundEntityId = samplePlayerGroundEntity(physics);
+  const nowGrounded = groundEntityId !== undefined;
+  const playerState: PlayerEntityState = {
+    kind: "player",
+    grounded: nowGrounded,
+    lookYaw: intent.lookYaw,
+    lookPitch: intent.lookPitch,
+  };
+  const events = [
+    ...buildPlayerStepEvents(stepTick, kin.jumped, wasGrounded, nowGrounded, preVy, collisions),
+    ...triggerEvents,
+  ];
+  return { groundEntityId, playerState, events };
+}
+
+function buildPlayerStepEvents(
   stepTick: Tick,
   jumped: boolean,
   wasGrounded: boolean,
