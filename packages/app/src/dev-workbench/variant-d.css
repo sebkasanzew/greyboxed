@@ -95,10 +95,6 @@
 }
 
 @media (max-width: 1140px) {
-  .gb-island[data-edge="bottom"] {
-    --gb-edge-inset: 62px;
-  }
-
   .gbd-inspector-body {
     max-height: min(268px, calc(100vh - 418px));
   }

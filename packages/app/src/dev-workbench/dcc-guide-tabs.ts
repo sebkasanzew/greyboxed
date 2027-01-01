@@ -105,64 +105,28 @@ export function buildPrefixTable(doc: Document): HTMLTableElement {
   return table;
 }
 
-export type GlbModalKind = "dialog" | "drawer";
-
-const MODAL_TAGS: Readonly<
-  Record<
-    GlbModalKind,
-    {
-      readonly root: string;
-      readonly backdrop: string;
-      readonly content: string;
-      readonly title: string;
-      readonly desc: string;
-      readonly close: string;
-    }
-  >
-> = {
-  dialog: {
-    root: "ui-dialog",
-    backdrop: "ui-dialog-backdrop",
-    content: "ui-dialog-content",
-    title: "ui-dialog-title",
-    desc: "ui-dialog-description",
-    close: "ui-dialog-close",
-  },
-  drawer: {
-    root: "ui-drawer",
-    backdrop: "ui-drawer-backdrop",
-    content: "ui-drawer-content",
-    title: "ui-drawer-title",
-    desc: "ui-drawer-description",
-    close: "ui-drawer-close",
-  },
-};
-
-export function createModalShell(
+export function createDialogShell(
   doc: Document,
-  kind: GlbModalKind,
   testId: string,
   titleText: string,
   descText: string,
   closeTestId: string,
 ): { readonly root: HTMLElement; readonly body: HTMLElement } {
-  const tags = MODAL_TAGS[kind];
-  const root = doc.createElement(tags.root);
-  if (kind === "drawer") root.setAttribute("side", "right");
+  const root = doc.createElement("ui-dialog");
   root.dataset["testid"] = testId;
-  const backdrop = doc.createElement(tags.backdrop);
+  const backdrop = doc.createElement("ui-dialog-backdrop");
   backdrop.setAttribute("hidden", "");
-  const content = doc.createElement(tags.content);
+  const content = doc.createElement("ui-dialog-content");
   content.setAttribute("hidden", "");
   const head = el(doc, "div", "gb-row-between");
   const titleWrap = el(doc, "div", "gb-col");
-  const titleEl = doc.createElement(tags.title);
+  const titleEl = doc.createElement("ui-dialog-title");
   titleEl.textContent = titleText;
-  const descEl = doc.createElement(tags.desc);
+  const descEl = doc.createElement("ui-dialog-description");
   descEl.className = "gb-muted";
   descEl.textContent = descText;
   titleWrap.append(titleEl, descEl);
-  const closeWrap = doc.createElement(tags.close);
+  const closeWrap = doc.createElement("ui-dialog-close");
   const closeBtn = el(doc, "button", "gb-btn gb-btn-sm", "Close", closeTestId);
   closeBtn.type = "button";
   closeWrap.append(closeBtn);

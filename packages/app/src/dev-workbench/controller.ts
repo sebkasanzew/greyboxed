@@ -10,14 +10,12 @@ import {
   selectEntity,
 } from "../playground-editor-state";
 import { deriveInteractiveEntities, SceneEntityOverlay } from "../ui/scene-entity-overlay";
-import {
-  type DevWorkbenchUiAdapter,
-  type DevWorkbenchUiHandle,
-  type ExternalToolId,
-  stepWorkbenchVariant,
-  type WorkbenchActions,
-  type WorkbenchSnapshot,
-  type WorkbenchVariantId,
+import type {
+  DevWorkbenchUiAdapter,
+  DevWorkbenchUiHandle,
+  ExternalToolId,
+  WorkbenchActions,
+  WorkbenchSnapshot,
 } from "../ui/workbench-port";
 import {
   bindInspectPointerAndDrop,
@@ -35,7 +33,6 @@ export interface DevWorkbenchHost {
   readonly getCurrentLevel: () => LevelConfig;
   readonly loadLevel: (level: LevelConfigInput) => Promise<LevelConfig>;
   readonly onModeChange: (mode: ViewMode) => void;
-  readonly onVariantChange: (variant: WorkbenchVariantId) => void;
   readonly onClose: () => void;
 }
 
@@ -47,7 +44,6 @@ export class DevWorkbenchController {
   private readonly uiHandle: DevWorkbenchUiHandle;
   private readonly unbindPointerAndDrop: () => void;
 
-  private variant: WorkbenchVariantId;
   private mode: ViewMode = "inspect";
   private overlays: DebugOverlays = { grid: true, spawn: true, triggers: true };
   private state: EditorDocumentState;
@@ -59,13 +55,8 @@ export class DevWorkbenchController {
   private latestFrame: RenderFrame | null = null;
   private lastEventText = "none";
 
-  constructor(
-    host: DevWorkbenchHost,
-    initialVariant: WorkbenchVariantId,
-    adapter: DevWorkbenchUiAdapter,
-  ) {
+  constructor(host: DevWorkbenchHost, adapter: DevWorkbenchUiAdapter) {
     this.host = host;
-    this.variant = initialVariant;
     const doc = host.root.ownerDocument;
     const level = host.getCurrentLevel();
     this.state = evaluateDraft(levelToDraft(level), null, `builtin:${level.id}`);
@@ -130,12 +121,6 @@ export class DevWorkbenchController {
     publishSpikeState(this.state, this.mode, this.latestFrame, this.lastGlbReport);
   }
 
-  setVariant(next: WorkbenchVariantId): void {
-    this.variant = next;
-    this.host.onVariantChange(next);
-    this.pushSnapshot();
-  }
-
   onLevelChanged(level: LevelConfig): void {
     this.lastEventText = "none";
     this.entityOverlay.setEntities(deriveInteractiveEntities(level));
@@ -170,12 +155,6 @@ export class DevWorkbenchController {
       this.pushSnapshot();
     };
     return {
-      setVariant: (next) => {
-        this.setVariant(next);
-      },
-      cycleVariant: (delta) => {
-        this.setVariant(stepWorkbenchVariant(this.variant, delta));
-      },
       selectLevel: (levelId) => {
         this.state = loadBuiltinLevel(this.state, levelId);
         this.statusMessage = `Loaded built-in level "${levelId}".`;
@@ -227,7 +206,6 @@ export class DevWorkbenchController {
 
   private snapshot(): WorkbenchSnapshot {
     return buildWorkbenchSnapshot({
-      variant: this.variant,
       mode: this.mode,
       state: this.state,
       statusMessage: this.statusMessage,

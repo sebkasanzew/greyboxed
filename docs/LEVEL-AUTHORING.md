@@ -43,17 +43,17 @@ The released game at `/` launches **only the clean 3D simulation** (fullscreen c
 Open the read-only **Dev Workbench** on demand via any of:
 
 1. **Keyboard shortcut:** `` ` `` (`Backquote`) or `Ctrl+Shift+D` (ignored while typing inside inputs/textareas/selects).
-2. **Browser console API:** `window.__GREYBOXED_DEV__` (`open(variant?)`, `close()`, `toggle()`, `setVariant("A" | "B" | "C")`, `isOpen()`, `getVariant()`).
-3. **URL query param:** `/?dev=1`, `/?dev=1&variant=A`, `/?dev=1&variant=B`, `/?dev=1&variant=C`.
+2. **Browser console API:** `window.__GREYBOXED_DEV__` (`open()`, `close()`, `toggle()`, `isOpen()`).
+3. **URL query param:** `/?dev=1`.
 4. **Preview alias route:** `/playground-editor.html` (forwards directly into `bootstrapGame(root, { initialDevOpen: true, defaultLevelId: "courtyard" })`).
 
-### Switchable `@ui-sdk/web` Prototypes (`/prototype` Pattern)
+### Default Hybrid `@ui-sdk/web` Layout
 
-When Dev Mode is open, a floating bottom-center pill (and `←` / `→` arrow keys) switches between three structurally distinct borderless `@ui-sdk/web` layouts, syncing `?variant=A|B|C` in the URL:
+When Dev Mode is open, the default `DevWorkbenchUiAdapter` (`ui-sdk-hybrid-workbench`) renders three frosted-glass hidable islands:
 
-- **Variant A — `Glass Pill`:** Centered floating frosted-glass top pill + floating right sheet with `<ui-tabs>` (`Outliner` | `Inspector` | `Health`) + `<ui-dialog>` for Import/Export `.glb`.
-- **Variant B — `Command Rail`:** Zero top bar; vertical floating left command rail + `<ui-collapsible>` 3-column bottom dock + `<ui-drawer side="right">` for Import/Export `.glb`.
-- **Variant C — `Corner Islands`:** Zero bars or sidebars; 4 tiny corner islands powered by `<ui-popover>` panels + `<ui-dialog>` for Import/Export `.glb`.
+- **Top pill:** Level `<ui-select>`, `Inspect` / `Playtest` segmented toggle, close button, and inline collapse caret.
+- **Left rail:** Camera presets (`Orbit`, `Top`, `Focus`), debug overlay switches (`Grid`, `Spawn`, `Triggers`), `Import .glb…` / `Export .glb…` `<ui-dialog>` triggers, and the `Schema` health popover.
+- **Bottom island (mode-aware):** Selected entity inspector with `Outliner` popover in `Inspect` mode, or live playtest status bar (tick, position, speed, grounded, last event, backend) in `Playtest` mode.
 
 ### Replacing or Retheming the Workbench UI
 

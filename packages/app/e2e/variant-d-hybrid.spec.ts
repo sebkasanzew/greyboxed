@@ -111,6 +111,7 @@ test("Variant D hybrid layout, mode-aware islands, schema popover, and animated 
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto("/?dev=1");
   await expect(page.getByTestId("variant-d-root")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByTestId("prototype-switcher")).toHaveCount(0);
 
   // Top pill: no "greyboxed" text and no "Inspector" button
   const topPill = page.getByTestId("island-top-body");
@@ -154,7 +155,6 @@ test("Variant D hybrid layout, mode-aware islands, schema popover, and animated 
   await assertToggleFlush(page, "toggle-island-inspector", "island-inspector-body", "bottom");
   await assertNoPairOverlap(page, "island-rail-body", "island-top-body");
   await assertNoPairOverlap(page, "island-rail-body", "island-inspector-body");
-  await assertNoPairOverlap(page, "island-inspector-body", "prototype-switcher");
 
   // Schema popover opens to the right of the rail with blurred frosted glass
   await expect(page.getByTestId("btn-health-popover")).toContainText("Schema");
@@ -199,18 +199,25 @@ test("Variant D hybrid layout, mode-aware islands, schema popover, and animated 
   await expect(page.getByTestId("island-inspector-body")).toBeHidden();
   await expect(page.getByTestId("telemetry-backend")).toBeVisible();
   await assertToggleFlush(page, "toggle-island-status", "island-status-body", "bottom");
-  await assertNoPairOverlap(page, "island-status-body", "prototype-switcher");
   await assertIslandToggleCycle(page, "toggle-island-status");
 
-  // Narrow 820x720 viewport: zero overlap and level select + collapsed top toggle stay clickable
+  // Narrow 820x720 viewport: bottom inset stays 14px, zero overlap, controls stay clickable
   await page.setViewportSize({ width: 820, height: 720 });
   await assertNoPairOverlap(page, "island-rail-body", "island-top-body");
-  await assertNoPairOverlap(page, "island-status-body", "prototype-switcher");
+  await assertNoPairOverlap(page, "island-rail-body", "island-status-body");
+  const statusEdgeInset = await page
+    .getByTestId("island-status-body")
+    .evaluate((el) => (el.parentElement === null ? "" : getComputedStyle(el.parentElement).bottom));
+  expect(statusEdgeInset).toBe("14px");
   await assertIslandToggleCycle(page, "toggle-island-top");
   await page.getByTestId("btn-mode-inspect").click();
   await expect(page.getByTestId("island-inspector-body")).toBeVisible();
   await assertNoPairOverlap(page, "island-rail-body", "toggle-island-inspector");
-  await assertNoPairOverlap(page, "island-inspector-body", "prototype-switcher");
+  await assertNoPairOverlap(page, "island-rail-body", "island-inspector-body");
+  const inspectorEdgeInset = await page
+    .getByTestId("island-inspector-body")
+    .evaluate((el) => (el.parentElement === null ? "" : getComputedStyle(el.parentElement).bottom));
+  expect(inspectorEdgeInset).toBe("14px");
 
   await page.getByTestId("select-level-trigger").click();
   await page.getByTestId("select-level-option-stepping-stones").click();

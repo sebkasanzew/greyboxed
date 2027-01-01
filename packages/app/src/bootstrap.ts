@@ -169,14 +169,12 @@ export async function bootstrapGame(
   };
 
   const devHost = createLazyDevHost({
-    win,
     root,
     canvas,
     reticle,
     view,
     input,
     runtime: bridge.runtime,
-    initialVariant: query.variant,
     customAdapter: options.devWorkbenchUi,
     isDisposed: () => disposed,
     getCurrentLevel: () => bridge.level,
@@ -205,7 +203,7 @@ export async function bootstrapGame(
   );
 
   if (options.initialDevOpen === true || query.devRequested) {
-    await devHost.controller.open(query.variant);
+    await devHost.controller.open();
   }
 
   const frame = (nowMs: number): void => {
