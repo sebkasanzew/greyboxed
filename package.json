@@ -28,6 +28,8 @@
     "assets:preview": "node scripts/assets-preview.ts",
     "assets:optimize": "node scripts/assets-optimize.ts",
     "assets:validate": "node scripts/assets-validate.ts",
+    "levels:compile": "node scripts/levels-compile.ts",
+    "levels:export": "node scripts/levels-export.ts",
     "check:fast": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
     "check:full": "pnpm check:fast && pnpm check:fallow && pnpm check:ast && pnpm assets:validate && pnpm build",
     "check:deep": "pnpm test:mutation && pnpm test:e2e",

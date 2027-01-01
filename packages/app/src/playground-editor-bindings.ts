@@ -1,6 +1,5 @@
 import type { EditorPlaygroundView } from "@greyboxed/render-three";
-import type { ProceduralLevelPreset } from "./level-procedural-gen";
-import type { AddObjectKind } from "./playground-editor-state";
+import type { AddObjectKind, EditorPresetId } from "./playground-editor-state";
 import type { InspectorRefs } from "./playground-editor-ui";
 
 export function getTestEl(doc: Document, testId: string): HTMLElement {
@@ -53,6 +52,7 @@ export function collectInspectorRefs(doc: Document): InspectorRefs {
     schemaBadge: getTestEl(doc, "schema-badge"),
     jsonTextarea: getTestTextarea(doc, "json-textarea"),
     jsonStatus: getTestEl(doc, "json-status"),
+    glbStatus: getTestEl(doc, "glb-status"),
     telemetryTick: getTestEl(doc, "telemetry-tick"),
     telemetryPos: getTestEl(doc, "telemetry-pos"),
     telemetrySpeed: getTestEl(doc, "telemetry-speed"),
@@ -61,8 +61,13 @@ export function collectInspectorRefs(doc: Document): InspectorRefs {
   };
 }
 
-function isPreset(value: string): value is ProceduralLevelPreset {
-  return value === "spiral-tower" || value === "parkour-gauntlet" || value === "crate-courtyard";
+function isPreset(value: string): value is EditorPresetId {
+  return (
+    value === "courtyard" ||
+    value === "spiral-tower" ||
+    value === "parkour-gauntlet" ||
+    value === "crate-courtyard"
+  );
 }
 
 interface ToolbarHandlers {
@@ -70,10 +75,13 @@ interface ToolbarHandlers {
   readonly onDelete: () => void;
   readonly onDuplicate: () => void;
   readonly onGridSnap: (step: 0.5 | 1.0) => void;
-  readonly onGenerate: (preset: ProceduralLevelPreset, seedNumber: number) => void;
+  readonly onGenerate: (preset: EditorPresetId, seedNumber: number) => void;
   readonly onSpawnNudgeY: (deltaSign: 1 | -1) => void;
   readonly onExport: () => void;
   readonly onImport: () => void;
+  readonly onExportGlb: () => void;
+  readonly onImportGlbFile: (file: File) => void;
+  readonly onRoundTripTest: () => void;
 }
 
 export function bindToolbarControls(doc: Document, handlers: ToolbarHandlers): void {
@@ -111,6 +119,37 @@ export function bindToolbarControls(doc: Document, handlers: ToolbarHandlers): v
   });
   getTestEl(doc, "btn-export-json").addEventListener("click", handlers.onExport);
   getTestEl(doc, "btn-import-json").addEventListener("click", handlers.onImport);
+  const glbInput = getTestInput(doc, "input-import-glb");
+  getTestEl(doc, "btn-import-glb").addEventListener("click", () => {
+    glbInput.click();
+  });
+  glbInput.addEventListener("change", () => {
+    const file = glbInput.files?.[0];
+    if (file !== undefined) {
+      handlers.onImportGlbFile(file);
+    }
+    glbInput.value = "";
+  });
+  getTestEl(doc, "btn-export-glb").addEventListener("click", handlers.onExportGlb);
+  getTestEl(doc, "btn-roundtrip-glb").addEventListener("click", handlers.onRoundTripTest);
+}
+
+export function bindGlbDropZone(viewport: HTMLElement, onFile: (file: File) => void): void {
+  viewport.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    viewport.classList.add("drag-over");
+  });
+  viewport.addEventListener("dragleave", () => {
+    viewport.classList.remove("drag-over");
+  });
+  viewport.addEventListener("drop", (e) => {
+    e.preventDefault();
+    viewport.classList.remove("drag-over");
+    const file = e.dataTransfer?.files[0];
+    if (file !== undefined) {
+      onFile(file);
+    }
+  });
 }
 
 export function bindViewportPointer(

@@ -129,6 +129,7 @@
       .color-input { padding: 1px; height: 24px; width: 48px; }
       .selected-title { font-weight: 700; color: #facc15; }
       .sub-label, .muted { color: var(--muted); font-size: 11px; }
+      .viewport.drag-over { outline: 2px dashed var(--accent); outline-offset: -4px; }
       textarea { width: 100%; height: 110px; resize: vertical; font-size: 10px; }
     </style>
   </head>
@@ -151,6 +152,7 @@
         </label>
         <span class="sep"></span>
         <select data-testid="select-preset">
+          <option value="courtyard">courtyard (triggers + platform)</option>
           <option value="spiral-tower">spiral-tower</option>
           <option value="parkour-gauntlet">parkour-gauntlet</option>
           <option value="crate-courtyard">crate-courtyard</option>
@@ -196,6 +198,21 @@
           <div class="card">
             <div class="card-title">Level Objects</div>
             <div class="entity-list" data-testid="entity-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">glTF 2.0 2-Way (Blender / Godot / UE5)</div>
+            <div class="field-row" style="flex-wrap: wrap">
+              <input
+                type="file"
+                accept=".glb"
+                data-testid="input-import-glb"
+                style="display: none"
+              />
+              <button type="button" data-testid="btn-import-glb">Import .glb</button>
+              <button type="button" data-testid="btn-export-glb">Export .glb</button>
+              <button type="button" data-testid="btn-roundtrip-glb">Round-Trip Self-Test</button>
+            </div>
+            <div class="muted" data-testid="glb-status">Drop a .glb onto the viewport or click Import.</div>
           </div>
           <div class="card">
             <div class="card-title">LevelConfig JSON</div>

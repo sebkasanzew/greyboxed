@@ -1,20 +1,16 @@
-import {
-  DEFAULT_LEVEL_CONFIG,
-  parseClientEnv,
-  type SimulationBridge,
-  selectPrimaryPlayer,
-} from "@greyboxed/contracts";
+import { DEFAULT_LEVEL_CONFIG, parseClientEnv } from "@greyboxed/contracts";
 import type { EditorPlaygroundView } from "@greyboxed/render-three";
-import { createSimulationBridge } from "./bridge";
-import { KeyboardInputSource } from "./keyboard-input";
+import type { RoundTripReport } from "./level-gltf/browser-io";
 import type { SpatialLintFinding } from "./level-procedural-gen";
 import {
+  bindGlbDropZone,
   bindToolbarControls,
   bindViewportPointer,
   collectInspectorRefs,
   getTestCanvas,
   getTestEl,
 } from "./playground-editor-bindings";
+import { createGlbActionHandlers } from "./playground-editor-glb";
 import {
   importJsonIntoState,
   nudgePlayerSpawnAxis,
@@ -33,7 +29,7 @@ import {
   evaluateDraft,
   nudgeSelectedPosition,
 } from "./playground-editor-state";
-import { formatEventLabel, updateTelemetryDom } from "./playground-editor-telemetry";
+import { createPlaytestRunner, type PlaytestRunner } from "./playground-editor-telemetry";
 import { renderEditorSidebar } from "./playground-editor-ui";
 
 interface EditorSpikeState {
@@ -41,11 +37,14 @@ interface EditorSpikeState {
   readonly selectedId: string | null;
   readonly objectCount: number;
   readonly propCount: number;
+  readonly triggerCount: number;
+  readonly platformCount: number;
   readonly schemaValid: boolean;
   readonly lintFindings: readonly SpatialLintFinding[];
   readonly playtestTick: number;
   readonly playerPosition: { readonly x: number; readonly y: number; readonly z: number } | null;
   readonly exportedJson: string;
+  readonly lastGlbReport: RoundTripReport | null;
 }
 
 declare global {
@@ -63,11 +62,10 @@ async function bootEditorPlayground(): Promise<void> {
 
   let state: EditorDocumentState = createInitialEditorState();
   let mode: "edit" | "playtest" = "edit";
-  let session: { readonly bridge: SimulationBridge; readonly input: KeyboardInputSource } | null =
-    null;
+  let runner: PlaytestRunner | null = null;
   let playtestTick = 0;
   let playerPosition: { readonly x: number; readonly y: number; readonly z: number } | null = null;
-  let lastEventText = "none";
+  let lastGlbReport: RoundTripReport | null = null;
 
   const { createEditorPlaygroundView } = await import("@greyboxed/render-three");
   const view: EditorPlaygroundView = await createEditorPlaygroundView({
@@ -77,16 +75,20 @@ async function bootEditorPlayground(): Promise<void> {
   });
 
   const publishWindowState = (): void => {
+    const { staticObjects, props, triggerVolumes = [], kinematicPlatforms = [] } = state.draft;
     window["__EDITOR_SPIKE_STATE__"] = {
       mode,
       selectedId: state.selectedId,
-      objectCount: state.draft.staticObjects.length,
-      propCount: state.draft.props.length,
+      objectCount: staticObjects.length,
+      propCount: props.length,
+      triggerCount: triggerVolumes.length,
+      platformCount: kinematicPlatforms.length,
       schemaValid: state.schemaValid,
       lintFindings: state.lintFindings,
       playtestTick,
       playerPosition,
       exportedJson: state.exportedJson,
+      lastGlbReport,
     };
   };
 
@@ -125,6 +127,21 @@ async function bootEditorPlayground(): Promise<void> {
     publishWindowState();
   };
 
+  const glbActions = createGlbActionHandlers({
+    getState: () => state,
+    setState: (next) => {
+      state = next;
+    },
+    setReport: (report) => {
+      lastGlbReport = report;
+    },
+    setStatus: (text) => {
+      refs.glbStatus.textContent = text;
+    },
+    syncUi,
+    publish: publishWindowState,
+  });
+
   bindToolbarControls(doc, {
     onAdd: (kind) => {
       state = addObjectToState(state, kind);
@@ -160,7 +177,12 @@ async function bootEditorPlayground(): Promise<void> {
       refs.jsonStatus.textContent = result.error ?? "Imported LevelConfig JSON.";
       syncUi(result.error === null);
     },
+    onExportGlb: () => void glbActions.exportGlb(),
+    onImportGlbFile: (file) => void glbActions.importGlb(file),
+    onRoundTripTest: () => void glbActions.roundTrip(),
   });
+
+  bindGlbDropZone(viewport, (file) => void glbActions.importGlb(file));
 
   const enterPlaytest = async (): Promise<void> => {
     if (state.parsed === null) {
@@ -169,10 +191,8 @@ async function bootEditorPlayground(): Promise<void> {
     }
     mode = "playtest";
     playtestTick = 0;
-    lastEventText = "none";
     toggleBtn.textContent = "Stop Playtest (Edit)";
-    const bridge = await createSimulationBridge("local", { level: state.draft });
-    session = { bridge, input: new KeyboardInputSource(window) };
+    runner = await createPlaytestRunner(state.draft, window, view, refs);
     view.setMode("playtest");
     publishWindowState();
   };
@@ -180,20 +200,16 @@ async function bootEditorPlayground(): Promise<void> {
   const exitPlaytest = (): void => {
     mode = "edit";
     toggleBtn.textContent = "Playtest Level";
-    session?.input.dispose();
-    session?.bridge.dispose();
-    session = null;
+    runner?.dispose();
+    runner = null;
     view.setMode("edit");
     publishWindowState();
   };
 
   const toggleBtn = getTestEl(doc, "btn-toggle-playtest");
   toggleBtn.addEventListener("click", () => {
-    if (mode === "edit") {
-      void enterPlaytest();
-    } else {
-      exitPlaytest();
-    }
+    if (mode === "edit") void enterPlaytest();
+    else exitPlaytest();
   });
 
   bindViewportPointer(
@@ -214,26 +230,15 @@ async function bootEditorPlayground(): Promise<void> {
   new ResizeObserver(syncSize).observe(viewport);
   syncUi(false);
 
-  const advancePlaytest = (dt: number): void => {
-    if (session === null) {
-      return;
-    }
-    const frame = session.bridge.advanceFrame(dt, session.input);
-    playtestTick = frame.tick;
-    const player = selectPrimaryPlayer(frame.entities);
-    playerPosition = player ? { ...player.position } : null;
-    lastEventText = formatEventLabel(frame) ?? lastEventText;
-    view.applyPlaytestFrame(frame);
-    updateTelemetryDom(refs, frame, lastEventText);
-    publishWindowState();
-  };
-
   let lastTimeMs = performance.now();
   const loop = (nowMs: number): void => {
     const dt = (nowMs - lastTimeMs) / 1000;
     lastTimeMs = nowMs;
-    if (mode === "playtest") {
-      advancePlaytest(dt);
+    if (mode === "playtest" && runner !== null) {
+      const snap = runner.step(dt);
+      playtestTick = snap.tick;
+      playerPosition = snap.playerPosition;
+      publishWindowState();
     }
     view.render();
     window.requestAnimationFrame(loop);

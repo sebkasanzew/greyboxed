@@ -32,6 +32,7 @@ export interface InspectorRefs extends TelemetryRefs {
   readonly schemaBadge: HTMLElement;
   readonly jsonTextarea: HTMLTextAreaElement;
   readonly jsonStatus: HTMLElement;
+  readonly glbStatus: HTMLElement;
 }
 
 interface InspectorCallbacks {
@@ -106,6 +107,16 @@ function renderValidation(doc: Document, refs: InspectorRefs, state: EditorDocum
   renderLintList(doc, refs.lintList, state);
 }
 
+function collectEntityEntries(state: EditorDocumentState): readonly (readonly [string, string])[] {
+  const { staticObjects, triggerVolumes = [], kinematicPlatforms = [], props } = state.draft;
+  return [
+    ...staticObjects.map((obj): readonly [string, string] => [obj.id, "S"]),
+    ...triggerVolumes.map((tr): readonly [string, string] => [tr.id, `T:${tr.kind[0] ?? "t"}`]),
+    ...kinematicPlatforms.map((pl): readonly [string, string] => [pl.id, "P"]),
+    ...props.map((pr): readonly [string, string] => [pr.id, pr.visual.shape === "glb" ? "G" : "D"]),
+  ];
+}
+
 function renderEntityList(
   doc: Document,
   refs: InspectorRefs,
@@ -113,20 +124,14 @@ function renderEntityList(
   onSelect: (id: string) => void,
 ): void {
   refs.entityList.replaceChildren();
-  const addChip = (id: string, kindLabel: string): void => {
+  for (const [id, label] of collectEntityEntries(state)) {
     const cls = id === state.selectedId ? "entity-item selected" : "entity-item";
-    const btn = makeEl(doc, "button", cls, `${kindLabel} ${id}`);
+    const btn = makeEl(doc, "button", cls, `${label} ${id}`);
     btn.type = "button";
     btn.addEventListener("click", () => {
       onSelect(id);
     });
     refs.entityList.append(btn);
-  };
-  for (const obj of state.draft.staticObjects) {
-    addChip(obj.id, "S");
-  }
-  for (const prop of state.draft.props) {
-    addChip(prop.id, prop.visual.shape === "glb" ? "G" : "D");
   }
 }
 
