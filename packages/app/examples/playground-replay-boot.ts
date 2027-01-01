@@ -1,6 +1,6 @@
 import { DEFAULT_LEVEL_CONFIG, type LevelConfig, type Replay } from "@greyboxed/contracts";
+import { type ReplayComparison, ReplayTimelineSession } from "../src/replay-session";
 import { consumePendingReplay, resolveLevelForReplay } from "./playground-replay-io";
-import { type ReplayComparison, ReplayTimelineSession } from "./replay-session";
 
 export function loadReplaySession(replay: Replay): Promise<ReplayTimelineSession> {
   return ReplayTimelineSession.create(replay, resolveLevelForReplay(replay));

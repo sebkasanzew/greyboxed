@@ -20,13 +20,8 @@ import {
   Vector3,
 } from "three";
 import { GLTFAssetLoader, type GlbSceneLoader } from "./asset-loader";
-import { createRenderer, type GameRenderer } from "./renderer";
-import {
-  createBaseLevelScene,
-  disposeManagedVisuals,
-  resizePerspectiveCamera,
-  syncEntityVisuals,
-} from "./scene-setup";
+import { createRenderer, type GameRenderer, resizePerspectiveCamera } from "./renderer";
+import { createBaseLevelScene, disposeManagedVisuals, syncEntityVisuals } from "./scene-setup";
 import { buildPrimitiveGeometry, createVisual, type ManagedVisual } from "./visual-factory";
 
 const PRIMARY_LINE_HEX = 0x22d3ee;

@@ -89,8 +89,8 @@ describe("resolveAppHtmlInputs", () => {
     });
   });
 
-  it("discovers optional examples/*.html entries under examples/<stem> and ignores subdirs/non-html", () => {
-    const appDir = createTempAppDir(["index.html", "playground-foo.html"], ["examples"]);
+  it("discovers optional examples/*.html entries under examples/<stem> and ignores subdirs/non-html/root extras", () => {
+    const appDir = createTempAppDir(["index.html", "playground-foo.html"], [], ["examples"]);
     writeFileSync(
       path.join(appDir, "examples", "replay-inspector.html"),
       "<!doctype html><html><body></body></html>",
@@ -102,7 +102,6 @@ describe("resolveAppHtmlInputs", () => {
 
     expect(inputs).toEqual({
       index: path.join(appDir, "index.html"),
-      "playground-foo": path.join(appDir, "playground-foo.html"),
       "examples/replay-inspector": path.join(appDir, "examples", "replay-inspector.html"),
     });
   });

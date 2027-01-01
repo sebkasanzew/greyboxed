@@ -1,5 +1,11 @@
 import { DEFAULT_TICK_RATE, type LevelConfig } from "@greyboxed/contracts";
 import {
+  compareReplays,
+  createDemoReplays,
+  type ReplayComparison,
+  ReplayTimelineSession,
+} from "../src/replay-session";
+import {
   bootInitialReplaySessions,
   computeReplayMaxTick,
   loadReplaySession,
@@ -23,12 +29,6 @@ import {
   renderHashSummary,
   renderMetrics,
 } from "./playground-replay-ui";
-import {
-  compareReplays,
-  createDemoReplays,
-  type ReplayComparison,
-  ReplayTimelineSession,
-} from "./replay-session";
 
 interface ReplayRuntimeState {
   sessionA: ReplayTimelineSession | undefined;
@@ -52,7 +52,7 @@ function updateTickReadout(
   const status = resolveStatus(state.sessionB !== undefined, hashA, hashB);
   const firstDiv = state.comparison ? state.comparison.firstDivergentTick : null;
   ui.statusBadge.textContent = status;
-  ui.statusBadge.className = `badge ${status.toLowerCase()}`;
+  ui.statusBadge.className = `ri-badge ${status.toLowerCase()}`;
   ui.btnJumpDiv.disabled = firstDiv === null;
   ui.activeEvents.textContent = formatEventsText(
     state.currentTick,
@@ -77,6 +77,8 @@ function updateTickReadout(
   });
 }
 
+const noop = (): void => undefined;
+
 async function initReplayPlayground(root: HTMLElement): Promise<void> {
   const ui = buildReplayUi(root);
   const { createReplayGhostView } = await import("@greyboxed/render-three");
@@ -86,10 +88,12 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
   const pending = readPendingReplaySafe();
   let viewLevelId = pending.initialLevel.id;
   let view = await createView(pending.initialLevel);
+  let lastRender: () => void = noop;
   syncCanvasSize(ui.canvas, view);
-  new ResizeObserver(() => syncCanvasSize(ui.canvas, view)).observe(
-    ui.canvas.parentElement ?? root,
-  );
+  new ResizeObserver(() => {
+    syncCanvasSize(ui.canvas, view);
+    lastRender();
+  }).observe(ui.canvas.parentElement ?? root);
 
   const live = createLiveRecorderController();
   const state: ReplayRuntimeState = {
@@ -103,6 +107,7 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
   };
   const showError = (err: unknown): void => {
     ui.errorText.textContent = err instanceof Error ? err.message : String(err);
+    ui.errorText.hidden = ui.errorText.textContent.length === 0;
   };
   const stopPlayback = (): void => {
     window.clearInterval(state.playTimerId);
@@ -114,24 +119,25 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
     const maxTick = computeReplayMaxTick(state.comparison, state.sessionA);
     state.currentTick = Math.max(0, Math.min(maxTick, Math.floor(nextTick)));
     [ui.scrubber.max, ui.scrubber.value] = [String(maxTick), String(state.currentTick)];
-    ui.tickLabel.textContent = `Tick ${String(state.currentTick)} / ${String(maxTick)}`;
+    ui.tickLabel.textContent = `${String(state.currentTick)} / ${String(maxTick)}`;
     const snapA = state.sessionA.getSnapshotAt(state.currentTick);
     const snapB = state.sessionB?.getSnapshotAt(state.currentTick);
-    const ghostProp = snapB ? { ghost: snapB } : {};
     view.applyReplayFrame({
       primary: snapA,
-      ...ghostProp,
+      ...(snapB ? { ghost: snapB } : {}),
       orbitYaw: state.orbitYaw,
       orbitPitch: state.orbitPitch,
     });
     updateTickReadout(ui, state, state.sessionA, maxTick, snapA);
   };
+  lastRender = (): void => renderTick(state.currentTick);
   const applySessions = async (
     nextA: ReplayTimelineSession,
     nextB?: ReplayTimelineSession,
   ): Promise<void> => {
     stopPlayback();
     ui.errorText.textContent = "";
+    ui.errorText.hidden = true;
     if (nextA.level.id !== viewLevelId) {
       view.dispose();
       view = await createView(nextA.level);
@@ -195,11 +201,8 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
     }
     ui.btnPlay.textContent = "Pause";
     state.playTimerId = window.setInterval(() => {
-      renderTick(
-        state.currentTick >= computeReplayMaxTick(state.comparison, state.sessionA)
-          ? 0
-          : state.currentTick + 1,
-      );
+      const max = computeReplayMaxTick(state.comparison, state.sessionA);
+      renderTick(state.currentTick >= max ? 0 : state.currentTick + 1);
     }, 1000 / DEFAULT_TICK_RATE);
   };
 
@@ -209,11 +212,9 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
     "click",
     () => state.sessionA && void applySessions(state.sessionA),
   );
-  ui.btnExportA.addEventListener(
-    "click",
-    () =>
-      state.sessionA && downloadReplayJson(state.sessionA.replay, "greyboxed-replay-a.replay.json"),
-  );
+  ui.btnExportA.addEventListener("click", () => {
+    if (state.sessionA) downloadReplayJson(state.sessionA.replay, "greyboxed-replay-a.replay.json");
+  });
   bindImport(
     ui.inputImportA,
     (s) => void applySessions(s, state.sessionB),
@@ -227,6 +228,7 @@ async function initReplayPlayground(root: HTMLElement): Promise<void> {
     loadReplaySession,
   );
   ui.scrubber.addEventListener("input", () => scrubTo(Number(ui.scrubber.value)));
+  ui.btnStart.addEventListener("click", () => scrubTo(0));
   ui.btnPrev.addEventListener("click", () => scrubTo(state.currentTick - 1));
   ui.btnNext.addEventListener("click", () => scrubTo(state.currentTick + 1));
   ui.btnPlay.addEventListener("click", togglePlay);

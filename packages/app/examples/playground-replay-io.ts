@@ -13,10 +13,10 @@ import {
 } from "@greyboxed/contracts";
 import type { ReplayGhostViewHandle } from "@greyboxed/render-three";
 import { RAPIER_PHYSICS_RUNTIME, ReplayRecorder, SimulationWorld } from "@greyboxed/sim";
-import { KeyboardInputSource } from "./keyboard-input";
-import { BUILTIN_LEVELS } from "./playground-editor-state";
-import { downloadJsonText, PENDING_REPLAY_STORAGE_KEY } from "./replay-helpers";
-import type { EntityDelta, ReplayTimelineSession } from "./replay-session";
+import { KeyboardInputSource } from "../src/keyboard-input";
+import { BUILTIN_LEVELS } from "../src/playground-editor-state";
+import { downloadJsonText, PENDING_REPLAY_STORAGE_KEY } from "../src/replay-helpers";
+import type { EntityDelta, ReplayTimelineSession } from "../src/replay-session";
 
 interface ReplaySpikeState {
   readonly tick: number;

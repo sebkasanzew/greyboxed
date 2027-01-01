@@ -57,18 +57,6 @@ function applyObjectTransform(
   );
 }
 
-export function resizePerspectiveCamera(
-  camera: PerspectiveCamera,
-  width: number,
-  height: number,
-): void {
-  if (width <= 0 || height <= 0) {
-    return;
-  }
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-}
-
 export function disposeManagedVisuals(scene: Scene, visuals: Iterable<ManagedVisual>): void {
   for (const visual of visuals) {
     scene.remove(visual.root);
