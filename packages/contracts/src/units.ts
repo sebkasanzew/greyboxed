@@ -40,22 +40,27 @@ function assertFinite(value: number, label: string): number {
   return value;
 }
 
+/** Validates that `value` is finite and brands it as {@link Meters}. */
 export function meters(value: number): Meters {
   return assertFinite(value, "Meters") as Meters;
 }
 
+/** Validates that `value` is finite and brands it as {@link Seconds}. */
 export function seconds(value: number): Seconds {
   return assertFinite(value, "Seconds") as Seconds;
 }
 
+/** Validates that `value` is finite and brands it as {@link Radians}. */
 export function radians(value: number): Radians {
   return assertFinite(value, "Radians") as Radians;
 }
 
+/** Validates that `value` is finite and brands it as {@link MetersPerSecond}. */
 export function metersPerSecond(value: number): MetersPerSecond {
   return assertFinite(value, "MetersPerSecond") as MetersPerSecond;
 }
 
+/** Validates that `value` is a non-negative safe integer and brands it as {@link Tick}. */
 export function tick(value: number): Tick {
   if (!Number.isInteger(value) || value < 0 || !Number.isSafeInteger(value)) {
     throw new RangeError(`Tick must be a non-negative safe integer, received ${String(value)}`);
@@ -63,6 +68,7 @@ export function tick(value: number): Tick {
   return value as Tick;
 }
 
+/** Trims `value`, asserts it is non-empty, and brands it as {@link EntityId}. */
 export function entityId(value: string): EntityId {
   const trimmed = value.trim();
   if (trimmed.length === 0) {
@@ -71,6 +77,7 @@ export function entityId(value: string): EntityId {
   return trimmed as EntityId;
 }
 
+/** Validates that `value` is a uint32 integer and brands it as {@link Seed}. */
 export function seed(value: number): Seed {
   if (!Number.isInteger(value) || value < 0 || value > 0xffff_ffff) {
     throw new RangeError(`Seed must be a uint32 integer, received ${String(value)}`);
@@ -78,10 +85,12 @@ export function seed(value: number): Seed {
   return value as Seed;
 }
 
+/** Constructs a branded {@link Vec3Meters} from plain numeric coordinates. */
 export function vec3Meters(x: number, y: number, z: number): Vec3Meters {
   return { x: meters(x), y: meters(y), z: meters(z) };
 }
 
+/** Constructs a branded {@link Vec3MetersPerSecond} from plain numeric components. */
 export function vec3MetersPerSecond(x: number, y: number, z: number): Vec3MetersPerSecond {
   return {
     x: metersPerSecond(x),
@@ -90,6 +99,7 @@ export function vec3MetersPerSecond(x: number, y: number, z: number): Vec3Meters
   };
 }
 
+/** Converts a Y-axis yaw angle in radians into a unit {@link Quat}. */
 export function yawToQuat(yaw: Radians): Quat {
   const half = yaw * 0.5;
   return {

@@ -22,7 +22,7 @@ import {
   type SpatialCueName,
 } from "./procedural-voices";
 
-type AudioRuntimeState = "running" | "suspended" | "blocked" | "unavailable";
+export type AudioRuntimeState = "running" | "suspended" | "blocked" | "unavailable";
 
 export interface AudioGestureTarget {
   addEventListener(type: "keydown" | "pointerdown", listener: () => void): void;
@@ -38,6 +38,7 @@ interface WebAudioViewOptions {
 
 const DEFAULT_VOLUME = 0.95;
 
+/** Web Audio spatial {@link AudioViewPort} implementation using procedural ZzFX synthesis. */
 export class WebAudioView implements AudioViewPort {
   readonly backend: "webaudio" | "unavailable";
   private context: AudioContextLike | null = null;

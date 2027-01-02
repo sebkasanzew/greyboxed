@@ -15,8 +15,10 @@ import { hashSnapshot, ReplayMismatchError, SimulationWorld } from "@greyboxed/s
 export {
   compareReplays,
   createDemoReplays,
+  type DemoReplayPair,
   type EntityDelta,
   type ReplayComparison,
+  type TickComparison,
 } from "./replay-diff";
 
 export interface ReplayCacheMetrics {
@@ -73,6 +75,7 @@ function clampTickIndex(value: number, maxTick: number): number {
   return Math.max(0, Math.min(maxTick, Math.floor(value)));
 }
 
+/** Precomputed replay timeline supporting O(1) scrubbing and per-tick event inspection. */
 export class ReplayTimelineSession {
   readonly replay: Replay;
   readonly level: LevelConfig;

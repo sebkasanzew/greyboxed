@@ -19,7 +19,7 @@ import type { AudioBufferLike, AudioContextLike } from "./audio-types";
 
 export type * from "./audio-types";
 
-type RawAudioContext = Pick<
+export type RawAudioContext = Pick<
   AudioContextLike,
   "currentTime" | "state" | "sampleRate" | "listener" | "resume" | "close"
 > & {
@@ -85,6 +85,7 @@ export function canCreateAudioContext(host: AudioContextHost = globalThis): bool
   return typeof host.AudioContext === "function" || typeof host.webkitAudioContext === "function";
 }
 
+/** Creates a wrapped browser `AudioContext`, returning `null` if unavailable or blocked. */
 export function createBrowserAudioContext(
   host: AudioContextHost = globalThis,
 ): AudioContextLike | null {

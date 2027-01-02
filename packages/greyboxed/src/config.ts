@@ -16,7 +16,7 @@ const SlugIdSchema = z
     "Must be a lowercase alphanumeric slug (hyphens allowed between characters).",
   );
 
-const LevelEntrySchema = z.object({
+export const LevelEntrySchema = z.object({
   id: SlugIdSchema,
   path: z.string().trim().min(1),
   title: z.string().trim().min(1).optional(),
@@ -46,7 +46,7 @@ const RenderConfigSchema = z
     backend: "auto",
   });
 
-const AssetsConfigSchema = z
+export const AssetsConfigSchema = z
   .object({
     rawDir: z.string().trim().min(1).default("assets/raw"),
     publicDir: z.string().trim().min(1).default("public/assets"),
@@ -60,7 +60,7 @@ const AssetsConfigSchema = z
     artBible: "assets/art-bible.md",
   });
 
-const DevWorkbenchConfigSchema = z
+export const DevWorkbenchConfigSchema = z
   .object({
     enabled: z.boolean().default(true),
     defaultOpen: z.boolean().default(false),
@@ -70,13 +70,13 @@ const DevWorkbenchConfigSchema = z
     defaultOpen: false,
   });
 
-const BundleBudgetsKbSchema = z.object({
+export const BundleBudgetsKbSchema = z.object({
   rapierRuntime: z.number().finite().positive().optional(),
   threeEngine: z.number().finite().positive().optional(),
   appChunk: z.number().finite().positive().optional(),
 });
 
-const GuardrailsConfigSchema = z
+export const GuardrailsConfigSchema = z
   .object({
     maxFileLines: z.number().int().positive().optional(),
     mutationThreshold: z.number().finite().min(0).max(100).optional(),
@@ -112,6 +112,7 @@ export type GreyboxedGuardrailsConfig = z.output<typeof GuardrailsConfigSchema>;
 export type GreyboxedConfigInput = z.input<typeof GreyboxedConfigSchema>;
 export type GreyboxedConfig = Readonly<z.output<typeof GreyboxedConfigSchema>>;
 
+/** Validates and freezes a `greyboxed.config.ts` configuration object. */
 export function defineConfig(input: GreyboxedConfigInput): GreyboxedConfig {
   return Object.freeze(GreyboxedConfigSchema.parse(input));
 }

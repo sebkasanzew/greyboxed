@@ -62,6 +62,7 @@ export type WorkbenchLoader = (host: WorkbenchHostContext) => Promise<MountedWor
 
 const EDITABLE_TAGS = new Set(["input", "textarea", "select"]);
 
+/** Returns true when `target` is a text input, textarea, select, or contenteditable element. */
 export function isEditableEventTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) {
     return false;

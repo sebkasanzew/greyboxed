@@ -7,7 +7,7 @@ export interface TouchPointerEventLike {
   stopPropagation?: () => void;
 }
 
-interface TouchRectLike {
+export interface TouchRectLike {
   readonly left: number;
   readonly top: number;
   readonly width: number;

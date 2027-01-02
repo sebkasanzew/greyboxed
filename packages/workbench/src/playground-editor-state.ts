@@ -12,7 +12,7 @@ export const SPAWN_NODE_ID = "SPAWN_PLAYER";
 
 export type InspectedEntityKind = "spawn" | "static" | "trigger" | "platform" | "prop";
 
-interface OutlinerEntry {
+export interface OutlinerEntry {
   readonly id: string;
   readonly kind: InspectedEntityKind;
   readonly badge: string;
@@ -39,6 +39,7 @@ export interface EditorDocumentState {
   readonly exportedJson: string;
 }
 
+/** Clones a parsed {@link LevelConfig} into a mutable {@link LevelConfigInput} editor draft. */
 export function levelToDraft(level: LevelConfig): LevelConfigInput {
   return {
     id: level.id,
@@ -62,6 +63,7 @@ function collectAllEntityIds(draft: LevelConfigInput): Set<string> {
   ]);
 }
 
+/** Validates a level draft, computes spatial lint findings, and serializes exported JSON. */
 export function evaluateDraft(
   draft: LevelConfigInput,
   selectedId: string | null,
@@ -87,6 +89,7 @@ export function evaluateDraft(
   };
 }
 
+/** Creates the initial {@link EditorDocumentState} selecting a preferred built-in level. */
 export function createInitialEditorState(
   levels: readonly LevelCatalogEntry[] = DEFAULT_BUILTIN_LEVELS,
 ): EditorDocumentState {
@@ -105,6 +108,7 @@ export function createInitialEditorState(
   return evaluateDraft(levelToDraft(initial.level), null, `builtin:${initial.id}`);
 }
 
+/** Loads a built-in level by ID into a fresh {@link EditorDocumentState}. */
 export function loadBuiltinLevel(
   state: EditorDocumentState,
   levelId: string,
@@ -117,6 +121,7 @@ export function loadBuiltinLevel(
   return evaluateDraft(levelToDraft(match.level), null, `builtin:${match.id}`);
 }
 
+/** Collects ordered outliner entries for spawn, static objects, triggers, platforms, and props. */
 export function collectOutlinerEntries(state: EditorDocumentState): readonly OutlinerEntry[] {
   const { staticObjects, triggerVolumes = [], kinematicPlatforms = [], props } = state.draft;
   return [
@@ -156,12 +161,14 @@ export function collectOutlinerEntries(state: EditorDocumentState): readonly Out
   ];
 }
 
+/** Returns a copy of `state` with `selectedId` updated if the entity exists in the draft. */
 export function selectEntity(state: EditorDocumentState, id: string | null): EditorDocumentState {
   const allIds = collectAllEntityIds(state.draft);
   const safeId = id !== null && allIds.has(id) ? id : null;
   return { ...state, selectedId: safeId };
 }
 
+/** Parses and schema-validates an uploaded level JSON string into an {@link EditorDocumentState}. */
 export function parseUploadedLevelJson(
   rawText: string,
   filename: string,

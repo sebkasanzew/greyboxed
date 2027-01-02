@@ -24,7 +24,7 @@ interface TouchInputOptions {
   readonly alwaysVisible?: boolean;
 }
 
-interface TouchDebugSnapshot {
+export interface TouchDebugSnapshot {
   readonly visible: boolean;
   readonly moveX: number;
   readonly moveZ: number;
@@ -35,6 +35,7 @@ interface TouchDebugSnapshot {
   readonly reset: boolean;
 }
 
+/** On-screen touch joystick and action button {@link InputSource} for coarse-pointer devices. */
 export class TouchInputSource<TNode extends TouchElementLike<TNode>> implements InputSource {
   private readonly orientation: LookOrientationState;
   private readonly lookSensitivity: number;

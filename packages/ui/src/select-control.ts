@@ -6,7 +6,7 @@ export interface UiSelectOption {
   readonly detail?: string;
 }
 
-interface UiSelectConfig {
+export interface UiSelectConfig {
   readonly id: string;
   readonly ariaLabel: string;
   readonly options: readonly UiSelectOption[];
@@ -34,6 +34,7 @@ export function ensureUiSelectRegistered(): Promise<void> {
   return selectReady;
 }
 
+/** Creates a 16×16 chevron SVG icon element for select triggers and disclosure controls. */
 export function createChevronSvg(
   doc: Document,
   className = "gb-select-chevron",

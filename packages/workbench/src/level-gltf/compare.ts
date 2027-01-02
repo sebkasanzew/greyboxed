@@ -70,6 +70,7 @@ function collectDiffs(path: string, expected: unknown, actual: unknown, diffs: s
   diffs.push(`${path}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
 }
 
+/** Returns human-readable structural differences between two {@link LevelConfig} objects. */
 export function diffLevels(expected: LevelConfig, actual: LevelConfig): readonly string[] {
   const diffs: string[] = [];
   collectDiffs("", normalizeValue(expected), normalizeValue(actual), diffs);

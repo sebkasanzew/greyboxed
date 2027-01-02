@@ -4,6 +4,7 @@ import type {
   SimulationBridgeOptions,
 } from "@greyboxed/contracts";
 
+/** Dynamically creates either a local or Web Worker {@link SimulationBridge}. */
 export async function createSimulationBridge(
   runtime: SimRuntimePreference,
   options: SimulationBridgeOptions,

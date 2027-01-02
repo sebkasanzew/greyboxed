@@ -63,6 +63,7 @@ export interface RollbackArenaOptions {
   readonly seed?: number;
 }
 
+/** Deterministic two-peer Rapier arena world supporting binary snapshot rollback. */
 export class RollbackArenaWorld {
   readonly seed: Seed;
   private readonly prng: SeededPrng;

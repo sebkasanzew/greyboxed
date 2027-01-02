@@ -90,6 +90,7 @@ export function measureNonBlankCoverage(
   return analyzeFramebufferPixels(pixels, PREVIEW_BACKGROUND_RGB).nonBackgroundRatio;
 }
 
+/** Renders a 2×2 contact sheet of a `.glb` asset into `canvas` and returns pixel telemetry. */
 export async function renderAssetContactSheet(
   canvas: HTMLCanvasElement,
   assetUrl: string,

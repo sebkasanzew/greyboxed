@@ -118,6 +118,7 @@ class ThreeInstancedPoolView implements InstancedPoolView {
   }
 }
 
+/** Creates a standalone instanced crowd benchmark view backed by WebGPU or WebGL2. */
 export async function createInstancedPoolView(
   options: InstancedPoolViewOptions,
 ): Promise<InstancedPoolView> {

@@ -13,6 +13,7 @@ import {
 } from "@greyboxed/contracts";
 import { decodeBase64Bytes, encodeBytesToBase64 } from "./base64";
 
+/** Error thrown when a simulation checkpoint fails validation or runtime/level matching. */
 export class CheckpointMismatchError extends Error {
   constructor(message: string) {
     super(message);

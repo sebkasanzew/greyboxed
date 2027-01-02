@@ -16,6 +16,7 @@ function buildGridIndices(ringCount: number, lonSegs: number): number[] {
   return indices;
 }
 
+/** Builds a glTF box `Mesh` with outward normals and half-extents `(hx, hy, hz)`. */
 export function buildBoxMesh(
   doc: Document,
   buffer: Buffer,

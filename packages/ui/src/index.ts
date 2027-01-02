@@ -1,5 +1,22 @@
-export { type AppUiAgent, createAppUiAgent } from "./agent-bridge";
-export { type Css3dOverlayLayer, createCss3dOverlayLayer } from "./html-surface/css3d";
+export type { HtmlSurfaceSpec, LevelConfig } from "@greyboxed/contracts";
+export type {
+  Css3dSurfaceTransform,
+  SurfaceScreenTransform,
+} from "@greyboxed/render-three";
+export {
+  type AgentAllowFn,
+  type AppUiAgent,
+  type AppUiAgentHandle,
+  type AppUiAgentOptions,
+  createAppUiAgent,
+} from "./agent-bridge";
+export {
+  type Css3dOverlayLayer,
+  createCss3dOverlayLayer,
+  type SurfaceDocumentLike,
+  type SurfaceElementLike,
+  type SurfaceStyleLike,
+} from "./html-surface/css3d";
 export {
   createHtmlSurfaceHost,
   type HtmlSurfaceActionEvent,
@@ -11,11 +28,14 @@ export {
   type DrawableCanvasLike,
   detectHtmlInCanvasCapabilities,
   type HtmlInCanvasCapabilities,
+  type HtmlInCanvasDetectionOptions,
   type HtmlSurfaceActiveMode,
   type HtmlSurfaceFallbackReason,
   type HtmlSurfaceModeResolution,
   isSameOriginUrl,
   resolveHtmlSurfaceMode,
+  type WebGpuDeviceLike,
+  type WebGpuQueueLike,
 } from "./html-surface/mode";
 export {
   deriveInteractiveEntities,
@@ -23,6 +43,7 @@ export {
   SceneEntityOverlay,
 } from "./scene-entity-overlay";
 export {
+  type EventDetailLike,
   isSceneEntityElement,
   readEventDetail,
   readEventSource,
@@ -34,6 +55,7 @@ export {
   createChevronSvg,
   createUiSelect,
   ensureUiSelectRegistered,
+  type UiSelectConfig,
   type UiSelectHandle,
   type UiSelectOption,
 } from "./select-control";

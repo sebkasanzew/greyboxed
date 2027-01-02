@@ -16,6 +16,7 @@ export interface GlbSceneLoader {
   loadAsset?(url: string): Promise<LoadedGlbAsset>;
 }
 
+/** Caching GLTF/GLB loader configured with Meshopt decoding and skeleton-safe cloning. */
 export class GLTFAssetLoader implements GlbSceneLoader {
   private readonly loader: GLTFLoader;
   private readonly cache = new Map<string, Promise<GLTF>>();

@@ -37,6 +37,7 @@ import {
 
 export type DevWorkbenchHost = WorkbenchHostContext;
 
+/** Coordinates the lazy-mounted Dev Workbench UI, level editor, replays, and inspection stage. */
 export class DevWorkbenchController implements WorkbenchControllerHandle {
   private readonly host: DevWorkbenchHost;
   private readonly container: HTMLDivElement;

@@ -24,6 +24,7 @@ export interface SimulationPacerOptions {
   readonly maxInFlightTicks?: number;
 }
 
+/** Paces simulation tick dispatch and produces coherent interpolated {@link RenderFrame} outputs. */
 export class SimulationFramePacer {
   private readonly accumulator: FixedTimestepAccumulator;
   private readonly maxInFlightTicks: number;

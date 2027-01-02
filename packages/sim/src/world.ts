@@ -57,6 +57,7 @@ export interface SpawnEntitySpec {
   readonly state?: EntityState;
 }
 
+/** Headless deterministic physics simulation world backed by Rapier3D. */
 export class SimulationWorld {
   readonly level: LevelConfig;
   readonly config: GameConfig;
@@ -125,9 +126,7 @@ export class SimulationWorld {
   }
 
   despawnEntity(id: EntityId): boolean {
-    if (id === PLAYER_ENTITY_ID || !this.dynamicEntities.delete(id)) {
-      return false;
-    }
+    if (id === PLAYER_ENTITY_ID || !this.dynamicEntities.delete(id)) return false;
     return this.physics.removeBody(id);
   }
 

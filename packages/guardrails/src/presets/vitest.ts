@@ -16,6 +16,7 @@ export interface VitestPresetConfig {
 
 const DEFAULT_INCLUDE: readonly string[] = ["tests/**/*.test.ts", "src/**/*.test.ts"];
 
+/** Builds a Vitest configuration preset with sensible defaults for greyboxed consumers. */
 export function createVitestPreset(options: VitestPresetOptions = {}): VitestPresetConfig {
   return {
     test: {

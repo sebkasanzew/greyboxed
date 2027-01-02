@@ -5,7 +5,7 @@ import {
   styleStatsOverlay,
 } from "./dev-perf-overlay";
 
-type PerfBackend = "webgpu" | "webgl2";
+export type PerfBackend = "webgpu" | "webgl2";
 
 const WEBGL_TIMER_EXT = "EXT_disjoint_timer_query_webgl2";
 
@@ -29,7 +29,7 @@ export interface TimerQueryContext {
   getExtension(name: string): unknown;
 }
 
-interface StatsGlLike<
+export interface StatsGlLike<
   TDom extends PerfOverlayElement = HTMLDivElement,
   TContext extends TimerQueryContext = WebGLRenderingContext | WebGL2RenderingContext,
 > {
@@ -42,7 +42,7 @@ interface StatsGlLike<
   dispose(): void;
 }
 
-interface StatsGlOptions {
+export interface StatsGlOptions {
   readonly trackGPU?: boolean;
   readonly trackFPS?: boolean;
   readonly horizontal?: boolean;

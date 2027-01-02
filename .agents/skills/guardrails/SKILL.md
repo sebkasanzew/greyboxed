@@ -15,6 +15,7 @@ Fix the underlying issue rather than adding suppression comments (`@ts-ignore`, 
 - **ast-grep (`pnpm check:ast`)**: structural bans in `packages/guardrails/rules/*.yml` (`any`, `as unknown as`, `Math.random()` in sim, `console.log`, browser globals in sim).
 - **Bundle budget (`pnpm build`)**: per-chunk JS size limits in `scripts/check-bundle-budget.ts`.
 - **Determinism verifier (`pnpm check:determinism`)**: fast multi-seed 120-tick `SimulationWorld` + `ReplayRecorder` + `runReplay` hash check (`--json` emits machine-readable `{ ok, physicsRuntime, ticksPerSeed, seeds, elapsedMs }`).
+- **JSR docs & slow-types verifier (`pnpm check:docs`)**: runs `deno doc --lint` and `deno doc --json` across the 8 public packages to enforce JSR no-slow-types rules (`missing-return-type`, `private-type-ref`, `missing-explicit-type` outside Zod `*Schema` constants, and brand symbols in `packages/contracts/src/units.ts`) plus JSDoc on every top-level exported function and class (`--json` emits structured metrics and errors). Requires Deno 2.x.
 - **Stryker (`pnpm test:mutation`)**: 90% mutation threshold on `@greyboxed/sim`.
 - **Playwright (`pnpm test:e2e`)**: smoke test against both `local` and `worker` bridges.
 - **Lefthook (`lefthook.yml`)**: pre-commit fast checks, pre-push `check:full`, commit-msg Conventional Commits.

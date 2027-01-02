@@ -112,6 +112,7 @@ function addArenaGeometry(scene: Scene): readonly (() => void)[] {
   return disposers;
 }
 
+/** Creates a WebGL2 arena view visualizing authoritative, predicted, and remote peer snapshots. */
 export async function createNetcodePlaygroundView(
   canvas: HTMLCanvasElement,
 ): Promise<NetcodePlaygroundView> {

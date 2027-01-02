@@ -21,6 +21,9 @@ jobs:
         with:
           node-version-file: ".node-version"
           cache: pnpm
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.x"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:full
       - name: Fallow PR audit

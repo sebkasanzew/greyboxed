@@ -1,3 +1,11 @@
+export type { LevelConfig, LevelConfigInput, RenderFrame } from "@greyboxed/contracts";
+export type { DebugOverlays, InspectCameraPreset, ViewMode } from "@greyboxed/render-three";
+export type {
+  LevelCatalogEntry,
+  MountedWorkbenchHandle,
+  ReplayControllerState,
+  WorkbenchControllerHandle,
+} from "@greyboxed/runtime";
 export { DevWorkbenchController, type DevWorkbenchHost } from "./dev-workbench/controller";
 export {
   buildLevelStats,
@@ -9,15 +17,26 @@ export { type MountedDevWorkbench, mountDevWorkbench } from "./dev-workbench/mou
 export { createDefaultWorkbenchUiAdapter } from "./dev-workbench/workbench-adapter";
 export type { RoundTripReport } from "./level-gltf/browser-io";
 export { diffLevels } from "./level-gltf/compare";
-export { compileLevelDocument } from "./level-gltf/compile";
+export {
+  type CompiledLevelResult,
+  type CompileLevelOptions,
+  compileLevelDocument,
+} from "./level-gltf/compile";
 export { exportLevelDocument } from "./level-gltf/export";
 export { buildBoxMesh } from "./level-gltf/geometry-builders";
-export { MaterialPalette } from "./level-gltf/geometry-materials";
+export { type MaterialOptions, MaterialPalette } from "./level-gltf/geometry-materials";
 export {
   lintLevelSpatialHealth,
+  type SpatialLintCode,
   type SpatialLintFinding,
+  type SpatialLintSeverity,
 } from "./level-spatial-lint";
-export { resolveInspectedEntity } from "./playground-editor-inspect";
+export {
+  type InspectedEntity,
+  type KvPair,
+  resolveInspectedEntity,
+  type Vec3Like,
+} from "./playground-editor-inspect";
 export {
   collectOutlinerEntries,
   createInitialEditorState,
@@ -27,6 +46,7 @@ export {
   type InspectedEntityKind,
   levelToDraft,
   loadBuiltinLevel,
+  type OutlinerEntry,
   parseUploadedLevelJson,
   SPAWN_NODE_ID,
   selectEntity,
@@ -35,6 +55,8 @@ export type {
   DevWorkbenchUiAdapter,
   DevWorkbenchUiHandle,
   ExternalToolId,
+  InspectedEntityView,
+  OutlinerItemView,
   WorkbenchActions,
   WorkbenchAudioStatus,
   WorkbenchLevelOption,

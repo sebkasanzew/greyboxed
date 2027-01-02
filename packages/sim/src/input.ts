@@ -54,6 +54,7 @@ function sanitizePitch(value: number | undefined): Radians {
   return radians(value);
 }
 
+/** Clamps and wraps raw {@link PlayerIntentInput} into a deterministic {@link PlayerIntent}. */
 export function sanitizeIntent(intent: PlayerIntentInput): PlayerIntent {
   return {
     moveX: sanitizeAxis(intent.moveX),
@@ -66,6 +67,7 @@ export function sanitizeIntent(intent: PlayerIntentInput): PlayerIntent {
   };
 }
 
+/** Creates a sanitized {@link InputFrame} stamped for `targetTick`. */
 export function createInputFrame(targetTick: Tick, intent: PlayerIntentInput): InputFrame {
   return {
     tick: targetTick,
@@ -73,6 +75,7 @@ export function createInputFrame(targetTick: Tick, intent: PlayerIntentInput): I
   };
 }
 
+/** Bounded per-tick queue buffering incoming {@link InputFrame} messages for deterministic consumption. */
 export class InputFrameQueue {
   private readonly capacity: number;
   private readonly frames = new Map<Tick, InputFrame>();

@@ -34,6 +34,7 @@ function normalizeMove(moveX: number, moveZ: number): readonly [number, number] 
   return magnitude > 1 ? [moveX / magnitude, moveZ / magnitude] : [moveX, moveZ];
 }
 
+/** Combines multiple named input sources (keyboard, gamepad, touch) into one {@link InputSource}. */
 export class CompositeInputSource implements InputSource {
   private readonly entries: readonly NamedInputSource[];
   private readonly orientation: LookOrientationState;

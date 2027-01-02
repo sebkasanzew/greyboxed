@@ -1,3 +1,34 @@
+export type {
+  ColliderShapeSpec,
+  EntityId,
+  EntityState,
+  GameConfig,
+  GameConfigInput,
+  InputFrame,
+  InputSource,
+  LevelConfig,
+  LevelConfigInput,
+  PhysicsRuntimeIdentity,
+  PlayerEntityState,
+  PlayerIntent,
+  PlayerIntentInput,
+  Quat,
+  RenderFrame,
+  Replay,
+  ReplayInput,
+  Seconds,
+  Seed,
+  SimulationCheckpoint,
+  SimulationCheckpointInput,
+  SimulationEvent,
+  SimulationSnapshot,
+  SimulationStepOutput,
+  SnapshotPair,
+  Tick,
+  Vec3Meters,
+  Vec3MetersPerSecond,
+  VisualSpec,
+} from "@greyboxed/contracts";
 export { CheckpointMismatchError } from "./checkpoint";
 export { SimulationHost } from "./host";
 export {
@@ -37,6 +68,7 @@ export {
   RollbackArenaWorld,
   type RollbackBinaryState,
 } from "./rollback-arena";
+export type { RollbackBodyHandles } from "./rollback-arena-helpers";
 export {
   type SimulationOptions,
   SimulationWorld,

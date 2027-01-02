@@ -13,7 +13,7 @@ export function colorHexToLinearRgb(colorHex: number): [number, number, number] 
   ];
 }
 
-interface MaterialOptions {
+export interface MaterialOptions {
   readonly alpha?: number;
   readonly roughness?: number;
   readonly emissiveFactor?: readonly [number, number, number];
@@ -30,6 +30,7 @@ function makeMaterialKey(
   return `${colorHex}-${alpha}-${roughness}-${opts.doubleSided ?? false}-${emissive}`;
 }
 
+/** Deduplicating cache of glTF PBR materials keyed by color, alpha, roughness, and flags. */
 export class MaterialPalette {
   private readonly doc: Document;
   private readonly cache = new Map<string, Material>();

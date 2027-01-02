@@ -78,6 +78,7 @@ const DEFAULT_CONSUMER_RULES: readonly ResolvedFallowRule[] = [
   { from: "app", allow: ["sim"] },
 ];
 
+/** Builds a validated Fallow configuration preset merging consumer zones, rules, and overrides. */
 export function createFallowPreset(options: FallowPresetOptions = {}): FallowPresetConfig {
   const validated = defineGuardrailsConfig({
     ...(options.health !== undefined ? { health: options.health } : {}),

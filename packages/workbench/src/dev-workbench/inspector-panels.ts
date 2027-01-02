@@ -71,6 +71,7 @@ function renderInspectorInto(
   container.append(extras);
 }
 
+/** Formats spatial lint findings into badge CSS class names and summary text. */
 export function formatLintBadge(findings: WorkbenchSnapshot["lintFindings"]): {
   readonly className: string;
   readonly text: string;

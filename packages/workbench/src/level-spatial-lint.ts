@@ -1,8 +1,8 @@
 import type { ColliderShapeSpec, LevelConfig } from "@greyboxed/contracts";
 
-type SpatialLintSeverity = "error" | "warning";
+export type SpatialLintSeverity = "error" | "warning";
 
-type SpatialLintCode =
+export type SpatialLintCode =
   "spawn-out-of-bounds" | "object-underground" | "duplicate-id" | "unreachable-step-gap";
 
 export interface SpatialLintFinding {
@@ -43,6 +43,7 @@ function colliderVerticalBounds(
   return { minY: posY + minOffset, maxY: posY + maxOffset };
 }
 
+/** Checks a {@link LevelConfig} for out-of-bounds spawns, duplicate IDs, underground props, and tall step gaps. */
 export function lintLevelSpatialHealth(level: LevelConfig): readonly SpatialLintFinding[] {
   const findings: SpatialLintFinding[] = [];
   const spawn = level.playerSpawn;

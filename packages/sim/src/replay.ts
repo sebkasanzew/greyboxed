@@ -18,6 +18,7 @@ import { SimulationWorld } from "./world";
 const FNV_OFFSET_BASIS = 0x811c_9dc5;
 const FNV_PRIME = 0x0100_0193;
 
+/** Error thrown when a replay mismatches the active level or physics runtime identity. */
 export class ReplayMismatchError extends Error {
   constructor(message: string) {
     super(message);
@@ -32,6 +33,7 @@ export interface ReplayRecorderOptions {
   readonly physicsRuntime: PhysicsRuntimeIdentity;
 }
 
+/** Records sanitized {@link InputFrame} streams into a validated {@link Replay} artifact. */
 export class ReplayRecorder {
   private readonly header: ReplayHeader;
   private readonly recordedFrames: InputFrame[] = [];
@@ -74,6 +76,7 @@ function canonicalSerialize(value: unknown): string {
   return `{${entries.join(",")}}`;
 }
 
+/** Computes a deterministic 32-bit FNV-1a hex hash of a canonicalized {@link SimulationSnapshot}. */
 export function hashSnapshot(snapshot: SimulationSnapshot): string {
   const payload = canonicalSerialize(snapshot);
   let hash = FNV_OFFSET_BASIS;
@@ -84,6 +87,7 @@ export function hashSnapshot(snapshot: SimulationSnapshot): string {
   return hash.toString(16).padStart(8, "0");
 }
 
+/** Replays a validated {@link ReplayInput} from scratch and returns the final {@link SimulationSnapshot}. */
 export async function runReplay(
   rawReplay: ReplayInput,
   levelOverrides: Partial<LevelConfigInput> = {},

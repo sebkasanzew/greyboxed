@@ -8,7 +8,7 @@ const INTERACT_BUTTON_INDEX = 2;
 const RESET_BUTTON_PRIMARY_INDEX = 3;
 const RESET_BUTTON_SECONDARY_INDEX = 8;
 
-interface GamepadButtonLike {
+export interface GamepadButtonLike {
   readonly pressed: boolean;
 }
 
@@ -22,12 +22,12 @@ export interface GamepadLike {
 
 type GamepadProvider = () => readonly (GamepadLike | null | undefined)[];
 
-interface StickVector {
+export interface StickVector {
   readonly x: number;
   readonly y: number;
 }
 
-interface GamepadDebugSnapshot {
+export interface GamepadDebugSnapshot {
   readonly connected: boolean;
   readonly id: string;
   readonly mapping: string;
@@ -54,6 +54,7 @@ function defaultGamepadProvider(): readonly (GamepadLike | null | undefined)[] {
   return navigator.getGamepads();
 }
 
+/** Applies a normalized radial deadzone to a 2D analog stick vector. */
 export function applyRadialDeadzone(
   rawX: number,
   rawY: number,
@@ -114,6 +115,7 @@ function emptyDebugSnapshot(deadzone: number): GamepadDebugSnapshot {
   };
 }
 
+/** Polling Gamepad API {@link InputSource} with radial deadzones and edge-triggered actions. */
 export class GamepadInputSource implements InputSource {
   private readonly provider: GamepadProvider;
   private readonly orientation: LookOrientationState;

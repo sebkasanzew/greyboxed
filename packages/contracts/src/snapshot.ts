@@ -116,10 +116,12 @@ export interface RenderFrame {
   readonly events: readonly SimulationEvent[];
 }
 
+/** Narrows an {@link EntitySnapshot} to a {@link PlayerEntitySnapshot}. */
 export function isPlayerEntity(entity: EntitySnapshot): entity is PlayerEntitySnapshot {
   return entity.state.kind === "player";
 }
 
+/** Returns the first player snapshot in `entities`, or `undefined` if none exist. */
 export function selectPrimaryPlayer(
   entities: readonly EntitySnapshot[],
 ): PlayerEntitySnapshot | undefined {

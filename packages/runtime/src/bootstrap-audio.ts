@@ -1,6 +1,7 @@
 import type { AudioOutputLevel } from "./audio/audio-meter";
 import type { DevAudioBridge, DevAudioStatus } from "./dev-host-types";
 
+/** Adapts a {@link WebAudioView}-compatible instance to the {@link DevAudioBridge} interface. */
 export function createDevAudioBridge(
   audio: {
     readonly audioState: DevAudioStatus["state"];

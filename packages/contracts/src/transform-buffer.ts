@@ -9,13 +9,13 @@ export const TRANSFORM_STRIDE = 10;
 
 const MIN_QUAT_NORM_SQ = 1e-12;
 
-interface PlainVec3 {
+export interface PlainVec3 {
   readonly x: number;
   readonly y: number;
   readonly z: number;
 }
 
-interface TransformSource {
+export interface TransformSource {
   readonly position: PlainVec3;
   readonly velocity: PlainVec3;
   readonly rotation: Quat;
@@ -41,11 +41,13 @@ function assertBufferCapacity(buffer: Float32Array, requiredLength: number, labe
   }
 }
 
+/** Allocates a stride-10 `Float32Array` transform buffer sized for `entityCount` entities. */
 export function allocateTransformBuffer(entityCount: number): Float32Array {
   assertEntityCount(entityCount);
   return new Float32Array(entityCount * TRANSFORM_STRIDE);
 }
 
+/** Packs entity positions, velocities, and rotations into a stride-10 `Float32Array` and returns the entity count. */
 export function packTransformsToFloat32(
   entities: readonly TransformSource[],
   out: Float32Array,
@@ -72,6 +74,7 @@ export function packTransformsToFloat32(
   return count;
 }
 
+/** Packs {@link EntitySnapshot} transforms into a stride-10 `Float32Array` and returns the entity count. */
 export function packSnapshotsToFloat32(
   entities: readonly EntitySnapshot[],
   out: Float32Array,

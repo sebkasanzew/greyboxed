@@ -179,6 +179,7 @@ function attachPropNode(
   scene.addChild(node);
 }
 
+/** Exports a {@link LevelConfig} into a round-trippable glTF-Transform `Document`. */
 export function exportLevelDocument(level: LevelConfig): Document {
   const doc = new Document();
   doc.getRoot().getAsset().generator = "greyboxed-level-exporter/1.0";

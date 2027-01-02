@@ -28,9 +28,9 @@ import { createRapierWorld } from "./physics-helpers";
 import { castFootGroundColliderHandle } from "./physics-queries";
 import type { SeededPrng } from "./prng";
 
-export const PEER_A_ENTITY_ID = PLAYER_ENTITY_ID;
-export const PEER_B_ENTITY_ID = entityId("player-2");
-export const CONTESTED_BALL_ENTITY_ID = entityId("contested-ball");
+export const PEER_A_ENTITY_ID: EntityId = PLAYER_ENTITY_ID;
+export const PEER_B_ENTITY_ID: EntityId = entityId("player-2");
+export const CONTESTED_BALL_ENTITY_ID: EntityId = entityId("contested-ball");
 
 export const ARENA_HALF_EXTENT = 8.5;
 const ARENA_WALL_HALF_THICKNESS = 0.5;

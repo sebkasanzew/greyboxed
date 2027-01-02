@@ -15,7 +15,7 @@ export interface HtmlSurfaceModeResolution {
   readonly fallbackReason?: HtmlSurfaceFallbackReason;
 }
 
-interface WebGpuQueueLike {
+export interface WebGpuQueueLike {
   readonly drawElementImageToTexture?: (
     source: { readonly source: object },
     destination: {
@@ -25,11 +25,11 @@ interface WebGpuQueueLike {
   ) => void;
 }
 
-interface WebGpuDeviceLike {
+export interface WebGpuDeviceLike {
   readonly queue?: WebGpuQueueLike;
 }
 
-interface HtmlInCanvasDetectionOptions {
+export interface HtmlInCanvasDetectionOptions {
   readonly webgpuDevice?: WebGpuDeviceLike | null;
   readonly queue?: WebGpuQueueLike | null;
 }

@@ -34,6 +34,7 @@ export interface DebugOverlays {
   readonly triggers: boolean;
 }
 
+/** Interactive scene inspection stage with orbit rig, selection bounds, and debug overlays. */
 export class InspectStage {
   readonly selectionHelper: Box3Helper;
   readonly spawnMarker: ManagedGizmo["root"];

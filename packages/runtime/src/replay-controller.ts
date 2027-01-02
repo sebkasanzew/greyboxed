@@ -21,13 +21,13 @@ import {
   validatePlaybackReady,
 } from "./replay-helpers";
 
-interface ReplayControllerHandle extends ReplayControllerPort {
+export interface ReplayControllerHandle extends ReplayControllerPort {
   wrapInputSource(baseInput: InputSource): InputSource;
   onLevelChanged(level: LevelConfig): void;
   dispose(): void;
 }
 
-interface ReplayControllerDeps {
+export interface ReplayControllerDeps {
   readonly defaultSeed: Seed;
   readonly getCurrentLevel: () => LevelConfig;
   readonly getLastFrame: () => RenderFrame;
@@ -39,6 +39,7 @@ interface ReplayControllerDeps {
 
 type SimModule = typeof SimNamespace;
 
+/** Creates a lazy-loaded replay recorder and playback controller wired to the host app. */
 export function createReplayController(deps: ReplayControllerDeps): ReplayControllerHandle {
   let simPromise: Promise<SimModule> | null = null;
   let simMod: SimModule | null = null;

@@ -2,17 +2,17 @@ import { type AgentAction, createAgent, registerTools } from "@ui-sdk/web/agent"
 
 export type AppUiAgent = ReturnType<typeof createAgent>;
 
-type AgentAllowFn = (
+export type AgentAllowFn = (
   step: AgentAction,
   context: { signal: AbortSignal },
 ) => boolean | Promise<boolean>;
 
-interface AppUiAgentOptions {
+export interface AppUiAgentOptions {
   readonly allow?: AgentAllowFn;
   readonly registerWebMcp?: boolean;
 }
 
-interface AppUiAgentHandle {
+export interface AppUiAgentHandle {
   readonly agent: AppUiAgent;
   dispose(): void;
 }

@@ -11,7 +11,7 @@ export type VoiceRecipeId =
   | "trigger_exit"
   | "interact";
 
-interface VoiceRecipe {
+export interface VoiceRecipe {
   readonly params: ZzfxParams;
   readonly baseGain: number;
   readonly fallbackHz: number;

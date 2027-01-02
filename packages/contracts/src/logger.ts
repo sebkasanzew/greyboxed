@@ -16,6 +16,7 @@ export interface CreateLoggerOptions {
   readonly sink: LogSink;
 }
 
+/** Creates a namespaced {@link Logger} that gates `info`/`warn` on `options.enabled`. */
 export function createLogger(options: CreateLoggerOptions): Logger {
   const prefix = `[${options.namespace}]`;
 

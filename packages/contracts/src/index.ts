@@ -96,6 +96,7 @@ export type {
 } from "./ports";
 export {
   type ClientEnv,
+  ClientEnvSchema,
   DEFAULT_GAME_CONFIG,
   type GameConfig,
   type GameConfigInput,
@@ -138,9 +139,11 @@ export {
 export {
   allocateTransformBuffer,
   interpolateTransformBuffers,
+  type PlainVec3,
   packSnapshotsToFloat32,
   packTransformsToFloat32,
   TRANSFORM_STRIDE,
+  type TransformSource,
 } from "./transform-buffer";
 export {
   type EntityId,
