@@ -8,7 +8,7 @@
 
 Internal packages (`@greyboxed/contracts`, `@greyboxed/sim`, `@greyboxed/render-three`, `@greyboxed/ui`, `@greyboxed/runtime`, `@greyboxed/workbench`, `@greyboxed/guardrails`, `@greyboxed/cli`, `@greyboxed/app`) remain **private workspace packages** inside `greyboxed-monorepo`, preserving [ADR 0003](0003-workspace-packages.md) and [ADR 0011](0011-runtime-ui-workbench-and-html-surface.md) boundaries (`three` only in `@greyboxed/render-three`, Rapier only in `@greyboxed/sim`, zero `@ui-sdk/*` in `@greyboxed/runtime`).
 
-Downstream consumers install **exactly 2** version-locked unscoped npm packages under the free `greyboxed` npm org:
+Downstream consumers install **exactly 2** version-locked unscoped npm packages (owned under `sebkas` or an available free npm org such as `greyboxed-dev`/`greyboxed-3d`):
 
 1. **`greyboxed`** (`0.1.0`) exposing strict ESM subpath exports:
    - `.` — `defineConfig`, `GreyboxedConfigSchema` (incl. `agentRules?: boolean`), `GREYBOXED_VERSION`
