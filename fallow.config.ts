@@ -89,6 +89,11 @@ export default defineConfig({
         name: "examples",
         patterns: ["packages/app/examples/**"],
       },
+      {
+        name: "cli",
+        patterns: ["packages/cli/src/**"],
+        publicFiles: ["packages/cli/src/index.ts"],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
@@ -102,6 +107,7 @@ export default defineConfig({
         from: "examples",
         allow: ["contracts", "sim", "render-three", "app"],
       },
+      { from: "cli", allow: [] },
     ],
   },
 });

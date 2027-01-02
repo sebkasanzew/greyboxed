@@ -14,5 +14,6 @@
     "packages/app/src/vite-env.d.ts",
     "packages/app/vite.config.ts",
     "*.config.ts"
-  ]
+  ],
+  "exclude": ["packages/cli/tests/**/*.ts"]
 }
