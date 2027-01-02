@@ -1,0 +1,28 @@
+{
+  "entry": ["src/main.ts"],
+  "supportEntry": ["greyboxed.config.ts", "vite.config.ts"],
+  "ignorePatterns": [".stryker-tmp/**", ".worktrees/**", "dist/**"],
+  "ignoreDependencies": [
+    "three",
+    "zod",
+    "@ast-grep/cli",
+    "@biomejs/biome",
+    "@types/node",
+    "@types/three",
+    "fallow",
+    "oxlint",
+    "oxlint-tsgolint",
+    "typescript",
+    "vite",
+    "vitest"
+  ],
+  "duplication": {
+    "enabled": true,
+    "minTokens": 50,
+    "minLines": 5,
+    "minOccurrences": 2
+  },
+  "health": {
+    "maxFileLines": 250
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "name": "@greyboxed/guardrails",
+  "version": "0.1.0",
+  "description": "Upgradable guardrail presets, structural ast-grep rules, and unified tier runner for greyboxed projects.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "greyboxed-guardrails": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./fallow": {
+      "types": "./dist/presets/fallow.d.ts",
+      "default": "./dist/presets/fallow.js"
+    },
+    "./vitest": {
+      "types": "./dist/presets/vitest.d.ts",
+      "default": "./dist/presets/vitest.js"
+    },
+    "./oxlint": "./presets/oxlint.preset.json",
+    "./biome": "./presets/biome.preset.json",
+    "./tsconfig": "./presets/tsconfig.preset.json",
+    "./rules": "./sgconfig.yml",
+    "./rules/*": "./rules/*"
+  },
+  "files": [
+    "dist",
+    "presets",
+    "rules",
+    "sgconfig.yml",
+    "package.json"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "@ast-grep/cli": "0.51.4",
+    "@biomejs/biome": "2.6.12",
+    "fallow": "4.1.0",
+    "oxlint": "1.100.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "peerDependenciesMeta": {
+    "@ast-grep/cli": {
+      "optional": true
+    },
+    "@biomejs/biome": {
+      "optional": true
+    },
+    "fallow": {
+      "optional": true
+    },
+    "oxlint": {
+      "optional": true
+    },
+    "oxlint-tsgolint": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  }
+}

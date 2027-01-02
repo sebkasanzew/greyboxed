@@ -44,8 +44,12 @@ export default defineConfig({
     "vitest.config.ts",
     "stryker.config.mjs",
     "packages/app/vite.config.ts",
+    "packages/greyboxed/vite.config.ts",
+    "packages/create-greyboxed/vite.config.ts",
   ],
   ignorePatterns: [".stryker-tmp/**", ".worktrees/**"],
+  // Invoked as CLI binaries by scripts/lib/e2e-checks.ts (`pnpm exec attw` / `publint`).
+  ignoreDependencies: ["@arethetypeswrong/cli", "publint"],
   duplication: {
     enabled: true,
     minTokens: 50,
@@ -109,9 +113,45 @@ export default defineConfig({
         name: "examples",
         patterns: ["packages/app/examples/**"],
       },
+      {
+        name: "guardrails",
+        patterns: ["packages/guardrails/src/**"],
+        publicFiles: [
+          "packages/guardrails/src/index.ts",
+          "packages/guardrails/src/presets/fallow.ts",
+          "packages/guardrails/src/presets/vitest.ts",
+          "packages/guardrails/src/cli.ts",
+        ],
+      },
+      {
+        name: "greyboxed",
+        patterns: ["packages/greyboxed/src/**"],
+        publicFiles: [
+          "packages/greyboxed/src/index.ts",
+          "packages/greyboxed/src/contracts.ts",
+          "packages/greyboxed/src/sim.ts",
+          "packages/greyboxed/src/render-three.ts",
+          "packages/greyboxed/src/runtime.ts",
+          "packages/greyboxed/src/ui.ts",
+          "packages/greyboxed/src/workbench.ts",
+          "packages/greyboxed/src/testing.ts",
+          "packages/greyboxed/src/vite.ts",
+        ],
+      },
+      {
+        name: "cli",
+        patterns: ["packages/cli/src/**"],
+        publicFiles: ["packages/cli/src/index.ts"],
+      },
+      {
+        name: "create-greyboxed",
+        patterns: ["packages/create-greyboxed/src/**"],
+        publicFiles: ["packages/create-greyboxed/src/index.ts"],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
+      { from: "guardrails", allow: [] },
       { from: "sim", allow: ["contracts"] },
       { from: "render-three", allow: ["contracts"] },
       { from: "ui", allow: ["contracts", "render-three"] },
@@ -125,6 +165,12 @@ export default defineConfig({
         from: "examples",
         allow: ["contracts", "sim", "render-three", "runtime", "ui", "workbench", "app"],
       },
+      {
+        from: "greyboxed",
+        allow: ["contracts", "sim", "render-three", "runtime", "ui", "workbench"],
+      },
+      { from: "cli", allow: [] },
+      { from: "create-greyboxed", allow: ["cli"] },
     ],
   },
 });

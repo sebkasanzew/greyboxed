@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run all build, verification, E2E, and pack dry-run steps without publishing to npm"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, Verify & Publish (@sebkas)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: ".node-version"
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+      - name: Verify npm CLI supports OIDC Trusted Publishing (>= 11.5.1)
+        run: |
+          NPM_VERSION="$(npm --version)"
+          echo "npm CLI version: ${NPM_VERSION}"
+          node -e '
+            const raw = process.argv[1] ?? "";
+            const [maj = 0, min = 0, patch = 0] = raw.split(".").map(Number);
+            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && patch >= 1)));
+            if (!ok) {
+              throw new Error(`npm >= 11.5.1 required for OIDC Trusted Publishing, got ${raw}`);
+            }
+          ' "$NPM_VERSION"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:full
+      - run: pnpm packages:build
+      - run: pnpm packages:verify
+      - name: Dry-run pack summary
+        if: ${{ inputs.dry_run }}
+        run: |
+          echo "dry_run=true — skipping live npm publish."
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          node scripts/pack-framework-prototype.ts --out "$TMP_DIR"
+          ls -lh "$TMP_DIR"
+      - name: Guard against private:true before live publish
+        if: ${{ !inputs.dry_run }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            for (const dir of ["packages/greyboxed", "packages/create-greyboxed"]) {
+              const pkg = JSON.parse(fs.readFileSync(`${dir}/package.json`, "utf8"));
+              if (pkg.private === true) {
+                throw new Error(`${pkg.name} still has "private": true. Follow docs/RELEASE-CHECKLIST.md before running a live publish.`);
+              }
+            }
+          '
+      - name: Pack & publish via npm OIDC Trusted Publishing (with provenance)
+        if: ${{ !inputs.dry_run }}
+        run: |
+          TMP_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_DIR"' EXIT
+          node scripts/pack-framework-prototype.ts --out "$TMP_DIR"
+          VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/greyboxed/package.json","utf8")).version)')"
+          npm publish "$TMP_DIR/sebkas-greyboxed-${VERSION}.tgz" --access public --provenance
+          npm publish "$TMP_DIR/sebkas-create-greyboxed-${VERSION}.tgz" --access public --provenance
