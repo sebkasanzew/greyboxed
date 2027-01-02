@@ -9,7 +9,7 @@ export async function patchTarballDependency(appDir: string, tarballPath: string
   if (!isRecord(appPkgRaw) || !isRecord(appPkgRaw["dependencies"])) {
     throw new Error(`Invalid scaffolded package.json in ${appDir}`);
   }
-  const deps = { ...appPkgRaw["dependencies"], "@sebkas/greyboxed": `file:${tarballPath}` };
+  const deps = { ...appPkgRaw["dependencies"], greyboxed: `file:${tarballPath}` };
   await writeFile(
     appPkgPath,
     `${JSON.stringify({ ...appPkgRaw, dependencies: deps }, null, 2)}\n`,

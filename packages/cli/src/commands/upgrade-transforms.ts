@@ -1,13 +1,13 @@
 import path from "node:path";
 
 const UMBRELLA_IMPORT_MAP: ReadonlyMap<string, string> = new Map([
-  ["@greyboxed/contracts", "@sebkas/greyboxed/contracts"],
-  ["@greyboxed/sim", "@sebkas/greyboxed/sim"],
-  ["@greyboxed/render-three", "@sebkas/greyboxed/render-three"],
-  ["@greyboxed/runtime", "@sebkas/greyboxed/runtime"],
-  ["@greyboxed/ui", "@sebkas/greyboxed/ui"],
-  ["@greyboxed/workbench", "@sebkas/greyboxed/workbench"],
-  ["@greyboxed/contracts/testing", "@sebkas/greyboxed/testing"],
+  ["@greyboxed/contracts", "greyboxed/contracts"],
+  ["@greyboxed/sim", "greyboxed/sim"],
+  ["@greyboxed/render-three", "greyboxed/render-three"],
+  ["@greyboxed/runtime", "greyboxed/runtime"],
+  ["@greyboxed/ui", "greyboxed/ui"],
+  ["@greyboxed/workbench", "greyboxed/workbench"],
+  ["@greyboxed/contracts/testing", "greyboxed/testing"],
 ]);
 
 interface Token {
@@ -174,7 +174,7 @@ export function inferConfigIdentity(
 
 export function buildDefaultConfig(identity: ConfigIdentity): string {
   return [
-    `import { defineConfig } from "@sebkas/greyboxed";`,
+    `import { defineConfig } from "greyboxed";`,
     ``,
     `export default defineConfig({`,
     `  id: ${JSON.stringify(identity.id)},`,
@@ -221,5 +221,5 @@ export function transformLegacyConfig(source: string): string | null {
   const { startTok, endTok } = range;
   const wrapped = `${source.slice(0, startTok.start)}defineConfig(${source.slice(startTok.start, endTok.end)})${source.slice(endTok.end)}`;
   const hasImport = tokens.some((tok) => tok.kind === "ident" && tok.value === "defineConfig");
-  return hasImport ? wrapped : `import { defineConfig } from "@sebkas/greyboxed";\n\n${wrapped}`;
+  return hasImport ? wrapped : `import { defineConfig } from "greyboxed";\n\n${wrapped}`;
 }

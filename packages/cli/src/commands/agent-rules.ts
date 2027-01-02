@@ -9,7 +9,7 @@ export const MANAGED_AGENT_RULES_BLOCK = [
   AGENT_RULES_BEGIN,
   "## greyboxed",
   "",
-  "- Docs & glossary: `node_modules/@sebkas/greyboxed/docs/` (index: `llms.txt`).",
+  "- Docs & glossary: `node_modules/greyboxed/docs/` (index: `llms.txt`).",
   "- Skills: `.agents/skills/` (sync updates with `greyboxed skills sync`).",
   "- Verify before finishing: `greyboxed check --json` or `gb check --json` (`--full` for all guardrails).",
   AGENT_RULES_END,

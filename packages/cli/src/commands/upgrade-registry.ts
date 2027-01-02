@@ -115,7 +115,7 @@ async function runReplayAudit(ctx: CodemodScanContext): Promise<CodemodEvaluatio
 export const UPGRADE_CODEMODS: readonly CodemodDefinition[] = [
   {
     id: "template-to-umbrella-imports",
-    title: "Rewrite scoped package imports to @sebkas/greyboxed/* umbrella subpaths",
+    title: "Rewrite scoped package imports to greyboxed/* umbrella subpaths",
     description:
       "Migrates @greyboxed/contracts, @greyboxed/sim, @greyboxed/render-three, @greyboxed/runtime, @greyboxed/ui, @greyboxed/workbench, and @greyboxed/contracts/testing imports/re-exports/dynamic imports.",
     fromRange: "0.0.x",

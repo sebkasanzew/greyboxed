@@ -137,7 +137,7 @@ export async function verifyTarball(
   await runValidator(expectedName, ["publint", "--strict", pkgDir], repoRoot);
 
   const excludeArgs =
-    expectedName === "sebkas-greyboxed"
+    expectedName === "greyboxed"
       ? [
           "--exclude-entrypoints",
           "./guardrails/rules",
@@ -159,8 +159,8 @@ export async function runReplaySmoke(
   appDir: string,
 ): Promise<{ readonly durationMs: number; readonly hash: string }> {
   const script = [
-    'import { DEFAULT_SEED, seed } from "@sebkas/greyboxed/contracts";',
-    'import { ReplayRecorder, SimulationWorld, createInputFrame, EMPTY_INTENT, hashSnapshot, runReplay } from "@sebkas/greyboxed/sim";',
+    'import { DEFAULT_SEED, seed } from "greyboxed/contracts";',
+    'import { ReplayRecorder, SimulationWorld, createInputFrame, EMPTY_INTENT, hashSnapshot, runReplay } from "greyboxed/sim";',
     "const world = await SimulationWorld.create({ seed: seed(DEFAULT_SEED) });",
     "const recorder = new ReplayRecorder({ seed: seed(DEFAULT_SEED), levelId: world.level.id, tickRate: world.config.tickRate, physicsRuntime: world.physicsRuntime });",
     "let lastHash = '';",

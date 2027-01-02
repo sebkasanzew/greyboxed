@@ -25,9 +25,9 @@ export async function stageDocsAndSkills(
 
   const mdFiles = await listMarkdownFiles(docsDest);
   const llmsLines = [
-    `# @sebkas/greyboxed v${version} Documentation Index`,
+    `# greyboxed v${version} Documentation Index`,
     "",
-    "Deterministic Web 3D framework docs bundled directly inside node_modules/@sebkas/greyboxed/docs/.",
+    "Deterministic Web 3D framework docs bundled directly inside node_modules/greyboxed/docs/.",
     "",
     ...mdFiles.map((rel) => `- [${rel}](./${rel})`),
     "",

@@ -69,13 +69,13 @@ describe("rewriteUmbrellaImports", () => {
     const output = rewriteUmbrellaImports(input);
     expect(output).toContain(`// import { fake } from "@greyboxed/sim";`);
     expect(output).toContain(`/* export * from '@greyboxed/contracts'; */`);
-    expect(output).toContain(`import type { Snapshot } from '@sebkas/greyboxed/contracts';`);
-    expect(output).toContain(`} from "@sebkas/greyboxed/sim";`);
-    expect(output).toContain(`import "@sebkas/greyboxed/render-three";`);
-    expect(output).toContain(`export { runContractSuite } from '@sebkas/greyboxed/testing';`);
-    expect(output).toContain(`export type { Level } from "@sebkas/greyboxed/contracts";`);
-    expect(output).toContain(`const mod = await import("@sebkas/greyboxed/render-three");`);
-    expect(output).toContain(`const other = await import('@sebkas/greyboxed/testing');`);
+    expect(output).toContain(`import type { Snapshot } from 'greyboxed/contracts';`);
+    expect(output).toContain(`} from "greyboxed/sim";`);
+    expect(output).toContain(`import "greyboxed/render-three";`);
+    expect(output).toContain(`export { runContractSuite } from 'greyboxed/testing';`);
+    expect(output).toContain(`export type { Level } from "greyboxed/contracts";`);
+    expect(output).toContain(`const mod = await import("greyboxed/render-three");`);
+    expect(output).toContain(`const other = await import('greyboxed/testing');`);
     expect(output).toContain(`const note = "do not touch @greyboxed/sim strings";`);
     expect(output).toContain(`import { foo } from "@greyboxed/cli";`);
     expect(output).toContain(`import { bar } from "@greyboxed/contracts-extra";`);
@@ -88,7 +88,7 @@ describe("legacy config transforms", () => {
   it("infers slug id, wraps raw export default object, and stays idempotent", () => {
     const id = inferConfigIdentity({ name: "@acme/Space Arena!" }, "/tmp/fallback");
     expect(id).toEqual({ id: "space-arena", appName: "@acme/Space Arena!" });
-    expect(buildDefaultConfig(id)).toContain(`import { defineConfig } from "@sebkas/greyboxed";`);
+    expect(buildDefaultConfig(id)).toContain(`import { defineConfig } from "greyboxed";`);
 
     const raw = `// cfg\nexport default {\n  id: "courtyard",\n  physics: { tickRate: 60 },\n};\n`;
     const wrapped = transformLegacyConfig(raw);

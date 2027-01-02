@@ -81,18 +81,14 @@ async function emitDeclarations(repoRoot: string, stageDir: string): Promise<num
 export async function packFrameworkPrototype(outDir: string): Promise<PackReport> {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const absOutDir = path.resolve(outDir);
-  const stageDir = path.join(absOutDir, "stage-sebkas-greyboxed");
+  const stageDir = path.join(absOutDir, "stage-greyboxed");
 
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(stageDir, { recursive: true });
 
   await runPackCommand("pnpm", ["--filter", "@greyboxed/guardrails", "build"], repoRoot);
   await runPackCommand("pnpm", ["--filter", "@greyboxed/cli", "build"], repoRoot);
-  await runPackCommand(
-    "pnpm",
-    ["--filter", "@sebkas/greyboxed", "exec", "vite", "build"],
-    repoRoot,
-  );
+  await runPackCommand("pnpm", ["--filter", "greyboxed", "exec", "vite", "build"], repoRoot);
 
   await cp(path.join(repoRoot, "packages/greyboxed/dist"), path.join(stageDir, "dist"), {
     recursive: true,
@@ -126,7 +122,7 @@ export async function packFrameworkPrototype(outDir: string): Promise<PackReport
 
   const { bytes: unpackedBytes, files: fileCount } = await measureDirectory(stageDir);
   await runPackCommand("pnpm", ["pack", "--pack-destination", absOutDir], stageDir);
-  const tarballPath = path.join(absOutDir, `sebkas-greyboxed-${versions.version}.tgz`);
+  const tarballPath = path.join(absOutDir, `greyboxed-${versions.version}.tgz`);
   const tarballBytes = (await stat(tarballPath)).size;
 
   await rm(stageDir, { recursive: true, force: true });
@@ -136,12 +132,12 @@ export async function packFrameworkPrototype(outDir: string): Promise<PackReport
 export async function packCreateGreyboxed(outDir: string): Promise<PackReport> {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const absOutDir = path.resolve(outDir);
-  const stageDir = path.join(absOutDir, "stage-sebkas-create-greyboxed");
+  const stageDir = path.join(absOutDir, "stage-create-greyboxed");
 
   await rm(stageDir, { recursive: true, force: true });
   await mkdir(path.join(stageDir, "dist"), { recursive: true });
 
-  await runPackCommand("pnpm", ["--filter", "@sebkas/create-greyboxed", "build"], repoRoot);
+  await runPackCommand("pnpm", ["--filter", "create-greyboxed", "build"], repoRoot);
   await cp(path.join(repoRoot, "packages/create-greyboxed/dist"), path.join(stageDir, "dist"), {
     recursive: true,
   });
@@ -173,7 +169,7 @@ export async function packCreateGreyboxed(outDir: string): Promise<PackReport> {
 
   const { bytes: unpackedBytes, files: fileCount } = await measureDirectory(stageDir);
   await runPackCommand("pnpm", ["pack", "--pack-destination", absOutDir], stageDir);
-  const tarballPath = path.join(absOutDir, `sebkas-create-greyboxed-${versions.version}.tgz`);
+  const tarballPath = path.join(absOutDir, `create-greyboxed-${versions.version}.tgz`);
   const tarballBytes = (await stat(tarballPath)).size;
 
   await rm(stageDir, { recursive: true, force: true });

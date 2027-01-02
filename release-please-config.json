@@ -6,11 +6,11 @@
   "include-component-in-tag": false,
   "packages": {
     "packages/greyboxed": {
-      "package-name": "@sebkas/greyboxed",
+      "package-name": "greyboxed",
       "component": "greyboxed"
     },
     "packages/create-greyboxed": {
-      "package-name": "@sebkas/create-greyboxed",
+      "package-name": "create-greyboxed",
       "component": "create-greyboxed"
     }
   },

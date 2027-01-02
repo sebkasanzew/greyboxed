@@ -15,20 +15,10 @@ try {
   const frameworkPack = await packFrameworkPrototype(tmpDir);
   const createPack = await packCreateGreyboxed(tmpDir);
 
-  const frameworkVerify = await verifyTarball(
-    frameworkPack,
-    "sebkas-greyboxed",
-    inspectDir,
-    repoRoot,
-  );
-  const createVerify = await verifyTarball(
-    createPack,
-    "sebkas-create-greyboxed",
-    inspectDir,
-    repoRoot,
-  );
+  const frameworkVerify = await verifyTarball(frameworkPack, "greyboxed", inspectDir, repoRoot);
+  const createVerify = await verifyTarball(createPack, "create-greyboxed", inspectDir, repoRoot);
 
-  const extractedUmbrella = path.join(inspectDir, "sebkas-greyboxed", "package");
+  const extractedUmbrella = path.join(inspectDir, "greyboxed", "package");
   const requiredBundledPaths = [
     "skills",
     "docs",
@@ -41,9 +31,7 @@ try {
     (rel) => !existsSync(path.join(extractedUmbrella, rel)),
   );
   if (missingBundled.length > 0) {
-    throw new Error(
-      `@sebkas/greyboxed tarball missing bundled paths: ${missingBundled.join(", ")}`,
-    );
+    throw new Error(`greyboxed tarball missing bundled paths: ${missingBundled.join(", ")}`);
   }
 
   const report = {

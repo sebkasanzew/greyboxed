@@ -1,32 +1,34 @@
-# First-Time npm Release Checklist (`0.1.0`, `@sebkas`)
+# First-Time npm Release Checklist (`0.1.0`, `greyboxed` org)
 
-This checklist covers the one-time human setup required before running a live publish of the **2** `@sebkas` npm packages from GitHub Actions. No automation in this repository publishes packages automatically until you complete these steps and explicitly run `Release` with `dry_run: false`.
+This checklist covers the one-time human setup required before running a live publish of the **2** unscoped npm packages owned by the free **`greyboxed`** npm organization from GitHub Actions. No automation in this repository publishes packages automatically until you complete these steps and explicitly run `Release` with `dry_run: false`.
 
 ## Target npm Packages (Only 2)
 
-- **`@sebkas/greyboxed`** (`0.1.0`) — umbrella framework + CLI bin + guardrails + bundled `skills/` + bundled `docs/`
-- **`@sebkas/create-greyboxed`** (`0.1.0`) — standalone thin-consumer scaffolder bin
+- **`greyboxed`** (`0.1.0`) — umbrella framework + CLI bin (`greyboxed` / `gb`) + guardrails + bundled `skills/` + bundled `docs/`
+- **`create-greyboxed`** (`0.1.0`) — standalone thin-consumer scaffolder bin
 
 All `@greyboxed/*` internal workspace packages (`contracts`, `sim`, `render-three`, `ui`, `runtime`, `workbench`, `guardrails`, `cli`, `app`) remain `"private": true` inside `greyboxed-monorepo`.
 
-## 1. Confirm the `@sebkas` Scope on npmjs.com
+## 1. Create the Free `greyboxed` npm Org (and Optional JSR Scope)
 
 1. Sign in to [npmjs.com](https://www.npmjs.com/) with 2FA enabled.
-2. Confirm you own the **`@sebkas`** user scope or organization.
-3. Verify the two package names are unclaimed:
-   - `@sebkas/greyboxed`
-   - `@sebkas/create-greyboxed`
+2. Create the free public **`greyboxed`** npm organization (`https://www.npmjs.com/org/create`).
+   - Add `sebkasanzew` as Owner.
+   - Verify the two unscoped package names are unclaimed:
+     - `greyboxed`
+     - `create-greyboxed`
+3. _(Optional anti-squatting)_ Reserve the `@greyboxed` scope on [jsr.io](https://jsr.io/) to prevent namespace squatting. **No JSR publish is performed for `0.1.0`.**
 
 ## 2. Bootstrap Initial Package Ownership (Required Before OIDC Settings Appear)
 
 npm OIDC Trusted Publishing settings live under each package's **Settings → Trusted Publisher** tab on npmjs.com.
 
-- **Option A (preferred if available):** Configure pending Trusted Publisher directly on npmjs.com before first publish.
-- **Option B (standard bootstrap):** Publish the initial `0.1.0` tarballs once locally with a short-lived granular token (`--access public`), then immediately revoke the token and switch to OIDC Trusted Publishing in step 3.
+- **Pending Trusted Publisher:** Can be configured directly on npmjs.com before first publish, **but note that pending Trusted Publishers expire after 48 hours** if no publish occurs within that window.
+- **Standard local bootstrap (recommended if configuring right before launch):** Authenticate via `npm login` (creates a **2-hour** granular/session publish window on npmjs.com), publish the initial `0.1.0` tarballs once locally (`--access public`), then immediately configure OIDC Trusted Publishing in step 3 and do not retain a long-lived `NPM_TOKEN`.
 
 ## 3. Configure OIDC Trusted Publisher (No `NPM_TOKEN` Secret!)
 
-For **both** `@sebkas/greyboxed` and `@sebkas/create-greyboxed`:
+For **both** `greyboxed` and `create-greyboxed`:
 
 1. Open `https://www.npmjs.com/package/<pkg>/access` → **Trusted Publisher**.
 2. Select **GitHub Actions** and enter exact case-sensitive values:
@@ -45,7 +47,7 @@ Requirements verified by `.github/workflows/release.yml`:
 
 ## 4. Flip `private: true` in the `0.1.0` Launch PR
 
-Both `packages/greyboxed/package.json` and `packages/create-greyboxed/package.json` intentionally ship with `"private": true` as a safety lock while the scope is unclaimed (`pnpm pack` still works for local verification and E2E).
+Both `packages/greyboxed/package.json` and `packages/create-greyboxed/package.json` intentionally ship with `"private": true` as a safety lock while the org/packages are unclaimed (`pnpm pack` still works for local verification and E2E).
 
 In the dedicated `0.1.0` launch PR:
 
@@ -67,34 +69,40 @@ In the dedicated `0.1.0` launch PR:
 1. In GitHub Actions, open **Release** → **Run workflow**:
    - Branch: `main`
    - `dry_run`: **`true`**
-   - Confirm `check:full`, `packages:build`, `packages:verify`, and dry-run tarball listing pass.
+   - Confirm `check:full`, `packages:build`, `packages:verify`, and dry-run tarball listing (`greyboxed-0.1.0.tgz`, `create-greyboxed-0.1.0.tgz`) pass.
 2. Re-run **Release** with `dry_run: false`.
    - `.github/workflows/release.yml` fails fast if either package still has `"private": true`.
-   - Confirm both `@sebkas/greyboxed` and `@sebkas/create-greyboxed` publish via OIDC with Sigstore provenance (`--access public --provenance`).
+   - Confirm both `greyboxed` and `create-greyboxed` publish via OIDC with Sigstore provenance (`--access public --provenance`).
 
 ## 6. Post-Publish Verification
 
 Run from outside this repository:
 
 ```bash
-npm view @sebkas/greyboxed version dist.tarball repository.url
-npm view @sebkas/create-greyboxed version dist.tarball repository.url
+npm view greyboxed version dist.tarball repository.url
+npm view create-greyboxed version dist.tarball repository.url
 ```
 
 Test creating a fresh app with any package manager (and verify the `gb` short alias for `greyboxed`):
 
 ```bash
-pnpm create @sebkas/greyboxed my-game
-# or: npm create @sebkas/greyboxed@latest my-game
-# or: bun create @sebkas/greyboxed my-game
+pnpm create greyboxed my-game
+# or: npm create greyboxed@latest my-game
+# or: bun create greyboxed my-game
 cd my-game && pnpm exec gb doctor --json
+```
+
+Verify upgrading an existing consumer app:
+
+```bash
+pnpm up greyboxed
 ```
 
 Verify on `npmjs.com`:
 
 - Both packages display the **Provenance** badge ("Published from GitHub Actions · `sebkasanzew/greyboxed`").
-- Zero `workspace:*` references exist in `node_modules/@sebkas/greyboxed/package.json`.
-- `node_modules/@sebkas/greyboxed/skills/` and `node_modules/@sebkas/greyboxed/docs/llms.txt` are present.
+- Zero `workspace:*` references exist in `node_modules/greyboxed/package.json`.
+- `node_modules/greyboxed/skills/` and `node_modules/greyboxed/docs/llms.txt` are present.
 
 ## Release Please Versioning
 

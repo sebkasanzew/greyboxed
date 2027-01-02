@@ -19,14 +19,14 @@ try {
     totalMs,
     packages: [
       {
-        name: "@sebkas/greyboxed",
+        name: "greyboxed",
         tarballKb: Number((framework.tarballBytes / 1024).toFixed(1)),
         unpackedKb: Number((framework.unpackedBytes / 1024).toFixed(1)),
         fileCount: framework.fileCount,
         rewrittenDtsFiles: framework.rewrittenDtsFiles,
       },
       {
-        name: "@sebkas/create-greyboxed",
+        name: "create-greyboxed",
         tarballKb: Number((create.tarballBytes / 1024).toFixed(1)),
         unpackedKb: Number((create.unpackedBytes / 1024).toFixed(1)),
         fileCount: create.fileCount,

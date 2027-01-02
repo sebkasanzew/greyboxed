@@ -15,7 +15,7 @@ function expectRecord(value: unknown, label: string): Record<string, unknown> {
 }
 
 describe("buildPublishPackageJson", () => {
-  it("emits Node-compliant @sebkas/greyboxed exports, CLI bin, guardrails, provenance metadata, and zero workspace:* refs", () => {
+  it("emits Node-compliant greyboxed exports, CLI bin, guardrails, provenance metadata, and zero workspace:* refs", () => {
     const pkg = buildPublishPackageJson({
       version: "0.1.0",
       zod: "4.6.7",
@@ -95,7 +95,7 @@ describe("buildPublishPackageJson", () => {
     expect(deps["three"]).toBeUndefined();
   });
 
-  it("emits standalone @sebkas/create-greyboxed manifest with zero workspace:* refs", () => {
+  it("emits standalone create-greyboxed manifest with zero workspace:* refs", () => {
     const pkg = buildCreatePackageJson({ version: "0.1.0", ink: "8.0.0", react: "19.3.1" });
     expect(JSON.stringify(pkg)).not.toContain("workspace:");
     expect(pkg["name"]).toBe(CREATE_PACKAGE_NAME);
