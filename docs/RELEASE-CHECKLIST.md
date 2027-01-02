@@ -1,6 +1,6 @@
 # First-Time npm Release Checklist (`0.1.0`, `greyboxed` org)
 
-This checklist covers the one-time human setup required before running a live publish of the **2** unscoped npm packages owned by the free **`greyboxed`** npm organization from GitHub Actions. No automation in this repository publishes packages automatically until you complete these steps and explicitly run `Release` with `dry_run: false`.
+This checklist covers the one-time human setup required before running a live publish of the **2** unscoped npm packages (`greyboxed` and `create-greyboxed`) from GitHub Actions. No automation in this repository publishes packages automatically until you complete these steps and explicitly run `Release` with `dry_run: false`.
 
 ## Target npm Packages (Only 2)
 
@@ -12,7 +12,7 @@ All `@greyboxed/*` internal workspace packages (`contracts`, `sim`, `render-thre
 ## 1. Create the Free `greyboxed` npm Org (and Optional JSR Scope)
 
 1. Sign in to [npmjs.com](https://www.npmjs.com/) with 2FA enabled.
-2. Create the free public **`greyboxed`** npm organization (`https://www.npmjs.com/org/create`).
+2. Unscoped package names are independent of org name: publish directly under your **`sebkas`** npm account (simplest, zero org needed) or create an available free npm org such as **`greyboxed-dev`** or **`greyboxed-3d`** (`https://www.npmjs.com/org/create`). _(The exact `greyboxed` org/username slug is already taken on npmjs.com.)_
    - Add `sebkasanzew` as Owner.
    - Verify the two unscoped package names are unclaimed:
      - `greyboxed`

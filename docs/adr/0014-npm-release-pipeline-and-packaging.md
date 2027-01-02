@@ -6,7 +6,7 @@
 
 ## Decision
 
-Publish **exactly 2** unscoped ESM-only npm packages under the free **`greyboxed`** npm org on a linked **`0.x`** cadence:
+Publish **exactly 2** unscoped ESM-only npm packages (`greyboxed` and `create-greyboxed`, owned under your personal `sebkas` npm account or an available free org such as `greyboxed-dev`/`greyboxed-3d`) on a linked **`0.x`** cadence:
 
 - **`greyboxed`** (`0.1.0`) — umbrella framework + CLI bin (`greyboxed` / `gb`) + guardrails + bundled `skills/` + bundled `docs/`
 - **`create-greyboxed`** (`0.1.0`) — standalone thin-consumer scaffolder bin

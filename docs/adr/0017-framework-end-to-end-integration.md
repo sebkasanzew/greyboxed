@@ -5,7 +5,7 @@
 
 ## Decision
 
-Consolidate the framework into **2** unscoped npm packages (owned by the free `greyboxed` npm org) built from private `@greyboxed/*` workspaces (preserving [ADR 0003](0003-workspace-packages.md) and [ADR 0011](0011-runtime-ui-workbench-and-html-surface.md)):
+Consolidate the framework into **2** unscoped npm packages (`greyboxed` and `create-greyboxed`, owned under `sebkas` or an available free npm org) built from private `@greyboxed/*` workspaces (preserving [ADR 0003](0003-workspace-packages.md) and [ADR 0011](0011-runtime-ui-workbench-and-html-surface.md)):
 
 - **`greyboxed@0.1.0`** (`2170.3 KB` tarball, `6525.1 KB` unpacked, `342` files, `135` rewritten `.d.ts` files)
   - Subpaths: `.`, `./contracts`, `./sim`, `./render-three`, `./runtime`, `./ui`, `./workbench`, `./testing`, `./vite`, `./ui/select-control.css`, `./runtime/touch-controls.css`, `./workbench/tokens.css`, `./workbench/workbench.css`, `./guardrails`, `./guardrails/fallow`, `./guardrails/vitest`, `./guardrails/oxlint`, `./guardrails/biome`, `./guardrails/tsconfig`, `./guardrails/rules`, `./guardrails/rules/*`
