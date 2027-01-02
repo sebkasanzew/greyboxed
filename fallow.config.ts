@@ -43,6 +43,7 @@ export default defineConfig({
     "vitest.config.ts",
     "stryker.config.mjs",
     "packages/app/vite.config.ts",
+    "packages/greyboxed/vite.config.ts",
   ],
   ignorePatterns: [".stryker-tmp/**", ".worktrees/**"],
   duplication: {
@@ -89,6 +90,19 @@ export default defineConfig({
         name: "examples",
         patterns: ["packages/app/examples/**"],
       },
+      {
+        name: "greyboxed",
+        patterns: ["packages/greyboxed/src/**"],
+        publicFiles: [
+          "packages/greyboxed/src/index.ts",
+          "packages/greyboxed/src/contracts.ts",
+          "packages/greyboxed/src/sim.ts",
+          "packages/greyboxed/src/render-three.ts",
+          "packages/greyboxed/src/testing.ts",
+          "packages/greyboxed/src/workbench.ts",
+          "packages/greyboxed/src/vite.ts",
+        ],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
@@ -101,6 +115,10 @@ export default defineConfig({
       {
         from: "examples",
         allow: ["contracts", "sim", "render-three", "app"],
+      },
+      {
+        from: "greyboxed",
+        allow: ["contracts", "sim", "render-three"],
       },
     ],
   },
