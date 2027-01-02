@@ -22,6 +22,7 @@ export const HELP_COMMANDS = [
   { name: "check", description: "Run verification suite (--fast | --full | --deep)" },
   { name: "assets", description: `Asset pipeline (${ASSET_ACTIONS.join(" | ")})` },
   { name: "levels", description: `Level pipeline (${LEVEL_ACTIONS.join(" | ")})` },
+  { name: "skills", description: "Sync, list, or check agent skills (sync | list | status)" },
   { name: "doctor", description: "Check Node, pnpm, config, guardrails, assets, and deps" },
   { name: "create", description: "Scaffold a minimal thin consumer app" },
 ] as const;

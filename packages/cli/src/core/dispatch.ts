@@ -13,6 +13,7 @@ import {
   handleHelp,
   handleVersion,
 } from "./handlers.ts";
+import { handleSkills } from "./handlers-skills.ts";
 import { detectOutputMode } from "./mode.ts";
 import { type CliInvocation, parseCliArgs, parseCreateArgs } from "./parser.ts";
 import { createEventSink, type TuiSinkLoader } from "./reporter.ts";
@@ -137,6 +138,7 @@ async function executeInvocation(
   if (invocation.kind === "help") return handleHelp(sink, invocation.commandName, startedAt);
   if (invocation.kind === "version") return handleVersion(sink, startedAt);
   if (invocation.kind === "doctor") return handleDoctor(sink, invocation, deps, startedAt);
+  if (invocation.kind === "skills") return handleSkills(sink, invocation, deps, startedAt);
   if (invocation.kind === "create") return handleCreate(sink, invocation, deps, startedAt);
   const spec = resolveInvocationSpec(invocation);
   if (!spec) return EXIT_FAILURE;

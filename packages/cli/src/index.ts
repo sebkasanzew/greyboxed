@@ -11,6 +11,20 @@ export {
   scaffoldApp,
 } from "./commands/scaffold.ts";
 export { resolveScriptCommand, type ScriptCommandSpec } from "./commands/script-commands.ts";
+export {
+  type ClaudeSymlinkResult,
+  getSkillsStatus,
+  listSkills,
+  SKILLS_MANIFEST_FILENAME,
+  type SkillListKind,
+  type SkillSyncItem,
+  type SkillSyncStatus,
+  type SkillsListItem,
+  type SkillsListReport,
+  type SkillsSyncInput,
+  type SkillsSyncReport,
+  syncSkills,
+} from "./commands/skills-sync.ts";
 export { type RunCliDeps, runCli, runCreateCli } from "./core/dispatch.ts";
 export {
   type CliEvent,
@@ -52,6 +66,9 @@ export {
   type ParseResult,
   parseCliArgs,
   parseCreateArgs,
+  SKILLS_ACTIONS,
+  type SkillsAction,
+  type SkillsInvocation,
 } from "./core/parser.ts";
 export {
   createEventSink,

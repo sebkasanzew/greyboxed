@@ -12,6 +12,7 @@ Dual-mode CLI for `greyboxed` (`0.1.0`):
 - `greyboxed check [--fast|--full|--deep] [--dry-run]`
 - `greyboxed assets <build|normalize|preview|optimize|validate> [--dry-run]`
 - `greyboxed levels <compile|export> [--dry-run]`
+- `greyboxed skills <sync|list|status> [--source <dir>] [--cwd <dir>] [--dry-run] [--force] [--prune] [--no-claude-symlink]`
 - `greyboxed doctor [--cwd <path>]`
 - `greyboxed create <app-name> [--dir <path>] [--with-examples] [--yes] [--dry-run]`
 - `create-greyboxed <app-name> [--dir <path>] [--with-examples] [--yes] [--dry-run]`

@@ -14,6 +14,12 @@ import {
   parseDryRunFlags,
   tryParse,
 } from "./parser-helpers.ts";
+import {
+  parseSkillsArgs,
+  SKILLS_ACTIONS,
+  type SkillsAction,
+  type SkillsInvocation,
+} from "./parser-skills.ts";
 
 export {
   ASSET_ACTIONS,
@@ -25,6 +31,9 @@ export {
   LEVEL_ACTIONS,
   type LevelAction,
   MAIN_USAGE,
+  SKILLS_ACTIONS,
+  type SkillsAction,
+  type SkillsInvocation,
 };
 
 const PACKAGE_NAME_RE =
@@ -38,6 +47,7 @@ export type CliInvocation =
   | { readonly kind: "check"; readonly profile: CheckProfile; readonly dryRun: boolean }
   | { readonly kind: "assets"; readonly action: AssetAction; readonly dryRun: boolean }
   | { readonly kind: "levels"; readonly action: LevelAction; readonly dryRun: boolean }
+  | SkillsInvocation
   | { readonly kind: "doctor"; readonly cwd?: string }
   | {
       readonly kind: "create";
@@ -200,6 +210,7 @@ const SUBCOMMAND_PARSERS: Record<string, (argv: readonly string[]) => ParseResul
     parseAction("levels", rest, LEVEL_ACTIONS, (action, dryRun) =>
       isLevelAction(action) ? { kind: "levels", action, dryRun } : null,
     ),
+  skills: parseSkillsArgs,
   doctor: parseDoctorArgs,
   create: parseCreateArgs,
 };
