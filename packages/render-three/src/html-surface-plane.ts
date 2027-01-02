@@ -10,6 +10,7 @@ import {
 } from "./html-surface-math";
 
 export type { SurfaceMatrix16 } from "./html-surface-math";
+export { type HtmlInCanvasContextLike, syncCanvasTexture } from "./html-surface-texture";
 
 export interface SurfaceScreenTransform {
   readonly visible: boolean;
@@ -27,11 +28,6 @@ export interface Css3dSurfaceTransform {
   readonly fovPx: number;
 }
 
-export interface HtmlInCanvasContextLike {
-  drawElementImageToTexture?(...args: readonly unknown[]): void;
-  texElementSubImage2D?(...args: readonly unknown[]): void;
-}
-
 export interface HtmlSurfacePlaneOptions {
   readonly bezel?: boolean;
   readonly screenColorHex?: number;
@@ -39,6 +35,12 @@ export interface HtmlSurfacePlaneOptions {
 }
 
 const LOCAL_NORMAL_Z = new THREE.Vector3(0, 0, 1);
+const UNIT_CORNERS: readonly (readonly [number, number])[] = [
+  [-1, 1],
+  [1, 1],
+  [1, -1],
+  [-1, -1],
+];
 
 /**
  * Pure Three.js helper representing an in-world HTML Surface screen plane and optional TV bezel.
@@ -53,6 +55,7 @@ export class HtmlSurfacePlane {
   private readonly scratchLocalToMeters = new THREE.Matrix4();
   private readonly scratchViewport = new THREE.Matrix4();
   private readonly scratchCssAdapter = new THREE.Matrix4();
+  private readonly scratchScale = new THREE.Matrix4();
   private readonly scratchWorldPos = new THREE.Vector3();
   private readonly scratchCamPos = new THREE.Vector3();
   private readonly scratchWorldQuat = new THREE.Quaternion();
@@ -94,7 +97,7 @@ export class HtmlSurfacePlane {
     return this.scratchLocalToMeters
       .makeTranslation(-widthMeters / 2, heightMeters / 2, 0)
       .multiply(
-        new THREE.Matrix4().makeScale(widthMeters / pixelWidth, -heightMeters / pixelHeight, 1),
+        this.scratchScale.makeScale(widthMeters / pixelWidth, -heightMeters / pixelHeight, 1),
       );
   }
 
@@ -118,20 +121,14 @@ export class HtmlSurfacePlane {
 
     const hw = this.spec.widthMeters / 2;
     const hh = this.spec.heightMeters / 2;
-    const corners: readonly (readonly [number, number])[] = [
-      [-hw, hh],
-      [hw, hh],
-      [hw, -hh],
-      [-hw, -hh],
-    ];
     let anyInFront = false;
     let minX = Number.POSITIVE_INFINITY;
     let maxX = Number.NEGATIVE_INFINITY;
     let minY = Number.POSITIVE_INFINITY;
     let maxY = Number.NEGATIVE_INFINITY;
 
-    for (const [cx, cy] of corners) {
-      this.scratchCorner.set(cx, cy, 0).applyMatrix4(this.screenMesh.matrixWorld);
+    for (const [ux, uy] of UNIT_CORNERS) {
+      this.scratchCorner.set(ux * hw, uy * hh, 0).applyMatrix4(this.screenMesh.matrixWorld);
       this.scratchProjected.copy(this.scratchCorner).applyMatrix4(camera.matrixWorldInverse);
       if (this.scratchProjected.z < 0) anyInFront = true;
       this.scratchProjected.copy(this.scratchCorner).project(camera);
@@ -163,7 +160,7 @@ export class HtmlSurfacePlane {
     const pixelToMeters = this.buildPixelToMetersMatrix();
     this.scratchViewport
       .makeTranslation(safeW / 2, safeH / 2, 0)
-      .multiply(new THREE.Matrix4().makeScale(safeW / 2, -safeH / 2, 1));
+      .multiply(this.scratchScale.makeScale(safeW / 2, -safeH / 2, 1));
 
     this.scratchMat
       .copy(this.scratchViewport)
@@ -193,7 +190,7 @@ export class HtmlSurfacePlane {
     const pixelToMeters = this.buildPixelToMetersMatrix();
     this.scratchCssAdapter
       .makeTranslation(0, 0, fovPx)
-      .multiply(new THREE.Matrix4().makeScale(1, -1, 1));
+      .multiply(this.scratchScale.makeScale(1, -1, 1));
 
     this.scratchMat
       .copy(this.scratchCssAdapter)
@@ -221,28 +218,4 @@ export class HtmlSurfacePlane {
       disposeObjectGroup(this.bezelGroup);
     }
   }
-}
-
-/**
- * Updates a WebGPU (`drawElementImageToTexture`) or WebGL2 (`texElementSubImage2D`)
- * texture from an HTML-in-Canvas drawable element. Safely no-ops returning `false`
- * when those experimental browser APIs are unavailable.
- */
-export function syncCanvasTexture(
-  context: HtmlInCanvasContextLike | null | undefined,
-  element: object | null | undefined,
-  textureTarget?: unknown,
-): boolean {
-  if (context === null || context === undefined || element === null || element === undefined) {
-    return false;
-  }
-  if (typeof context.drawElementImageToTexture === "function") {
-    context.drawElementImageToTexture(element, textureTarget);
-    return true;
-  }
-  if (typeof context.texElementSubImage2D === "function") {
-    context.texElementSubImage2D(0x0de1, 0, 0, 0, 0x1908, 0x1401, element);
-    return true;
-  }
-  return false;
 }

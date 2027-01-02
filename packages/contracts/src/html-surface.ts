@@ -4,27 +4,44 @@ import { QuatSchema, Vec3MetersSchema } from "./level";
 export const HtmlSurfaceModeSchema = z.enum(["auto", "canvas-texture", "css3d"]);
 export type HtmlSurfaceMode = z.infer<typeof HtmlSurfaceModeSchema>;
 
-const SAFE_RELATIVE_PREFIXES = ["/", "./", "../"];
+const URL_PARSE_BASE = "https://example.invalid";
+
+// packages/contracts targets lib: ["ES2023"] without DOM types, while Node 24+ and
+// browsers always expose the WHATWG URL constructor globally.
+declare const URL: new (input: string, base?: string) => { readonly protocol: string };
+
+export function hasAsciiControlChar(value: string): boolean {
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+}
 
 /**
- * Validates that an iframe URL uses `http:`, `https:`, or a relative path.
- * Explicitly rejects `javascript:`, `vbscript:`, `data:`, and other active schemes.
+ * Validates that a URL resolves to `http:` or `https:` (or a safe relative path).
+ * Rejects ASCII C0/DEL control characters (tabs, newlines, CR), protocol-relative
+ * `//` or `/\`, and active schemes (`javascript:`, `vbscript:`, `data:`, etc.).
  */
-function isSafeSurfaceUrl(rawUrl: string): boolean {
+export function isSafeSurfaceUrl(rawUrl: string): boolean {
+  if (hasAsciiControlChar(rawUrl)) {
+    return false;
+  }
   const trimmed = rawUrl.trim();
   if (trimmed.length === 0) {
     return false;
   }
-  if (trimmed.startsWith("//")) {
+  if (trimmed.startsWith("//") || trimmed.startsWith("/\\") || trimmed.startsWith("\\")) {
     return false;
   }
-  if (SAFE_RELATIVE_PREFIXES.some((prefix) => trimmed.startsWith(prefix))) {
-    return true;
+  try {
+    const parsed = new URL(trimmed, URL_PARSE_BASE);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
   }
-  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
-    return /^https?:\/\/[^\s/$.?#][^\s]*$/i.test(trimmed);
-  }
-  return true;
 }
 
 const InlineHtmlSurfaceSourceSchema = z

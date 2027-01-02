@@ -3,6 +3,7 @@ import type { Css3dSurfaceTransform, SurfaceScreenTransform } from "@greyboxed/r
 import { extractActionPayload, type HtmlSurfaceActionEvent } from "./actions";
 import {
   type Css3dOverlayLayer,
+  captureRestorePosition,
   createCss3dOverlayLayer,
   type SurfaceDocumentLike,
   type SurfaceElementLike,
@@ -14,6 +15,7 @@ import {
   type HtmlSurfaceModeResolution,
   resolveHtmlSurfaceMode,
 } from "./mode";
+import { isSanitizableTemplate, sanitizeNodeChildren } from "./sanitize";
 
 export type { HtmlSurfaceActionEvent } from "./actions";
 
@@ -47,26 +49,29 @@ function populateInlineContent<TNode extends SurfaceElementLike<TNode>>(
   doc: SurfaceDocumentLike<TNode>,
   container: TNode,
   source: Extract<HtmlSurfaceSpec["source"], { kind: "inline" }>,
-): void {
+): (() => void) | null {
   if (source.elementId !== undefined) {
     const existing = doc.getElementById(source.elementId);
     if (existing !== null) {
+      const restore = captureRestorePosition(existing);
       container.append(existing);
-      return;
+      return restore;
     }
   }
-  if (
-    source.html !== undefined &&
-    typeof document !== "undefined" &&
-    container instanceof Element
-  ) {
-    const template = document.createElement("template");
-    template.innerHTML = source.html;
-    for (const script of template.content.querySelectorAll("script")) {
-      script.remove();
+  if (source.html !== undefined) {
+    const template = doc.createElement("template");
+    if (isSanitizableTemplate(template)) {
+      template.innerHTML = source.html;
+      sanitizeNodeChildren(template.content);
+      if (typeof Element !== "undefined" && container instanceof Element) {
+        const fragment = template.content.cloneNode(true);
+        if (typeof Node !== "undefined" && fragment instanceof Node) {
+          container.append(fragment);
+        }
+      }
     }
-    container.append(template.content.cloneNode(true));
   }
+  return null;
 }
 
 function createSurfaceIframe<TNode extends SurfaceElementLike<TNode>>(
@@ -96,6 +101,7 @@ function applyCanvasGeometryUpdate<TNode extends SurfaceElementLike<TNode>>(
   surfaceEl: TNode,
   update: HtmlSurfaceTransformUpdate,
   interactive: boolean,
+  visibleAndFacing: boolean,
 ): void {
   const { canvasTransform: tf } = update;
   if (tf !== undefined && typeof canvas.updateElementGeometry === "function") {
@@ -104,7 +110,7 @@ function applyCanvasGeometryUpdate<TNode extends SurfaceElementLike<TNode>>(
     canvas.updateElementGeometry(surfaceEl, { canvasTransform: matrix });
     canvas.requestPaint?.();
   }
-  surfaceEl.style.pointerEvents = interactive && (tf?.visible ?? true) ? "auto" : "none";
+  surfaceEl.style.pointerEvents = interactive && visibleAndFacing ? "auto" : "none";
 }
 
 /**
@@ -131,8 +137,9 @@ export function createHtmlSurfaceHost<TNode extends SurfaceElementLike<TNode> = 
   }
 
   let iframe: TNode | null = null;
+  let restoreAdoptedNode: (() => void) | null = null;
   if (spec.source.kind === "inline") {
-    populateInlineContent(doc, surfaceEl, spec.source);
+    restoreAdoptedNode = populateInlineContent(doc, surfaceEl, spec.source);
   } else {
     iframe = createSurfaceIframe(doc, spec, spec.source);
     surfaceEl.append(iframe);
@@ -141,6 +148,7 @@ export function createHtmlSurfaceHost<TNode extends SurfaceElementLike<TNode> = 
   let ownedCss3dLayer: Css3dOverlayLayer<TNode> | null = null;
   let activeCss3dLayer: Css3dOverlayLayer<TNode> | null = null;
   let interactive = spec.interactive;
+  let lastVisibleAndFacing = true;
 
   if (resolution.activeMode === "canvas-texture") {
     canvas.setAttribute("content", "drawable");
@@ -181,16 +189,21 @@ export function createHtmlSurfaceHost<TNode extends SurfaceElementLike<TNode> = 
     capabilities,
     updateTransform(update): void {
       if (resolution.activeMode === "canvas-texture") {
-        applyCanvasGeometryUpdate(canvas, surfaceEl, update, interactive);
+        if (update.canvasTransform !== undefined) {
+          lastVisibleAndFacing =
+            update.canvasTransform.visible && update.canvasTransform.facingCamera;
+        }
+        applyCanvasGeometryUpdate(canvas, surfaceEl, update, interactive, lastVisibleAndFacing);
         return;
       }
       if (activeCss3dLayer !== null && update.css3dTransform !== undefined) {
+        lastVisibleAndFacing = update.css3dTransform.visible && update.css3dTransform.facingCamera;
         activeCss3dLayer.updateSurface(surfaceEl, update.css3dTransform, interactive);
       }
     },
     setInteractive(nextInteractive): void {
       interactive = nextInteractive;
-      surfaceEl.style.pointerEvents = interactive ? "auto" : "none";
+      surfaceEl.style.pointerEvents = interactive && lastVisibleAndFacing ? "auto" : "none";
     },
     dispose(): void {
       surfaceEl.removeEventListener("click", onClick);
@@ -201,6 +214,8 @@ export function createHtmlSurfaceHost<TNode extends SurfaceElementLike<TNode> = 
       } else {
         surfaceEl.remove();
       }
+      restoreAdoptedNode?.();
+      restoreAdoptedNode = null;
       ownedCss3dLayer?.dispose();
     },
   };

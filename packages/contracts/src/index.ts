@@ -51,6 +51,8 @@ export {
   type HtmlSurfaceSpec,
   type HtmlSurfaceSpecInput,
   HtmlSurfaceSpecSchema,
+  hasAsciiControlChar,
+  isSafeSurfaceUrl,
 } from "./html-surface";
 export {
   assertGlbUrl,

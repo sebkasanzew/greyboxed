@@ -120,12 +120,39 @@ describe("HtmlSurfacePlane", () => {
     expect(syncCanvasTexture(null, null)).toBe(false);
     expect(syncCanvasTexture({}, {})).toBe(false);
 
-    const drawElementImageToTexture = vi.fn();
-    expect(syncCanvasTexture({ drawElementImageToTexture }, {}, "tex")).toBe(true);
-    expect(drawElementImageToTexture).toHaveBeenCalledTimes(1);
+    const element = { offsetWidth: 640, offsetHeight: 360 };
+    const queueDraw = vi.fn();
+    expect(
+      syncCanvasTexture({ queue: { drawElementImageToTexture: queueDraw } }, element, "gpu-tex"),
+    ).toBe(true);
+    expect(queueDraw).toHaveBeenCalledWith(
+      { source: element },
+      { texture: "gpu-tex", size: { width: 640, height: 360 } },
+    );
 
+    const contextDraw = vi.fn();
+    expect(
+      syncCanvasTexture({ drawElementImageToTexture: contextDraw }, element, "gpu-tex", {
+        width: 320,
+        height: 180,
+      }),
+    ).toBe(true);
+    expect(contextDraw).toHaveBeenCalledWith(
+      { source: element },
+      { texture: "gpu-tex", size: { width: 320, height: 180 } },
+    );
+
+    // WebGL2 uses the 6-argument texElementSubImage2D signature (no format/type args).
     const texElementSubImage2D = vi.fn();
-    expect(syncCanvasTexture({ texElementSubImage2D }, {})).toBe(true);
+    expect(syncCanvasTexture({ texElementSubImage2D }, element)).toBe(true);
+    expect(texElementSubImage2D).toHaveBeenCalledWith(0x0de1, 0, 0, 0, element, {
+      width: 640,
+      height: 360,
+    });
+    expect(texElementSubImage2D.mock.calls[0]).toHaveLength(6);
+
+    // Gracefully no-op when size metadata is unavailable.
+    expect(syncCanvasTexture({ texElementSubImage2D }, {})).toBe(false);
     expect(texElementSubImage2D).toHaveBeenCalledTimes(1);
   });
 });

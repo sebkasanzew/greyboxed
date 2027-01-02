@@ -1,109 +1,8 @@
 import { type HtmlSurfaceSpec, vec3Meters } from "@greyboxed/contracts";
 import { describe, expect, it, vi } from "vitest";
-import type {
-  SurfaceDocumentLike,
-  SurfaceElementLike,
-  SurfaceStyleLike,
-} from "../src/html-surface/css3d";
 import { createHtmlSurfaceHost } from "../src/html-surface/host";
 import type { DrawableCanvasLike } from "../src/html-surface/mode";
-
-function createStyle(): SurfaceStyleLike {
-  return {
-    position: "",
-    inset: "",
-    left: "",
-    top: "",
-    width: "",
-    height: "",
-    overflow: "",
-    pointerEvents: "",
-    transformStyle: "",
-    transformOrigin: "",
-    backfaceVisibility: "",
-    willChange: "",
-    visibility: "",
-    transform: "",
-    border: "",
-    display: "",
-  };
-}
-
-class FakeElement implements SurfaceElementLike<FakeElement> {
-  readonly children: FakeElement[] = [];
-  readonly attributes = new Map<string, string>();
-  readonly dataset: Record<string, string | undefined> = {};
-  readonly style: SurfaceStyleLike = createStyle();
-  readonly listeners = new Map<string, Set<(event: Event) => void>>();
-  className = "";
-  parent: FakeElement | null = null;
-  readonly ownerDocument: FakeDocument;
-
-  constructor(doc: FakeDocument) {
-    this.ownerDocument = doc;
-  }
-
-  append(...nodes: FakeElement[]): void {
-    for (const node of nodes) {
-      node.parent = this;
-      this.children.push(node);
-    }
-  }
-
-  remove(): void {
-    if (this.parent === null) return;
-    const idx = this.parent.children.indexOf(this);
-    if (idx >= 0) this.parent.children.splice(idx, 1);
-    this.parent = null;
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value);
-  }
-
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
-
-  addEventListener(type: string, handler: (event: Event) => void): void {
-    let set = this.listeners.get(type);
-    if (set === undefined) {
-      set = new Set();
-      this.listeners.set(type, set);
-    }
-    set.add(handler);
-  }
-
-  removeEventListener(type: string, handler: (event: Event) => void): void {
-    this.listeners.get(type)?.delete(handler);
-  }
-
-  dispatch(type: string, event: Event): void {
-    for (const handler of this.listeners.get(type) ?? []) {
-      handler(event);
-    }
-  }
-
-  closest(selector: string): FakeElement | null {
-    if (selector === "[data-surface-action]" && this.attributes.has("data-surface-action")) {
-      return this;
-    }
-    return this.parent?.closest(selector) ?? null;
-  }
-}
-
-class FakeDocument implements SurfaceDocumentLike<FakeElement> {
-  readonly defaultView = { location: { origin: "http://localhost:5173" } };
-  readonly byId = new Map<string, FakeElement>();
-
-  createElement(): FakeElement {
-    return new FakeElement(this);
-  }
-
-  getElementById(id: string): FakeElement | null {
-    return this.byId.get(id) ?? null;
-  }
-}
+import { createFakeDocument, type FakeElement, isFakeElement } from "./fake-surface-dom";
 
 function makeSpec(overrides: Partial<HtmlSurfaceSpec> = {}): HtmlSurfaceSpec {
   return {
@@ -122,7 +21,7 @@ function makeSpec(overrides: Partial<HtmlSurfaceSpec> = {}): HtmlSurfaceSpec {
 
 describe("createHtmlSurfaceHost", () => {
   it("mounts drawable HTML-in-Canvas when supported and updates element geometry", () => {
-    const doc = new FakeDocument();
+    const doc = createFakeDocument();
     const root = doc.createElement();
     const canvas: FakeElement & DrawableCanvasLike = doc.createElement();
     const content = doc.createElement();
@@ -165,7 +64,7 @@ describe("createHtmlSurfaceHost", () => {
 
     const fakeEvent = new Event("click");
     Object.defineProperty(fakeEvent, "target", { value: content });
-    if (host.element instanceof FakeElement) {
+    if (isFakeElement(host.element)) {
       host.element.dispatch("click", fakeEvent);
     }
     expect(onSurfaceAction).toHaveBeenCalledWith({
@@ -182,7 +81,7 @@ describe("createHtmlSurfaceHost", () => {
   });
 
   it("falls back to camera-synced CSS3D for cross-origin iframes and cleans up on dispose", () => {
-    const doc = new FakeDocument();
+    const doc = createFakeDocument();
     const root = doc.createElement();
     const canvas = doc.createElement();
 
@@ -231,5 +130,101 @@ describe("createHtmlSurfaceHost", () => {
 
     host.dispose();
     expect(root.children).toHaveLength(0);
+  });
+
+  it("restores adopted elementId nodes on dispose so remounting preserves DOM order", () => {
+    const doc = createFakeDocument();
+    const root = doc.createElement();
+    const canvas = doc.createElement();
+    const originParent = doc.createElement();
+    const before = doc.createElement();
+    const content = doc.createElement();
+    const after = doc.createElement();
+    originParent.append(before, content, after);
+    doc.byId.set("screen-content", content);
+
+    const hostA = createHtmlSurfaceHost({
+      root,
+      canvas,
+      spec: makeSpec({ mode: "css3d" }),
+    });
+    expect(originParent.children).toEqual([before, after]);
+    expect(content.parent).toBe(hostA.element);
+
+    hostA.dispose();
+    expect(originParent.children).toEqual([before, content, after]);
+
+    const hostB = createHtmlSurfaceHost({
+      root,
+      canvas,
+      spec: makeSpec({ mode: "css3d" }),
+    });
+    expect(content.parent).toBe(hostB.element);
+    hostB.dispose();
+    expect(originParent.children).toEqual([before, content, after]);
+  });
+
+  it("gates setInteractive(true) on visible && facingCamera in both modes", () => {
+    const doc = createFakeDocument();
+    const root = doc.createElement();
+    const canvas: FakeElement & DrawableCanvasLike = doc.createElement();
+    canvas.updateElementGeometry = vi.fn();
+
+    const canvasHost = createHtmlSurfaceHost({
+      root,
+      canvas,
+      spec: makeSpec(),
+      capabilities: {
+        supported: true,
+        api: "webgl2",
+        hasUpdateElementGeometry: true,
+        hasRequestPaint: false,
+      },
+    });
+    canvasHost.updateTransform({
+      canvasTransform: {
+        visible: true,
+        facingCamera: false,
+        matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+        domMatrixInit: { m11: 1, m22: 1, m33: 1, m44: 1 },
+      },
+    });
+    expect(canvasHost.element.style.pointerEvents).toBe("none");
+    canvasHost.setInteractive(true);
+    expect(canvasHost.element.style.pointerEvents).toBe("none");
+    canvasHost.dispose();
+
+    const cssHost = createHtmlSurfaceHost({
+      root,
+      canvas,
+      spec: makeSpec({ mode: "css3d" }),
+    });
+    cssHost.updateTransform({
+      css3dTransform: {
+        visible: false,
+        facingCamera: true,
+        cssTransform: "matrix3d(1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1)",
+        widthPx: 640,
+        heightPx: 360,
+        fovPx: 700,
+      },
+    });
+    expect(cssHost.element.style.pointerEvents).toBe("none");
+    cssHost.setInteractive(true);
+    expect(cssHost.element.style.pointerEvents).toBe("none");
+    cssHost.dispose();
+  });
+
+  it("uses doc.createElement('template') for inline HTML without relying on global document", () => {
+    const doc = createFakeDocument();
+    const root = doc.createElement();
+    const canvas = doc.createElement();
+    const host = createHtmlSurfaceHost({
+      root,
+      canvas,
+      spec: makeSpec({ source: { kind: "inline", html: "<div>safe</div>" }, mode: "css3d" }),
+    });
+    expect(doc.createdTags).toContain("template");
+    host.dispose();
   });
 });

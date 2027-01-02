@@ -15,6 +15,25 @@ export interface HtmlSurfaceModeResolution {
   readonly fallbackReason?: HtmlSurfaceFallbackReason;
 }
 
+interface WebGpuQueueLike {
+  readonly drawElementImageToTexture?: (
+    source: { readonly source: object },
+    destination: {
+      readonly texture: unknown;
+      readonly size: { readonly width: number; readonly height: number };
+    },
+  ) => void;
+}
+
+interface WebGpuDeviceLike {
+  readonly queue?: WebGpuQueueLike;
+}
+
+interface HtmlInCanvasDetectionOptions {
+  readonly webgpuDevice?: WebGpuDeviceLike | null;
+  readonly queue?: WebGpuQueueLike | null;
+}
+
 export interface DrawableCanvasLike {
   updateElementGeometry?: (
     element: object,
@@ -32,11 +51,13 @@ function hasMethod(target: unknown, key: string): boolean {
 
 /**
  * Detects Chrome 157+ HTML-in-Canvas drawable element support for the active render backend.
+ * For WebGPU, checks `device.queue.drawElementImageToTexture` (plus a context fallback).
  * Returns `supported: false` cleanly in non-Chromium browsers, older Chromium builds, and Node.
  */
 export function detectHtmlInCanvasCapabilities(
   canvas: DrawableCanvasLike | null | undefined,
   backend = "webgl2",
+  options: HtmlInCanvasDetectionOptions = {},
 ): HtmlInCanvasCapabilities {
   if (canvas === null || canvas === undefined) {
     return {
@@ -51,8 +72,12 @@ export function detectHtmlInCanvasCapabilities(
 
   let api: "webgpu" | "webgl2" | "none" = "none";
   if (backend === "webgpu") {
+    const queue = options.queue ?? options.webgpuDevice?.queue;
     const ctx = canvas.getContext?.("webgpu");
-    if (hasMethod(ctx, "drawElementImageToTexture")) {
+    if (
+      hasMethod(queue, "drawElementImageToTexture") ||
+      hasMethod(ctx, "drawElementImageToTexture")
+    ) {
       api = "webgpu";
     }
   } else {

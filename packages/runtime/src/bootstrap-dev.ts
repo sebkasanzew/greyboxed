@@ -11,7 +11,7 @@ import type {
   GreyboxedDevController,
   LevelCatalogEntry,
   MountedWorkbenchHandle,
-  WorkbenchLoader,
+  WorkbenchHostContext,
 } from "./dev-host-types";
 import { GamepadInputSource } from "./gamepad-input";
 import { KeyboardInputSource } from "./keyboard-input";
@@ -80,8 +80,38 @@ interface LazyDevHostHandle {
   dispose(): void;
 }
 
-function mountLazyWorkbench(
-  ctx: Parameters<typeof createLazyDevHost>[0],
+interface LazyDevHostContext<
+  TRoot = HTMLElement,
+  TCanvas = HTMLCanvasElement,
+  TView extends Pick<ThreeRenderViewPort, "setViewMode"> = ThreeRenderViewPort,
+> {
+  readonly root: TRoot;
+  readonly canvas: TCanvas;
+  readonly reticle: { hidden: boolean | string };
+  readonly view: TView;
+  readonly input: { setEnabled(enabled: boolean): void; getActiveSource(): InputSourceKind };
+  readonly runtime: string;
+  readonly levels: readonly LevelCatalogEntry[];
+  readonly replay: ReplayControllerPort;
+  readonly audio: DevAudioBridge;
+  readonly loadWorkbench:
+    | ((
+        host: Omit<WorkbenchHostContext, "root" | "canvas" | "view"> & {
+          readonly root: TRoot;
+          readonly canvas: TCanvas;
+          readonly view: TView;
+        },
+      ) => Promise<MountedWorkbenchHandle>)
+    | undefined;
+  readonly isDisposed: () => boolean;
+  readonly getCurrentLevel: () => LevelConfig;
+  readonly getLastFrame: () => RenderFrame;
+  readonly getViewportSize: () => readonly [number, number];
+  readonly loadLevel: (level: LevelConfigInput) => Promise<LevelConfig>;
+}
+
+function mountLazyWorkbench<TRoot, TCanvas, TView extends Pick<ThreeRenderViewPort, "setViewMode">>(
+  ctx: LazyDevHostContext<TRoot, TCanvas, TView>,
   onMode: (mode: ViewMode) => void,
   onClose: () => void,
 ): Promise<MountedWorkbenchHandle> {
@@ -111,23 +141,11 @@ function mountLazyWorkbench(
   });
 }
 
-export function createLazyDevHost(ctx: {
-  readonly root: HTMLElement;
-  readonly canvas: HTMLCanvasElement;
-  readonly reticle: HTMLElement;
-  readonly view: ThreeRenderViewPort;
-  readonly input: { setEnabled(enabled: boolean): void; getActiveSource(): InputSourceKind };
-  readonly runtime: string;
-  readonly levels: readonly LevelCatalogEntry[];
-  readonly replay: ReplayControllerPort;
-  readonly audio: DevAudioBridge;
-  readonly loadWorkbench: WorkbenchLoader | undefined;
-  readonly isDisposed: () => boolean;
-  readonly getCurrentLevel: () => LevelConfig;
-  readonly getLastFrame: () => RenderFrame;
-  readonly getViewportSize: () => readonly [number, number];
-  readonly loadLevel: (level: LevelConfigInput) => Promise<LevelConfig>;
-}): LazyDevHostHandle {
+export function createLazyDevHost<
+  TRoot = HTMLElement,
+  TCanvas = HTMLCanvasElement,
+  TView extends Pick<ThreeRenderViewPort, "setViewMode"> = ThreeRenderViewPort,
+>(ctx: LazyDevHostContext<TRoot, TCanvas, TView>): LazyDevHostHandle {
   let devOpen = false;
   let devLoading: Promise<void> | null = null;
   let devMode: ViewMode = "playtest";
@@ -146,8 +164,8 @@ export function createLazyDevHost(ctx: {
 
   const open = async (): Promise<void> => {
     if (ctx.isDisposed() || mountedDev !== null || ctx.loadWorkbench === undefined) return;
+    devOpen = true;
     if (devLoading === null) {
-      devOpen = true;
       devLoading = mountLazyWorkbench(
         ctx,
         (mode) => {
@@ -165,6 +183,10 @@ export function createLazyDevHost(ctx: {
           mountedDev = mounted;
           const [width, height] = ctx.getViewportSize();
           mounted.controller.onFrame(ctx.getLastFrame(), width, height);
+        })
+        .catch((error: unknown) => {
+          devOpen = false;
+          throw error;
         })
         .finally(() => {
           devLoading = null;

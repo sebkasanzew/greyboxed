@@ -83,6 +83,78 @@ describe("HtmlSurface contracts", () => {
       }).success,
     ).toBe(false);
 
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "/\\evil.example/app",
+        title: "Backslash Protocol Relative",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "\\evil.example/app",
+        title: "Leading Backslash",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "java\tscript:alert(1)",
+        title: "Tab Bypass",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "java\nscript:alert(1)",
+        title: "Newline Bypass",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "java\rscript:alert(1)",
+        title: "CR Bypass",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.safeParse({
+        kind: "iframe",
+        url: "vbscript:msgbox(1)",
+        title: "VBScript",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      HtmlSurfaceSourceSchema.parse({
+        kind: "iframe",
+        url: "/tv-app.html",
+        title: "Root Relative",
+      }),
+    ).toMatchObject({ kind: "iframe", url: "/tv-app.html" });
+
+    expect(
+      HtmlSurfaceSourceSchema.parse({
+        kind: "iframe",
+        url: "./app.html",
+        title: "Dot Relative",
+      }),
+    ).toMatchObject({ kind: "iframe", url: "./app.html" });
+
+    expect(
+      HtmlSurfaceSourceSchema.parse({
+        kind: "iframe",
+        url: "https://example.com",
+        title: "HTTPS URL",
+      }),
+    ).toMatchObject({ kind: "iframe", url: "https://example.com" });
+
     const base = {
       id: "tv-bad",
       position: { x: 0, y: 1, z: 0 },
