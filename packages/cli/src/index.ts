@@ -11,6 +11,40 @@ export {
   scaffoldApp,
 } from "./commands/scaffold.ts";
 export { resolveScriptCommand, type ScriptCommandSpec } from "./commands/script-commands.ts";
+export {
+  DEFAULT_FROM_VERSION,
+  DEFAULT_PHYSICS_RUNTIME_VERSION,
+  DEFAULT_TO_VERSION,
+  detectGitDirty,
+  findCodemodById,
+  parseSemver,
+  runUpgrade,
+  UPGRADE_CODEMODS,
+} from "./commands/upgrade.ts";
+export { createUnifiedDiff } from "./commands/upgrade-diff.ts";
+export {
+  buildDefaultConfig,
+  type ConfigIdentity,
+  inferConfigIdentity,
+  rewriteUmbrellaImports,
+  transformLegacyConfig,
+  UMBRELLA_IMPORT_MAP,
+} from "./commands/upgrade-transforms.ts";
+export type {
+  CodemodChangeKind,
+  CodemodDefinition,
+  CodemodEvaluation,
+  CodemodFileEdit,
+  CodemodFinding,
+  CodemodScanContext,
+  CodemodSeverity,
+  MigrationStatus,
+  RawFileEdit,
+  UnifiedDiffResult,
+  UpgradeInput,
+  UpgradeMigrationResult,
+  UpgradeReport,
+} from "./commands/upgrade-types.ts";
 export { type RunCliDeps, runCli, runCreateCli } from "./core/dispatch.ts";
 export {
   type CliEvent,

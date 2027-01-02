@@ -17,6 +17,7 @@ import { detectOutputMode } from "./mode.ts";
 import { type CliInvocation, parseCliArgs, parseCreateArgs } from "./parser.ts";
 import { createEventSink, type TuiSinkLoader } from "./reporter.ts";
 import { spawnCommandRunner } from "./runner.ts";
+import { handleUpgrade } from "./upgrade-handler.ts";
 
 export interface RunCliDeps extends HandlerContext {
   readonly stdout: TextOutputStream;
@@ -137,6 +138,7 @@ async function executeInvocation(
   if (invocation.kind === "help") return handleHelp(sink, invocation.commandName, startedAt);
   if (invocation.kind === "version") return handleVersion(sink, startedAt);
   if (invocation.kind === "doctor") return handleDoctor(sink, invocation, deps, startedAt);
+  if (invocation.kind === "upgrade") return handleUpgrade(sink, invocation, deps, startedAt);
   if (invocation.kind === "create") return handleCreate(sink, invocation, deps, startedAt);
   const spec = resolveInvocationSpec(invocation);
   if (!spec) return EXIT_FAILURE;

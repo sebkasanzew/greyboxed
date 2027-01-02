@@ -23,6 +23,7 @@ export const HELP_COMMANDS = [
   { name: "assets", description: `Asset pipeline (${ASSET_ACTIONS.join(" | ")})` },
   { name: "levels", description: `Level pipeline (${LEVEL_ACTIONS.join(" | ")})` },
   { name: "doctor", description: "Check Node, pnpm, config, guardrails, assets, and deps" },
+  { name: "upgrade", description: "Preview or apply deterministic 0.x codemods and audits" },
   { name: "create", description: "Scaffold a minimal thin consumer app" },
 ] as const;
 
@@ -94,4 +95,65 @@ export function tryParse<T extends OptionSpec>(argv: readonly string[], options:
 
 export function parseDryRunFlags(argv: readonly string[]) {
   return tryParse(argv, DRY_RUN_OPTIONS, MAIN_USAGE);
+}
+
+export const UPGRADE_USAGE =
+  "Usage: greyboxed upgrade [--from <ver>] [--to <ver>] [--apply] [--dry-run] [--only <id>] [--cwd <dir>] [--allow-dirty] [--json|--ndjson|--human]";
+
+export interface UpgradeInvocation {
+  readonly kind: "upgrade";
+  readonly fromVersion?: string;
+  readonly toVersion?: string;
+  readonly apply: boolean;
+  readonly dryRun: boolean;
+  readonly only?: string;
+  readonly cwd?: string;
+  readonly allowDirty: boolean;
+}
+
+export function parseUpgradeArgs(argv: readonly string[]):
+  | {
+      readonly ok: true;
+      readonly invocation:
+        | UpgradeInvocation
+        | { readonly kind: "help"; readonly commandName: "upgrade" };
+    }
+  | UsageFailure {
+  const result = tryParse(
+    argv,
+    {
+      ...GLOBAL_OPTIONS,
+      from: { type: "string" },
+      to: { type: "string" },
+      apply: { type: "boolean", default: false },
+      "dry-run": { type: "boolean", default: false },
+      only: { type: "string" },
+      cwd: { type: "string" },
+      "allow-dirty": { type: "boolean", default: false },
+    },
+    UPGRADE_USAGE,
+  );
+  if (!result.ok) return result.failure;
+  const { values, positionals } = result.parsed;
+  if (values.help) return { ok: true, invocation: { kind: "help", commandName: "upgrade" } };
+  if (positionals.length > 0) {
+    return failUsage(`Unexpected argument for upgrade: ${positionals[0]}`, UPGRADE_USAGE);
+  }
+  if (values.apply && values["dry-run"]) {
+    return failUsage("Pass only one of --apply or --dry-run.", UPGRADE_USAGE);
+  }
+  const apply = values.apply;
+  return {
+    ok: true,
+    invocation: {
+      kind: "upgrade",
+      apply,
+      dryRun: !apply,
+      allowDirty: values["allow-dirty"],
+      ...(typeof values.from === "string" ? { fromVersion: values.from } : {}),
+      ...(typeof values.to === "string" ? { toVersion: values.to } : {}),
+      ...(typeof values.only === "string" ? { only: values.only } : {}),
+      ...(typeof values.cwd === "string" ? { cwd: values.cwd } : {}),
+    },
+  };
 }

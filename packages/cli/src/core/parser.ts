@@ -12,7 +12,9 @@ import {
   type LevelAction,
   MAIN_USAGE,
   parseDryRunFlags,
+  parseUpgradeArgs,
   tryParse,
+  type UpgradeInvocation,
 } from "./parser-helpers.ts";
 
 export {
@@ -39,6 +41,7 @@ export type CliInvocation =
   | { readonly kind: "assets"; readonly action: AssetAction; readonly dryRun: boolean }
   | { readonly kind: "levels"; readonly action: LevelAction; readonly dryRun: boolean }
   | { readonly kind: "doctor"; readonly cwd?: string }
+  | UpgradeInvocation
   | {
       readonly kind: "create";
       readonly appName: string;
@@ -201,6 +204,7 @@ const SUBCOMMAND_PARSERS: Record<string, (argv: readonly string[]) => ParseResul
       isLevelAction(action) ? { kind: "levels", action, dryRun } : null,
     ),
   doctor: parseDoctorArgs,
+  upgrade: parseUpgradeArgs,
   create: parseCreateArgs,
 };
 

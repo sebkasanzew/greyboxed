@@ -15,6 +15,7 @@ import {
   HELP_COMMANDS,
   MAIN_USAGE,
 } from "./parser.ts";
+import { UPGRADE_USAGE } from "./parser-helpers.ts";
 import type { CommandRunner } from "./runner.ts";
 import { spawnCommandRunner } from "./runner.ts";
 
@@ -44,7 +45,12 @@ async function detectPnpmVersion(
 }
 
 export function handleHelp(sink: CliEventSink, commandName: string, startedAt: number): ExitCode {
-  const usage = commandName === "create" ? CREATE_USAGE : MAIN_USAGE;
+  const usage =
+    commandName === "create"
+      ? CREATE_USAGE
+      : commandName === "upgrade"
+        ? UPGRADE_USAGE
+        : MAIN_USAGE;
   sink.emit({
     type: "diagnostic",
     severity: "info",
