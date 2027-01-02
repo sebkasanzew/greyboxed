@@ -95,3 +95,9 @@ _Avoid_: Optimized model, bundle asset, final mesh
 **Preview Receipt**:
 A structured telemetry report emitted alongside a multi-angle visual contact sheet recording a model's dimensions, pivot offset, triangle and draw-call counts, helper nodes, and pixel coverage.
 _Avoid_: Inspection report, telemetry dump
+
+## Tooling
+
+**Skill Manifest**:
+A provenance record stored alongside a project's agent skills that tracks which skills are managed by the framework and their last-synced content fingerprints, enabling safe upgrades without overwriting local edits or project-custom skills.
+_Avoid_: Skills lockfile, skills config, checksum dump
