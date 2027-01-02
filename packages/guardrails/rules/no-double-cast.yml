@@ -7,5 +7,8 @@ files:
   - packages/*/tests/**/*.ts
   - packages/contracts/testing/**/*.ts
   - packages/app/e2e/**/*.ts
+  - src/**/*.ts
+  - tests/**/*.ts
+  - e2e/**/*.ts
 rule:
   pattern: $EXPR as unknown as $TYPE

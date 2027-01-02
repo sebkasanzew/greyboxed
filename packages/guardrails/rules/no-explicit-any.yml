@@ -7,6 +7,9 @@ files:
   - packages/*/tests/**/*.ts
   - packages/contracts/testing/**/*.ts
   - packages/app/e2e/**/*.ts
+  - src/**/*.ts
+  - tests/**/*.ts
+  - e2e/**/*.ts
 rule:
   kind: predefined_type
   regex: ^any$

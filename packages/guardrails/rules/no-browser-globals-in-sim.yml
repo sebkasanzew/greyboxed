@@ -1,9 +1,10 @@
 id: no-browser-globals-in-sim
 language: typescript
 severity: error
-message: Browser globals are forbidden in `packages/sim/src/` to preserve headless determinism.
+message: Browser globals are forbidden in simulation sources (`packages/sim/src/` or `src/sim/`) to preserve headless determinism.
 files:
   - packages/sim/src/**/*.ts
+  - src/sim/**/*.ts
 rule:
   any:
     - pattern: window.$P

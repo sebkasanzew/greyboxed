@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const AST_GREP_BIN = join(REPO_ROOT, "node_modules/.bin/ast-grep");
-const HTML_RULE = join(REPO_ROOT, "rules/no-native-select-html.yml");
-const TS_RULE = join(REPO_ROOT, "rules/no-native-select-ts.yml");
+const HTML_RULE = join(REPO_ROOT, "packages/guardrails/rules/no-native-select-html.yml");
+const TS_RULE = join(REPO_ROOT, "packages/guardrails/rules/no-native-select-ts.yml");
 
 function toText(value: unknown): string {
   if (typeof value === "string") return value;
