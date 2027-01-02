@@ -95,3 +95,13 @@ _Avoid_: Optimized model, bundle asset, final mesh
 **Preview Receipt**:
 A structured telemetry report emitted alongside a multi-angle visual contact sheet recording a model's dimensions, pivot offset, triangle and draw-call counts, helper nodes, and pixel coverage.
 _Avoid_: Inspection report, telemetry dump
+
+## Framework
+
+**Framework Config**:
+The validated, project-level declaration (`greyboxed.config.ts`) specifying a downstream app's identity, **Levels**, **Simulation** runtime defaults, rendering backend preference, asset locations, **Dev Workbench** toggle, and guardrail overrides.
+_Avoid_: App settings, engine manifest
+
+**Dev Workbench**:
+The opt-in, lazily mounted developer tooling seam (mode switching, inspection overlays, **Replay** controls, and asset round-tripping) kept separate from the release runtime bundle.
+_Avoid_: Debug HUD, editor core
