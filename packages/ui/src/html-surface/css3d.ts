@@ -49,6 +49,38 @@ export interface Css3dOverlayLayer<TNode extends SurfaceElementLike<TNode> = HTM
 }
 
 /**
+ * Captures a node's current parent and nextSibling so an adopted `elementId` node
+ * can be restored back to its original DOM position on host disposal.
+ */
+export function captureRestorePosition<TNode extends SurfaceElementLike<TNode>>(
+  node: TNode,
+): (() => void) | null {
+  if (typeof Node !== "undefined" && node instanceof Node) {
+    const parent = node.parentNode;
+    const nextSibling = node.nextSibling;
+    if (parent === null) return null;
+    return () => {
+      parent.insertBefore(node, nextSibling);
+    };
+  }
+  const parent: unknown = Reflect.get(node, "parentNode");
+  const nextSibling: unknown = Reflect.get(node, "nextSibling") ?? null;
+  if (
+    typeof parent === "object" &&
+    parent !== null &&
+    typeof Reflect.get(parent, "insertBefore") === "function"
+  ) {
+    const insertBefore: unknown = Reflect.get(parent, "insertBefore");
+    return () => {
+      if (typeof insertBefore === "function") {
+        Reflect.apply(insertBefore, parent, [node, nextSibling]);
+      }
+    };
+  }
+  return null;
+}
+
+/**
  * Creates a camera-synced CSS3D overlay layer used when an **HTML Surface** runs in
  * `"css3d"` mode (cross-origin iframes or browsers without Chrome 157 HTML-in-Canvas).
  */

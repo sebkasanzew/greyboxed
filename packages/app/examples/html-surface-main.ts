@@ -131,7 +131,7 @@ async function main(): Promise<void> {
     pixelWidth: 640,
     pixelHeight: 360,
     source: buildSource("inline"),
-    mode: "auto",
+    mode: "css3d",
     interactive: true,
   });
 
@@ -139,7 +139,7 @@ async function main(): Promise<void> {
   backendBadge.textContent = `backend: ${view.backend}`;
 
   let sourceKind: SourceKind = "inline";
-  let modePref: HtmlSurfaceMode = "auto";
+  let modePref: HtmlSurfaceMode = "css3d";
   let orbitEnabled = false;
   let channelCount = 0;
   let actionCount = 0;
@@ -158,6 +158,10 @@ async function main(): Promise<void> {
       source: buildSource(sourceKind),
       mode: modePref,
     });
+    // The 3D-TV showcase mounts via HtmlSurfaceHost's DOM/CSS3D path rather than
+    // wiring THREE.HTMLTexture directly onto the screen material (even though
+    // three@0.188.0 exports HTMLTexture), keeping inline, same-origin iframe, and
+    // cross-origin iframe modes consistent across browsers and headless CI.
     const host = createHtmlSurfaceHost({
       root: stage,
       canvas,

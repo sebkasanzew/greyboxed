@@ -45,6 +45,23 @@ test("3D-TV HTML Surface showcase renders interactively and switches sources", a
     "src",
     "/examples/tv-app.html",
   );
+  const tvFrame = page.frameLocator("[data-testid='html-surface-iframe-tv-main']");
+  await expect(tvFrame.getByTestId("iframe-ping-count")).toHaveText("Pings: 0");
+  await tvFrame.getByTestId("iframe-ping-btn").click();
+  await expect(tvFrame.getByTestId("iframe-ping-count")).toHaveText("Pings: 1");
+
+  const orbitBtn = page.getByRole("button", { name: "Orbit" });
+  await orbitBtn.click();
+  await expect(orbitBtn).toHaveAttribute("aria-pressed", "true");
+  await page.waitForTimeout(150);
+  await orbitBtn.click();
+  await expect(orbitBtn).toHaveAttribute("aria-pressed", "false");
+
+  await page.getByRole("button", { name: "auto" }).click();
+  await expect(page.getByTestId("surface-mode-badge")).toContainText(
+    /mode: (canvas-texture|css3d)/,
+  );
+  await expect(page.getByTestId("surface-fallback-badge")).toContainText(/fallback:/);
 
   await page.getByRole("button", { name: "Cross-Origin Iframe" }).click();
   await expect(page.getByTestId("surface-mode-badge")).toHaveText("mode: css3d");
