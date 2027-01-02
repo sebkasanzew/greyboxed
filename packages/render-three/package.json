@@ -1,10 +1,35 @@
 {
   "name": "@greyboxed/render-three",
   "version": "0.1.0",
+  "description": "Three.js WebGPU/WebGL2 RenderViewPort adapter for greyboxed.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebkasanzew/greyboxed.git",
+    "directory": "packages/render-three"
+  },
+  "homepage": "https://github.com/sebkasanzew/greyboxed#readme",
+  "bugs": {
+    "url": "https://github.com/sebkasanzew/greyboxed/issues"
+  },
   "private": true,
   "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   },
   "dependencies": {
     "@greyboxed/contracts": "workspace:*",
@@ -13,5 +38,8 @@
   },
   "devDependencies": {
     "@types/three": "0.188.0"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

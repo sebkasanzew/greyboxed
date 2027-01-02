@@ -1,14 +1,41 @@
 {
   "name": "@greyboxed/sim",
   "version": "0.1.0",
+  "description": "Deterministic fixed-timestep 3D simulation core backed by Rapier3D.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebkasanzew/greyboxed.git",
+    "directory": "packages/sim"
+  },
+  "homepage": "https://github.com/sebkasanzew/greyboxed#readme",
+  "bugs": {
+    "url": "https://github.com/sebkasanzew/greyboxed/issues"
+  },
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "access": "public",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
   },
   "dependencies": {
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@greyboxed/contracts": "workspace:*"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }

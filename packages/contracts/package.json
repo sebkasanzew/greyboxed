@@ -1,14 +1,53 @@
 {
   "name": "@greyboxed/contracts",
   "version": "0.1.0",
+  "description": "Shared deterministic types, Zod schemas, unit brands, and engine ports for greyboxed.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebkasanzew/greyboxed.git",
+    "directory": "packages/contracts"
+  },
+  "homepage": "https://github.com/sebkasanzew/greyboxed#readme",
+  "bugs": {
+    "url": "https://github.com/sebkasanzew/greyboxed/issues"
+  },
   "private": true,
   "type": "module",
   "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
     ".": "./src/index.ts",
     "./testing": "./testing/index.ts"
   },
+  "publishConfig": {
+    "access": "public",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./testing": {
+        "types": "./dist/testing.d.ts",
+        "default": "./dist/testing.js"
+      }
+    }
+  },
   "dependencies": {
     "zod": "4.6.7"
+  },
+  "peerDependencies": {
+    "vitest": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
