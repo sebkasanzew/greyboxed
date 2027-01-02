@@ -46,6 +46,8 @@ export default defineConfig({
     "packages/greyboxed/vite.config.ts",
   ],
   ignorePatterns: [".stryker-tmp/**", ".worktrees/**"],
+  // Invoked as a CLI binary by scripts/verify-packages.ts (`pnpm exec attw`).
+  ignoreDependencies: ["@arethetypeswrong/cli"],
   duplication: {
     enabled: true,
     minTokens: 50,
