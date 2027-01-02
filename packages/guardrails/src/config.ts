@@ -128,6 +128,7 @@ export interface GuardrailsConfig {
   readonly overrides: readonly GuardrailOverride[];
 }
 
+/** Error thrown when a guardrails config weakens core thresholds without an acknowledged override. */
 export class GuardrailPolicyError extends Error {
   readonly violations: readonly string[];
 
@@ -214,6 +215,7 @@ function buildResolvedConfig(
   };
 }
 
+/** Parses and validates a {@link GuardrailsConfigInput} against core anti-weakening policy. */
 export function defineGuardrailsConfig(input: GuardrailsConfigInput = {}): GuardrailsConfig {
   const resolved = buildResolvedConfig(GuardrailsConfigInputSchema.parse(input));
   validateNoSilentWeakening({

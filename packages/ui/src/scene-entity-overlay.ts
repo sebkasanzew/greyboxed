@@ -66,6 +66,7 @@ export function deriveInteractiveEntities(level: LevelConfig): readonly EntityBa
   return entities;
 }
 
+/** Projects interactive entity badges over the 3D canvas as accessible `@ui-sdk` buttons. */
 export class SceneEntityOverlay {
   private readonly container: HTMLElement;
   private readonly view: SceneEntityOverlayTarget;

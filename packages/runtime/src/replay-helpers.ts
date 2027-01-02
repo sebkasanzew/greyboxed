@@ -2,7 +2,7 @@ import type { Replay, Seed } from "@greyboxed/contracts";
 
 export const PENDING_REPLAY_STORAGE_KEY = "greyboxed:pending-replay-a";
 
-type ReplayControllerStatus = "idle" | "recording" | "recorded" | "playing";
+export type ReplayControllerStatus = "idle" | "recording" | "recorded" | "playing";
 
 export interface ReplayControllerState {
   readonly status: ReplayControllerStatus;
@@ -27,6 +27,7 @@ export interface ReplayControllerPort {
   getReplayState(): ReplayControllerState;
 }
 
+/** Classifies a dropped JSON file as either `"replay"` or `"level"` by filename or shape. */
 export function classifyDroppedJson(filename: string, rawText: string): "replay" | "level" {
   if (filename.toLowerCase().endsWith(".replay.json")) return "replay";
   try {
@@ -40,6 +41,7 @@ export function classifyDroppedJson(filename: string, rawText: string): "replay"
   return "level";
 }
 
+/** Formats a {@link ReplayControllerState} into a compact human-readable status label. */
 export function formatReplayStatusText(state: ReplayControllerState): string {
   if (state.status === "recording") return `Recording · ${String(state.tickCount)} ticks`;
   if (state.status === "playing") {
@@ -52,6 +54,7 @@ export function formatReplayStatusText(state: ReplayControllerState): string {
   return "Idle";
 }
 
+/** Formats up to three schema validation issues into a concise single-line message. */
 export function formatReplaySchemaError(err: {
   readonly issues: readonly {
     readonly path: readonly PropertyKey[];
@@ -64,6 +67,7 @@ export function formatReplaySchemaError(err: {
     .join("; ");
 }
 
+/** Triggers a browser download of `jsonText` as `filename`. */
 export function downloadJsonText(jsonText: string, filename: string): void {
   const blob = new Blob([jsonText], { type: "application/json" });
   const url = URL.createObjectURL(blob);

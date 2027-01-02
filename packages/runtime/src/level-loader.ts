@@ -6,12 +6,13 @@ import {
   mergeColliderManifestIntoLevel,
 } from "@greyboxed/contracts";
 
-interface LoadRuntimeLevelOptions {
+export interface LoadRuntimeLevelOptions {
   readonly manifestUrl?: string;
   readonly manifestOptional?: boolean;
   readonly fetchFn?: typeof fetch;
 }
 
+/** Parses a base level and optionally merges an external collider manifest JSON over HTTP. */
 export async function loadRuntimeLevel(
   baseLevel: LevelConfigInput,
   options: LoadRuntimeLevelOptions = {},

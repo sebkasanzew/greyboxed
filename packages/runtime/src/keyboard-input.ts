@@ -50,6 +50,7 @@ interface KeyboardInputOptions {
   readonly canMouseLook?: () => boolean;
 }
 
+/** Keyboard and mouse-look {@link InputSource} supporting latched jump, interact, and reset actions. */
 export class KeyboardInputSource implements InputSource {
   private readonly target: InputEventTarget;
   private readonly orientation: LookOrientationState;

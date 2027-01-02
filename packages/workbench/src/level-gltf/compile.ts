@@ -159,6 +159,7 @@ function compileStaticNode(
   };
 }
 
+/** Compiles a glTF-Transform level `Document` into a validated {@link CompiledLevelResult}. */
 export function compileLevelDocument(
   doc: Document,
   options: CompileLevelOptions = {},

@@ -25,7 +25,7 @@ interface RingSlot {
   readonly localSnapshotHash: string;
 }
 
-interface AdvanceFrameOutcome {
+export interface AdvanceFrameOutcome {
   readonly didRollback: boolean;
   readonly rollbackDepth: number;
 }
@@ -34,6 +34,7 @@ interface RollbackSessionOptions {
   readonly now?: () => number;
 }
 
+/** Two-peer rollback netcode simulation session comparing predicted state against an oracle world. */
 export class RollbackSession {
   readonly config: RollbackSessionConfig;
   private readonly now: () => number;

@@ -1,5 +1,13 @@
-export type { RenderBackendPreference, SimRuntimePreference } from "@greyboxed/contracts";
 export {
+  type RenderBackendPreference,
+  RenderBackendPreferenceSchema,
+  type SimRuntimePreference,
+  SimRuntimePreferenceSchema,
+} from "@greyboxed/contracts";
+export {
+  AssetsConfigSchema,
+  BundleBudgetsKbSchema,
+  DevWorkbenchConfigSchema,
   defineConfig,
   GREYBOXED_VERSION,
   type GreyboxedAssetsConfig,
@@ -10,4 +18,6 @@ export {
   type GreyboxedDevWorkbenchConfig,
   type GreyboxedGuardrailsConfig,
   type GreyboxedLevelEntry,
+  GuardrailsConfigSchema,
+  LevelEntrySchema,
 } from "./config";

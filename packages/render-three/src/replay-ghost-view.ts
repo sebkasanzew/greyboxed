@@ -86,6 +86,7 @@ function updateLinePoints(line: Line, points: readonly Vec3Meters[]): void {
   line.visible = points.length >= 2;
 }
 
+/** Three.js scene comparing primary and ghost replay snapshots with trajectory lines. */
 export class ReplayGhostScene {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;
@@ -193,6 +194,7 @@ export class ReplayGhostScene {
   }
 }
 
+/** Creates a renderer-backed handle for inspecting primary vs. ghost replay divergence. */
 export async function createReplayGhostView(
   options: ReplayGhostViewOptions,
 ): Promise<ReplayGhostViewHandle> {

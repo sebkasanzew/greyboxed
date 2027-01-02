@@ -16,6 +16,7 @@ import {
 
 const QUAT_DOT_THRESHOLD = 0.9995;
 
+/** Clamps interpolation factor `alpha` into `[0, 1]`, defaulting non-finite values to `1`. */
 export function clampAlpha(alpha: number): number {
   if (!Number.isFinite(alpha)) {
     return 1;
@@ -29,6 +30,7 @@ export function clampAlpha(alpha: number): number {
   return alpha;
 }
 
+/** Linearly interpolates two {@link Vec3Meters} positions by clamped factor `t`. */
 export function lerpVec3Meters(from: Vec3Meters, to: Vec3Meters, t: number): Vec3Meters {
   const alpha = clampAlpha(t);
   return vec3Meters(
@@ -38,6 +40,7 @@ export function lerpVec3Meters(from: Vec3Meters, to: Vec3Meters, t: number): Vec
   );
 }
 
+/** Linearly interpolates two {@link Vec3MetersPerSecond} velocities by clamped factor `t`. */
 export function lerpVec3Velocity(
   from: Vec3MetersPerSecond,
   to: Vec3MetersPerSecond,
@@ -51,6 +54,7 @@ export function lerpVec3Velocity(
   );
 }
 
+/** Shortest-arc spherical linear interpolation between two unit quaternions. */
 export function slerpQuat(from: Quat, to: Quat, t: number): Quat {
   const alpha = clampAlpha(t);
   let targetX = to.x;
@@ -116,6 +120,7 @@ function interpolateEntity(
   };
 }
 
+/** Interpolates a {@link SnapshotPair} at `rawAlpha` into a {@link RenderFrame}. */
 export function interpolateSnapshots(
   pair: SnapshotPair,
   rawAlpha: number,

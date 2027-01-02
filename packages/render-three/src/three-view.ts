@@ -200,6 +200,7 @@ class ThreeRenderView implements ThreeRenderViewPort {
   }
 }
 
+/** Creates a {@link ThreeRenderViewPort} backed by WebGPU or WebGL2 for the given level. */
 export async function createThreeView(options: ThreeViewOptions): Promise<ThreeRenderViewPort> {
   const renderer = await createRenderer(
     options.canvas,

@@ -35,6 +35,7 @@ export interface TierReport {
   readonly diagnostics: readonly GuardrailDiagnostic[];
 }
 
+/** Runs the requested guardrail tier (`fast`, `full`, or `deep`) and returns an aggregate {@link TierReport}. */
 export async function runGuardrailTier(options: RunGuardrailTierOptions): Promise<TierReport> {
   const startedAt = performance.now();
   const config = options.config ?? defineGuardrailsConfig({});

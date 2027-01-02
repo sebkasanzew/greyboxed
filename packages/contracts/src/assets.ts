@@ -30,6 +30,7 @@ export const PropAssetManifestSchema = z.object({
 
 export type PropAssetManifest = z.output<typeof PropAssetManifestSchema>;
 
+/** Builds a validated {@link LevelPropSpawn} entry from a prop manifest ID. */
 export function createPropSpawnFromManifest(
   manifest: PropAssetManifest,
   propId: string,

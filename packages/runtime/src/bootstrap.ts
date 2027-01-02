@@ -45,6 +45,7 @@ export interface GreyboxedAppHandle {
 
 const noop = (): void => undefined;
 
+/** Bootstraps a playable greyboxed app (canvas, input, audio, simulation bridge, and optional workbench). */
 export async function bootstrapGreyboxedApp(
   root: HTMLElement,
   options: BootstrapGreyboxedAppOptions = {},

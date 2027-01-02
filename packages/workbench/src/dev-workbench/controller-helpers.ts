@@ -13,6 +13,7 @@ function isExternalToolId(value: string | null): value is ExternalToolId {
   return value === "blender" || value === "godot" || value === "ue5";
 }
 
+/** Reads the user's preferred external DCC tool from `localStorage`, defaulting to `"blender"`. */
 export function readPreferredTool(): ExternalToolId {
   try {
     const saved = window.localStorage.getItem(TOOL_STORAGE_KEY);
@@ -43,6 +44,7 @@ function countItems(list: readonly unknown[] | undefined): string {
   return String(list?.length ?? 0);
 }
 
+/** Builds key/value summary stats for a level draft's inspector overview. */
 export function buildLevelStats(draft: LevelConfigInput): readonly (readonly [string, string])[] {
   const spawn = draft.playerSpawn ?? { x: 0, y: 1.5, z: 0 };
   const gravity = String(draft.gravityY ?? -18);
@@ -58,6 +60,7 @@ export function buildLevelStats(draft: LevelConfigInput): readonly (readonly [st
   ];
 }
 
+/** Formats the latest {@link RenderFrame} and runtime metadata into {@link WorkbenchTelemetry}. */
 export function formatTelemetry(
   frame: RenderFrame | null,
   lastEvent: string,

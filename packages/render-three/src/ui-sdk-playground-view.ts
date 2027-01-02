@@ -36,6 +36,7 @@ function isProjectedPointVisible(point: Vector3): boolean {
   );
 }
 
+/** Projects entities, raycasts selection, and controls camera presets for the UI SDK playground. */
 export class PlaygroundSceneInspector {
   private readonly sceneView: ThreeSceneView;
   private readonly raycaster = new Raycaster();

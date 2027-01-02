@@ -24,6 +24,7 @@ function findPackageRoot(startDir: string): string {
   return path.resolve(startDir, "..");
 }
 
+/** Resolves filesystem paths to the packaged guardrails presets and ast-grep rules. */
 export function resolvePackagedPresetPaths(): PackagedPresetPaths {
   const packageRoot = findPackageRoot(import.meta.dirname);
   return {

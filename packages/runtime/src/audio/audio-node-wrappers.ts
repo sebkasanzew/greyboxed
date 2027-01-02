@@ -15,7 +15,7 @@ export interface RawAudioNode {
   disconnect(): void;
 }
 
-type RawEndedNode = RawAudioNode & {
+export type RawEndedNode = RawAudioNode & {
   addEventListener(
     type: "ended",
     listener: () => void,

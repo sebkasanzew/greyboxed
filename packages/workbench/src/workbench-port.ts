@@ -6,14 +6,14 @@ import type { InspectedEntityKind } from "./playground-editor-state";
 
 export type ExternalToolId = "blender" | "godot" | "ue5";
 
-interface OutlinerItemView {
+export interface OutlinerItemView {
   readonly id: string;
   readonly kind: InspectedEntityKind;
   readonly badge: string;
   readonly gltfName: string;
 }
 
-interface InspectedEntityView {
+export interface InspectedEntityView {
   readonly id: string;
   readonly kind: InspectedEntityKind;
   readonly category: string;

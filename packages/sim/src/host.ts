@@ -23,6 +23,7 @@ function createRecorder(world: SimulationWorld): ReplayRecorder {
   });
 }
 
+/** High-level headless host coordinating {@link SimulationWorld}, input queuing, and replay recording. */
 export class SimulationHost {
   private world: SimulationWorld;
   private readonly inputQueue: InputFrameQueue;

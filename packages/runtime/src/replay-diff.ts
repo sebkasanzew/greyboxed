@@ -19,7 +19,7 @@ import {
 } from "@greyboxed/sim";
 import type { ReplayTimelineSession } from "./replay-session";
 
-interface TickComparison {
+export interface TickComparison {
   readonly tick: number;
   readonly hashA: string;
   readonly hashB: string;
@@ -46,7 +46,7 @@ export interface ReplayComparison {
   entityDeltasAt(targetTick: number): readonly EntityDelta[];
 }
 
-interface DemoReplayPair {
+export interface DemoReplayPair {
   readonly baseline: Replay;
   readonly candidate: Replay;
 }
@@ -109,6 +109,7 @@ function computeEntityDeltas(snapA: SimulationSnapshot, snapB: SimulationSnapsho
   return ids.map((id) => buildOneEntityDelta(id, mapA.get(id), mapB.get(id)));
 }
 
+/** Compares two {@link ReplayTimelineSession} timelines tick-by-tick and reports divergence. */
 export function compareReplays(
   baseline: ReplayTimelineSession,
   candidate: ReplayTimelineSession,
@@ -159,6 +160,7 @@ function buildDemoIntent(frameTick: number, perturbed: boolean): PlayerIntentInp
   return { ...EMPTY_INTENT, moveX: 0.5, moveZ: -0.75, jump: frameTick === 84 };
 }
 
+/** Generates a baseline and perturbed pair of demo replays that diverge at tick 75. */
 export function createDemoReplays(): DemoReplayPair {
   const header = {
     seed: DEFAULT_SEED,

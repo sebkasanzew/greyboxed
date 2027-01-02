@@ -118,7 +118,7 @@ export type RenderBackendPreference = z.output<typeof RenderBackendPreferenceSch
 export const SimRuntimePreferenceSchema = z.enum(["local", "worker"]);
 export type SimRuntimePreference = z.output<typeof SimRuntimePreferenceSchema>;
 
-const ClientEnvSchema = z
+export const ClientEnvSchema = z
   .object({
     VITE_GAME_DEBUG: BooleanEnvSchema,
     VITE_RENDER_BACKEND: RenderBackendPreferenceSchema.default("auto"),
@@ -134,6 +134,7 @@ const ClientEnvSchema = z
 
 export type ClientEnv = z.output<typeof ClientEnvSchema>;
 
+/** Parses and validates browser client environment variables using {@link ClientEnvSchema}. */
 export function parseClientEnv(raw: Readonly<Record<string, unknown>>): ClientEnv {
   return ClientEnvSchema.parse({
     VITE_GAME_DEBUG: raw["VITE_GAME_DEBUG"],

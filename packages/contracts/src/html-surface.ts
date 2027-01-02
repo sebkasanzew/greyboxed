@@ -10,6 +10,7 @@ const URL_PARSE_BASE = "https://example.invalid";
 // browsers always expose the WHATWG URL constructor globally.
 declare const URL: new (input: string, base?: string) => { readonly protocol: string };
 
+/** Returns true if `value` contains any ASCII C0 control character or DEL (`0x7f`). */
 export function hasAsciiControlChar(value: string): boolean {
   for (let i = 0; i < value.length; i += 1) {
     const code = value.charCodeAt(i);

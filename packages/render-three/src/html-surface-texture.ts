@@ -1,9 +1,9 @@
-interface HtmlInCanvasSize {
+export interface HtmlInCanvasSize {
   readonly width: number;
   readonly height: number;
 }
 
-interface HtmlInCanvasQueueLike {
+export interface HtmlInCanvasQueueLike {
   drawElementImageToTexture?(
     source: { readonly source: object },
     destination: { readonly texture: unknown; readonly size: HtmlInCanvasSize },

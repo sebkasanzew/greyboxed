@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DEFAULT_GRAVITY_Y, LEVEL_GROUND_HALF_EXTENT, PLAYER_SPAWN_Y } from "./constants";
 import { entityId, IDENTITY_QUAT, meters, vec3Meters } from "./units";
 
+/** Asserts that `url` points to a `.glb` asset (ignoring query and hash fragments). */
 export function assertGlbUrl(url: string): string {
   const cleanUrl = url.split("?")[0]?.split("#")[0] ?? "";
   if (!cleanUrl.toLowerCase().endsWith(".glb")) {
@@ -190,6 +191,7 @@ export const LevelColliderManifestSchema = z.object({
 
 export type LevelColliderManifest = z.output<typeof LevelColliderManifestSchema>;
 
+/** Returns a new {@link LevelConfig} with static objects and optional spawn merged from a collider manifest. */
 export function mergeColliderManifestIntoLevel(
   base: LevelConfig,
   manifest: LevelColliderManifest,

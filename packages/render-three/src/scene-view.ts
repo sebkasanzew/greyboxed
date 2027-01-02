@@ -38,6 +38,7 @@ const DEFAULT_TELEMETRY: SceneRenderTelemetry = {
   framebuffer: null,
 };
 
+/** Manages the Three.js scene graph, lighting, entity visuals, and camera rig for a level. */
 export class ThreeSceneView {
   readonly scene: Scene;
   readonly camera: PerspectiveCamera;

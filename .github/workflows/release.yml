@@ -31,6 +31,9 @@ jobs:
           node-version-file: ".node-version"
           cache: pnpm
           registry-url: "https://registry.npmjs.org"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: "2.x"
       - name: Verify npm CLI supports OIDC Trusted Publishing (>= 11.5.1)
         run: |
           NPM_VERSION="$(npm --version)"

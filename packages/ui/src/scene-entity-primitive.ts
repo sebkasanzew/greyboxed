@@ -23,11 +23,12 @@ export interface SceneEntityElement extends HTMLElement {
   };
 }
 
-interface EventDetailLike {
+export interface EventDetailLike {
   readonly value?: unknown;
   readonly source?: unknown;
 }
 
+/** Extracts the object `detail` payload from a `CustomEvent`, defaulting to `{}`. */
 export function readEventDetail(event: Event): EventDetailLike {
   if (event instanceof CustomEvent && typeof event.detail === "object" && event.detail !== null) {
     return event.detail;
@@ -35,6 +36,7 @@ export function readEventDetail(event: Event): EventDetailLike {
   return {};
 }
 
+/** Reads the `source` field from an event detail object, defaulting to `"programmatic"`. */
 export function readEventSource(detail: EventDetailLike): string {
   return typeof detail.source === "string" ? detail.source : "programmatic";
 }
@@ -82,6 +84,7 @@ const sceneEntityPrimitive = definePrimitive({
 
 let primitiveRegistered = false;
 
+/** Registers the `<gb-scene-entity>` `@ui-sdk` custom element once per page. */
 export function registerSceneEntityElement(): void {
   if (primitiveRegistered) {
     return;
@@ -99,6 +102,7 @@ export function registerSceneEntityElement(): void {
 
 let elementsReady: Promise<void> | undefined;
 
+/** Lazily registers shared `@ui-sdk/web` custom elements and `<gb-scene-entity>`. */
 export function registerUiSdkElements(): Promise<void> {
   if (elementsReady === undefined) {
     elementsReady = Promise.all([
@@ -112,6 +116,7 @@ export function registerUiSdkElements(): Promise<void> {
   return elementsReady;
 }
 
+/** Type guard checking whether an element is a registered `<gb-scene-entity>` instance. */
 export function isSceneEntityElement(value: Element | null): value is SceneEntityElement {
   return value !== null && value.tagName.toLowerCase() === "gb-scene-entity" && "api" in value;
 }

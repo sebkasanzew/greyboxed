@@ -17,10 +17,10 @@ type InputStatic = LevelConfigInput["staticObjects"][number];
 type InputTrigger = NonNullable<LevelConfigInput["triggerVolumes"]>[number];
 type InputPlatform = NonNullable<LevelConfigInput["kinematicPlatforms"]>[number];
 type InputProp = LevelConfigInput["props"][number];
-type Vec3Like = { readonly x: number; readonly y: number; readonly z: number };
-type KvPair = readonly [string, string];
+export type Vec3Like = { readonly x: number; readonly y: number; readonly z: number };
+export type KvPair = readonly [string, string];
 
-interface InspectedEntity {
+export interface InspectedEntity {
   readonly id: string;
   readonly kind: InspectedEntityKind;
   readonly category: string;
@@ -191,6 +191,7 @@ function inspectProp(prop: InputProp): InspectedEntity {
   };
 }
 
+/** Resolves the currently selected entity in an {@link EditorDocumentState} for inspector display. */
 export function resolveInspectedEntity(state: EditorDocumentState): InspectedEntity | null {
   const targetId = state.selectedId;
   if (targetId === null) return null;

@@ -11,6 +11,7 @@ export interface StepResult {
 
 const ACCUMULATOR_EPSILON = 1e-12;
 
+/** Fixed-timestep accumulator converting variable frame deltas into discrete tick counts and alpha. */
 export class FixedTimestepAccumulator {
   private readonly fixedTimestep: number;
   private readonly maxFrameDelta: number;

@@ -3,6 +3,7 @@ import type { Seed } from "@greyboxed/contracts";
 const MULBERRY_INCREMENT = 0x6d2b_79f5;
 const UINT32_MODULO = 4_294_967_296;
 
+/** Deterministic Mulberry32 PRNG supporting snapshot cursor save and restore. */
 export class SeededPrng {
   private state: number;
 

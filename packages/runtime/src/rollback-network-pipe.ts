@@ -30,6 +30,7 @@ export interface RollbackMetrics {
   readonly packetsInFlight: number;
 }
 
+/** Returns true when two {@link PlayerIntent} objects are field-for-field equal. */
 export function intentsEqual(a: PlayerIntent, b: PlayerIntent): boolean {
   return (
     a.moveX === b.moveX &&
@@ -42,6 +43,7 @@ export function intentsEqual(a: PlayerIntent, b: PlayerIntent): boolean {
   );
 }
 
+/** Returns the maximum Euclidean entity position error (meters) between two snapshots. */
 export function maxSnapshotPositionError(a: SimulationSnapshot, b: SimulationSnapshot): number {
   let maxErr = 0;
   const count = Math.min(a.entities.length, b.entities.length);
