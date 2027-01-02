@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../src/core/dispatch.ts";
 import { detectOutputMode, hasAnsiEscape } from "../src/core/mode.ts";
@@ -177,5 +180,54 @@ describe("dual-mode zero-ANSI JSON execution", () => {
     const parsed = asRecord(raw);
     expect(parsed["ok"]).toBe(true);
     expect(parsed["command"]).toBe("help");
+  });
+
+  it("uses detected package manager for thin consumer dry-run commands", async () => {
+    const consumerDir = mkdtempSync(path.join(tmpdir(), "greyboxed-consumer-dry-"));
+    try {
+      writeFileSync(path.join(consumerDir, "greyboxed.config.ts"), "export default {};\n", "utf8");
+      writeFileSync(path.join(consumerDir, "package-lock.json"), "{}\n", "utf8");
+      const stdout = createMemoryStream();
+      const stderr = createMemoryStream();
+      const exitCode = await runCli(["check", "--full", "--dry-run", "--json"], {
+        stdout,
+        stderr,
+        env: {},
+        cwd: consumerDir,
+        isTTY: false,
+      });
+      expect(exitCode).toBe(0);
+      const parsed = asRecord(stdout.read());
+      const summary = parsed["summary"];
+      const data =
+        typeof summary === "object" && summary !== null ? Reflect.get(summary, "data") : undefined;
+      expect(data).toEqual({
+        dryRun: true,
+        command: "npx",
+        args: ["greyboxed", "check", "--full"],
+      });
+
+      const bunStdout = createMemoryStream();
+      const bunCode = await runCli(["build", "--dry-run", "--json"], {
+        stdout: bunStdout,
+        stderr: createMemoryStream(),
+        env: { npm_config_user_agent: "bun/1.2.0" },
+        cwd: consumerDir,
+        isTTY: false,
+      });
+      expect(bunCode).toBe(0);
+      const bunSummary = asRecord(bunStdout.read())["summary"];
+      const bunData =
+        typeof bunSummary === "object" && bunSummary !== null
+          ? Reflect.get(bunSummary, "data")
+          : undefined;
+      expect(bunData).toEqual({
+        dryRun: true,
+        command: "bunx",
+        args: ["greyboxed", "build"],
+      });
+    } finally {
+      rmSync(consumerDir, { recursive: true, force: true });
+    }
   });
 });

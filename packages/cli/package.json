@@ -10,6 +10,7 @@
   },
   "bin": {
     "greyboxed": "./dist/bin/greyboxed.js",
+    "gb": "./dist/bin/greyboxed.js",
     "create-greyboxed": "./dist/bin/create-greyboxed.js"
   },
   "exports": {

@@ -38,7 +38,9 @@ describe("buildPublishPackageJson", () => {
     expect(pkg["license"]).toBe("MIT");
     expect(expectRecord(pkg["repository"], "repository")["url"]).toBe(REPOSITORY_URL);
     expect(expectRecord(pkg["publishConfig"], "publishConfig")["access"]).toBe("public");
-    expect(expectRecord(pkg["bin"], "bin")["greyboxed"]).toBe("./dist/bin/greyboxed.js");
+    const binMap = expectRecord(pkg["bin"], "bin");
+    expect(binMap["greyboxed"]).toBe("./dist/bin/greyboxed.js");
+    expect(binMap["gb"]).toBe("./dist/bin/greyboxed.js");
     expect(pkg["files"]).toEqual(["dist", "presets", "rules", "sgconfig.yml", "skills", "docs"]);
 
     const exportsMap = expectRecord(pkg["exports"], "exports");
