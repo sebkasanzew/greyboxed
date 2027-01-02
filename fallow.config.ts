@@ -1,7 +1,7 @@
 import { defineConfig } from "fallow/config";
 
 export default defineConfig({
-  entry: ["packages/app/src/bridge/simulation.worker.ts"],
+  entry: ["packages/app/src/bridge/simulation.worker.ts", "packages/guardrails/src/cli.ts"],
   supportEntry: [
     "fallow.config.ts",
     "scripts/*.ts",
@@ -89,6 +89,16 @@ export default defineConfig({
         patterns: ["packages/app/src/**"],
       },
       {
+        name: "guardrails",
+        patterns: ["packages/guardrails/src/**"],
+        publicFiles: [
+          "packages/guardrails/src/index.ts",
+          "packages/guardrails/src/presets/fallow.ts",
+          "packages/guardrails/src/presets/vitest.ts",
+          "packages/guardrails/src/cli.ts",
+        ],
+      },
+      {
         name: "examples",
         patterns: ["packages/app/examples/**"],
       },
@@ -113,6 +123,7 @@ export default defineConfig({
     ],
     rules: [
       { from: "contracts", allow: [] },
+      { from: "guardrails", allow: [] },
       { from: "sim", allow: ["contracts"] },
       { from: "render-three", allow: ["contracts"] },
       {

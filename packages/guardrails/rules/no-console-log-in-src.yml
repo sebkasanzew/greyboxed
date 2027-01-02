@@ -4,5 +4,6 @@ severity: error
 message: "`console.log` is forbidden in package sources. Use `createLogger` with an explicit debug flag."
 files:
   - packages/*/src/**/*.ts
+  - src/**/*.ts
 rule:
   pattern: console.log($$$ARGS)
