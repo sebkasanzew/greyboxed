@@ -1,3 +1,4 @@
+import { intentsEqual, maxSnapshotPositionError, RollbackSession } from "@greyboxed/runtime";
 import { ARENA_HALF_EXTENT } from "@greyboxed/sim";
 import { describe, expect, it } from "vitest";
 import {
@@ -6,7 +7,6 @@ import {
   runSingleRollbackCase,
   sampleDuelBots,
 } from "../examples/rollback-duel-bots";
-import { intentsEqual, maxSnapshotPositionError, RollbackSession } from "../src/rollback-session";
 
 describe("RollbackSession", () => {
   it("achieves zero desyncs across 60/120/200ms RTT with jitter and measurable rollbacks", async () => {

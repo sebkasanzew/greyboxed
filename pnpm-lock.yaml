@@ -263,9 +263,18 @@ importers:
       '@greyboxed/render-three':
         specifier: workspace:*
         version: link:../render-three
+      '@greyboxed/runtime':
+        specifier: workspace:*
+        version: link:../runtime
       '@greyboxed/sim':
         specifier: workspace:*
         version: link:../sim
+      '@greyboxed/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@greyboxed/workbench':
+        specifier: workspace:*
+        version: link:../workbench
       '@ui-sdk/core':
         specifier: 0.1.0-beta.26
         version: 0.1.0-beta.26
@@ -299,6 +308,22 @@ importers:
         specifier: 0.188.0
         version: 0.188.0
 
+  packages/runtime:
+    dependencies:
+      '@greyboxed/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@greyboxed/render-three':
+        specifier: workspace:*
+        version: link:../render-three
+      '@greyboxed/sim':
+        specifier: workspace:*
+        version: link:../sim
+    devDependencies:
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@26.6.12)
+
   packages/sim:
     dependencies:
       '@dimforge/rapier3d-deterministic-compat':
@@ -307,6 +332,49 @@ importers:
       '@greyboxed/contracts':
         specifier: workspace:*
         version: link:../contracts
+
+  packages/ui:
+    dependencies:
+      '@greyboxed/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@greyboxed/render-three':
+        specifier: workspace:*
+        version: link:../render-three
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
+      '@ui-sdk/web':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)
+
+  packages/workbench:
+    dependencies:
+      '@gltf-transform/core':
+        specifier: 4.5.1
+        version: 4.5.1
+      '@greyboxed/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@greyboxed/render-three':
+        specifier: workspace:*
+        version: link:../render-three
+      '@greyboxed/runtime':
+        specifier: workspace:*
+        version: link:../runtime
+      '@greyboxed/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@ui-sdk/core':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26
+      '@ui-sdk/web':
+        specifier: 0.1.0-beta.26
+        version: 0.1.0-beta.26(@ui-sdk/core@0.1.0-beta.26)
+    devDependencies:
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@26.6.12)
 
 packages:
 

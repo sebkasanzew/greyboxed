@@ -1,6 +1,6 @@
 import type { CameraPreset } from "@greyboxed/render-three";
-import type { AppUiAgent } from "../src/ui/agent-bridge";
-import { readEventDetail, readEventSource } from "../src/ui/scene-entity-primitive";
+import type { AppUiAgent } from "@greyboxed/ui";
+import { readEventDetail, readEventSource } from "@greyboxed/ui";
 import { formatSnapshotSummary, runPlaygroundAgentDemo } from "./ui-sdk-agent";
 
 interface PlaygroundHudCallbacks {

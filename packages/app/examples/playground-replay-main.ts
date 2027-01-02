@@ -4,7 +4,7 @@ import {
   createDemoReplays,
   type ReplayComparison,
   ReplayTimelineSession,
-} from "../src/replay-session";
+} from "@greyboxed/runtime";
 import {
   bootInitialReplaySessions,
   computeReplayMaxTick,

@@ -53,7 +53,7 @@ async function main(): Promise<void> {
   if (outPath === undefined) throw new Error(USAGE);
 
   const level = await resolveLevelSource(source);
-  const { exportLevelDocument } = await import("../packages/app/src/level-gltf/export.ts");
+  const { exportLevelDocument } = await import("../packages/workbench/src/level-gltf/export.ts");
   const doc = exportLevelDocument(level);
   const bytes = await new NodeIO().writeBinary(doc);
 

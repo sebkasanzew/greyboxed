@@ -1,4 +1,4 @@
-@import "../src/dev-workbench/tokens.css";
+@import "@greyboxed/workbench/tokens.css";
 
 :root {
   --gb-ghost: #e879f9;

@@ -1,0 +1,206 @@
+import type { DevWorkbenchUiHandle, WorkbenchActions, WorkbenchSnapshot } from "../workbench-port";
+import { createGlbModals } from "./dcc-guide-content";
+import { createHidableIsland } from "./hidable-island";
+import { createDocSyncer, createTelemetryNodes, formatLintBadge } from "./inspector-panels";
+import { createLevelAndModeControls, createWorkbenchRail } from "./mode-control";
+import { createRailPopoverShell } from "./popover-helpers";
+import { createReplayPopover } from "./replay-popover";
+import { createCloseButton, el } from "./ui-helpers";
+
+interface SchemaViewState {
+  readonly dotClass: string;
+  readonly showChip: boolean;
+  readonly chipText: string;
+  readonly ariaLabel: string;
+  readonly errorText: string;
+}
+
+function deriveSchemaViewState(snapshot: WorkbenchSnapshot): SchemaViewState {
+  const lint = formatLintBadge(snapshot.lintFindings);
+  const errorText = snapshot.schemaError ?? "";
+  if (!snapshot.schemaValid) {
+    return {
+      dotClass: "gb-dot gb-dot-err",
+      showChip: true,
+      chipText: "ERR",
+      ariaLabel: `Schema invalid: ${errorText || "error"}`,
+      errorText,
+    };
+  }
+  return {
+    dotClass: lint.dotClass,
+    showChip: snapshot.lintFindings.length > 0,
+    chipText: lint.compactText,
+    ariaLabel: `Schema valid, ${lint.text}`,
+    errorText,
+  };
+}
+
+function createSchemaIndicator(doc: Document): {
+  readonly element: HTMLElement;
+  readonly healthBody: HTMLElement;
+  sync(snapshot: WorkbenchSnapshot): void;
+} {
+  const shell = createRailPopoverShell(doc, {
+    label: "Schema",
+    buttonTestId: "btn-health-popover",
+    contentTestId: "schema-popover-content",
+  });
+  const schemaErrorBanner = el(doc, "div", "gbw-schema-error", undefined, "schema-error-detail");
+  schemaErrorBanner.hidden = true;
+  const healthBody = el(doc, "div", "gb-col");
+  shell.body.append(schemaErrorBanner, healthBody);
+
+  return {
+    element: shell.element,
+    healthBody,
+    sync(snapshot: WorkbenchSnapshot): void {
+      const view = deriveSchemaViewState(snapshot);
+      shell.dot.className = view.dotClass;
+      shell.chip.hidden = !view.showChip;
+      shell.chip.textContent = view.chipText;
+      shell.button.setAttribute("aria-label", view.ariaLabel);
+      schemaErrorBanner.hidden = view.errorText.length === 0;
+      schemaErrorBanner.textContent = view.errorText;
+    },
+  };
+}
+
+function createOutlinerPopover(doc: Document): {
+  readonly element: HTMLElement;
+  readonly outlinerList: HTMLElement;
+} {
+  const pop = doc.createElement("ui-popover");
+  const trig = doc.createElement("ui-popover-trigger");
+  const btn = el(doc, "button", "gb-btn gb-btn-sm", "Outliner", "btn-outliner-popover");
+  btn.type = "button";
+  trig.append(btn);
+  const content = doc.createElement("ui-popover-content");
+  content.setAttribute("hidden", "");
+  const wrap = el(doc, "div", "gb-popover-wide");
+  const outlinerList = el(doc, "div", "gb-entity-list", undefined, "entity-list");
+  wrap.append(el(doc, "div", "gb-section-label", "Scene Outliner"), outlinerList);
+  content.append(wrap);
+  pop.append(trig, content);
+  return { element: pop, outlinerList };
+}
+
+function makeBottomIsland(
+  doc: Document,
+  testId: string,
+  bodyTestId: string,
+  label: string,
+  bodyClassName: string,
+): ReturnType<typeof createHidableIsland> {
+  return createHidableIsland(doc, {
+    edge: "bottom",
+    testId,
+    bodyTestId,
+    label,
+    className: "gbw-bottom-island",
+    bodyClassName,
+  });
+}
+
+/**
+ * Default hybrid `@ui-sdk/web` workbench layout:
+ * top-center minimal hidable pill, left hidable rail with Schema popover,
+ * and bottom-left mode-aware hidable Selected Entity / Playtest Status Bar.
+ */
+export function mountWorkbenchView(
+  container: HTMLElement,
+  initial: WorkbenchSnapshot,
+  actions: WorkbenchActions,
+): DevWorkbenchUiHandle {
+  const doc = container.ownerDocument;
+  const root = el(doc, "div", "gb-workbench-root", undefined, "workbench-root");
+  const modals = createGlbModals(doc, initial, actions);
+  const schema = createSchemaIndicator(doc);
+
+  const topIsland = createHidableIsland(doc, {
+    edge: "top",
+    testId: "toggle-island-top",
+    bodyTestId: "island-top-body",
+    label: "top bar",
+    className: "gbw-top-island",
+    bodyClassName: "gbw-top-pill",
+  });
+  const { levelSelect, modeSeg } = createLevelAndModeControls(doc, initial, actions);
+  topIsland.body.append(
+    levelSelect.element,
+    modeSeg.element,
+    createCloseButton(doc, () => actions.closeWorkbench()),
+  );
+
+  const railControls = createWorkbenchRail(doc, initial, actions, modals);
+  const railIsland = railControls.rail;
+  const replayPopover = createReplayPopover(doc, initial, actions);
+  railIsland.body.append(schema.element, replayPopover.element);
+  const inspectorIsland = makeBottomIsland(
+    doc,
+    "toggle-island-inspector",
+    "island-inspector-body",
+    "selection inspector",
+    "gbw-inspector-body",
+  );
+  const outliner = createOutlinerPopover(doc);
+  const inspectorHead = el(doc, "div", "gb-row-between");
+  inspectorHead.style.width = "100%";
+  inspectorHead.append(el(doc, "span", "gb-section-label", "Selection"), outliner.element);
+  const selectedBody = el(doc, "div", "gb-col", undefined, "selected-body");
+  inspectorIsland.body.append(inspectorHead, selectedBody);
+
+  const statusIsland = makeBottomIsland(
+    doc,
+    "toggle-island-status",
+    "island-status-body",
+    "playtest status bar",
+    "gbw-status-body",
+  );
+  const telemetry = createTelemetryNodes(doc);
+  const backendVal = el(doc, "strong", "gb-mono", initial.telemetry.backend, "telemetry-backend");
+  const backendPair = el(doc, "span", "gb-muted");
+  backendPair.append("Backend ", backendVal);
+  telemetry.element.append(backendPair);
+  statusIsland.body.append(telemetry.element);
+
+  const syncDocs = createDocSyncer(
+    doc,
+    { outlinerList: outliner.outlinerList, selectedBody, healthBody: schema.healthBody },
+    actions,
+  );
+  const sync = (snapshot: WorkbenchSnapshot): void => {
+    const isPlaytest = snapshot.mode === "playtest";
+    inspectorIsland.element.hidden = isPlaytest;
+    statusIsland.element.hidden = !isPlaytest;
+    levelSelect.sync(snapshot.levels, snapshot.levelId);
+    modeSeg.sync(snapshot.mode);
+    railControls.sync(snapshot);
+    schema.sync(snapshot);
+    replayPopover.sync(snapshot);
+    telemetry.sync(snapshot);
+    backendVal.textContent = snapshot.telemetry.backend;
+    modals.sync(snapshot);
+    syncDocs(snapshot);
+  };
+  sync(initial);
+
+  root.append(
+    topIsland.element,
+    railIsland.element,
+    inspectorIsland.element,
+    statusIsland.element,
+    modals.element,
+  );
+  container.append(root);
+  return {
+    update: sync,
+    dispose(): void {
+      topIsland.dispose();
+      railIsland.dispose();
+      inspectorIsland.dispose();
+      statusIsland.dispose();
+      root.remove();
+    },
+  };
+}

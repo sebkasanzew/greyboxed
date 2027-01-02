@@ -1,11 +1,11 @@
 id: no-raw-audio-context
 language: typescript
 severity: error
-message: Construct AudioContext only via `createBrowserAudioContext()` in `packages/app/src/audio/audio-context-like.ts`.
+message: Construct AudioContext only via `createBrowserAudioContext()` in `packages/runtime/src/audio/audio-context-like.ts`.
 files:
   - packages/**/*.ts
 ignores:
-  - packages/app/src/audio/audio-context-like.ts
+  - packages/runtime/src/audio/audio-context-like.ts
 rule:
   any:
     - pattern: new AudioContext($$$ARGS)

@@ -15,26 +15,33 @@ interface AgentActResult {
   readonly error?: { readonly step: number; readonly message: string };
 }
 
-interface UiSdkAgentApi {
-  snapshot(): SnapshotItem[];
-  act(input: {
-    steps: readonly { ref: string; action: string; args?: readonly unknown[] }[];
-  }): Promise<AgentActResult>;
-}
-
-declare global {
-  interface Window {
-    __UI_SDK_AGENT__?: UiSdkAgentApi;
-  }
-}
-
 export function getUiSdkSnapshot(page: Page): Promise<SnapshotItem[]> {
   return page.evaluate(() => {
     const agent = window["__UI_SDK_AGENT__"];
     if (agent === undefined) {
       throw new Error("Missing __UI_SDK_AGENT__");
     }
-    return agent.snapshot();
+    return agent.snapshot().map((item): SnapshotItem => {
+      if (item.label === undefined) {
+        return {
+          ref: item.ref,
+          component: item.component,
+          actions: item.actions,
+          checked: item["checked"],
+          value: item["value"],
+          selected: item["selected"],
+        };
+      }
+      return {
+        ref: item.ref,
+        component: item.component,
+        label: item.label,
+        actions: item.actions,
+        checked: item["checked"],
+        value: item["value"],
+        selected: item["selected"],
+      };
+    });
   });
 }
 
@@ -46,11 +53,18 @@ export function actWithUiSdk(
     readonly args?: readonly unknown[];
   }[],
 ): Promise<AgentActResult> {
-  return page.evaluate((payload) => {
+  return page.evaluate(async (payload) => {
     const agent = window["__UI_SDK_AGENT__"];
     if (agent === undefined) {
       throw new Error("Missing __UI_SDK_AGENT__");
     }
-    return agent.act({ steps: payload });
+    const result = await agent.act({
+      steps: payload.map((step) =>
+        step.args === undefined
+          ? { ref: step.ref, action: step.action }
+          : { ref: step.ref, action: step.action, args: [...step.args] },
+      ),
+    });
+    return result.error === undefined ? { ok: result.ok } : { ok: result.ok, error: result.error };
   }, steps);
 }

@@ -44,6 +44,15 @@ export type {
   SceneDiagnostics,
 } from "./diagnostics";
 export {
+  type HtmlSurfaceMode,
+  HtmlSurfaceModeSchema,
+  type HtmlSurfaceSource,
+  HtmlSurfaceSourceSchema,
+  type HtmlSurfaceSpec,
+  type HtmlSurfaceSpecInput,
+  HtmlSurfaceSpecSchema,
+} from "./html-surface";
+export {
   assertGlbUrl,
   ColliderShapeSchema,
   type ColliderShapeSpec,

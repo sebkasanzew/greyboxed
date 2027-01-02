@@ -7,12 +7,10 @@ import {
   LevelConfigSchema,
   PLAYER_SPAWN_Y,
 } from "@greyboxed/contracts";
+import { compileLevelDocument, diffLevels, exportLevelDocument } from "@greyboxed/workbench";
 import { validateBytes } from "gltf-validator";
 import { describe, expect, it } from "vitest";
 import { EXAMPLE_LEVEL_DEFINITIONS } from "../src/example-levels";
-import { diffLevels } from "../src/level-gltf/compare";
-import { compileLevelDocument } from "../src/level-gltf/compile";
-import { exportLevelDocument } from "../src/level-gltf/export";
 
 const FULL_FEATURE_LEVEL: LevelConfig = LevelConfigSchema.parse({
   id: "full-roundtrip-level",

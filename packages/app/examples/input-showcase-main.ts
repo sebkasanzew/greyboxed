@@ -1,9 +1,14 @@
 import { type PlayerIntent, tick } from "@greyboxed/contracts";
-import { CompositeInputSource } from "../src/composite-input";
-import { GamepadInputSource } from "../src/gamepad-input";
-import { KeyboardInputSource } from "../src/keyboard-input";
-import { LookOrientationState } from "../src/look-orientation";
-import { TouchInputSource } from "../src/touch-input";
+
+void import("@greyboxed/runtime/touch-controls.css");
+
+import {
+  CompositeInputSource,
+  GamepadInputSource,
+  KeyboardInputSource,
+  LookOrientationState,
+  TouchInputSource,
+} from "@greyboxed/runtime";
 
 const DISPLAY_KEYS: readonly (readonly [string, string])[] = [
   ["KeyW", "W"],

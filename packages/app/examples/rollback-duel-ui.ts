@@ -1,5 +1,5 @@
-import type { RollbackMetrics, RollbackSessionConfig } from "../src/rollback-session";
-import { createUiSelect, type UiSelectOption } from "../src/ui/select-control";
+import type { RollbackMetrics, RollbackSessionConfig } from "@greyboxed/runtime";
+import { createUiSelect, type UiSelectOption } from "@greyboxed/ui";
 import type { RollbackVerificationResult } from "./rollback-duel-bots";
 
 const RTT_OPTIONS: readonly UiSelectOption[] = [

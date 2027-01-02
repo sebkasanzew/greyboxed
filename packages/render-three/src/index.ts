@@ -11,6 +11,21 @@ export {
   type PerfTelemetrySnapshot,
   type StatsGlConstructor,
 } from "./dev-perf-monitor";
+export { createTvBezel } from "./html-surface-bezel";
+export {
+  type Css3dSurfaceTransform,
+  type HtmlInCanvasContextLike,
+  HtmlSurfacePlane,
+  type HtmlSurfacePlaneOptions,
+  type SurfaceMatrix16,
+  type SurfaceScreenTransform,
+  syncCanvasTexture,
+} from "./html-surface-plane";
+export {
+  createHtmlSurfaceShowcaseView,
+  type HtmlSurfaceShowcaseView,
+  type HtmlSurfaceShowcaseViewOptions,
+} from "./html-surface-showcase-view";
 export {
   type DebugOverlays,
   type InspectCameraPreset,

@@ -1,8 +1,8 @@
 import { DEFAULT_LEVEL_CONFIG, LevelConfigSchema } from "@greyboxed/contracts";
+import { lintLevelSpatialHealth } from "@greyboxed/workbench";
 import { describe, expect, it } from "vitest";
 import { collectExampleLevels, EXAMPLE_LEVEL_DEFINITIONS } from "../src/example-levels";
 import { LEVEL_CATALOG, LEVEL_CATALOG_ENTRIES } from "../src/level-catalog";
-import { lintLevelSpatialHealth } from "../src/level-spatial-lint";
 
 describe("optional example levels auto-discovery", () => {
   it("returns an empty array when no example modules exist", () => {

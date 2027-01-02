@@ -54,7 +54,7 @@ async function main(): Promise<void> {
 
   const io = new NodeIO();
   const doc = await io.readBinary(bytes);
-  const { compileLevelDocument } = await import("../packages/app/src/level-gltf/compile.ts");
+  const { compileLevelDocument } = await import("../packages/workbench/src/level-gltf/compile.ts");
   const { level, warnings, artDocument } = compileLevelDocument(doc);
 
   const jsonText = `${JSON.stringify(level, null, 2)}\n`;

@@ -1,6 +1,6 @@
 # greyboxed
 
-Agent-first template for 3D browser games: a deterministic **Simulation** is driven tick by tick and observed by a separate view module.
+Agent-first upgradable Web 3D framework for deterministic 3D browser simulations and games.
 
 ## Simulation
 
@@ -69,6 +69,28 @@ _Avoid_: DOM engine, UI-in-3D framework
 **Audio View**:
 The spatial sound output driven by interpolated **Snapshots** and **Simulation Events**: orients the listener from the primary player **Entity**, synthesizes discrete feedback for events, and manages mute state independently of the **Simulation**.
 _Avoid_: Sound engine, audio manager, audio controller
+
+**HTML Surface**:
+An interactive, accessible DOM subtree or embedded webapp mapped onto a 3D surface (such as an in-world screen or 3D-TV) via HTML-in-Canvas or camera-synced CSS3D, receiving mouse, touch, and keyboard input directly and influencing the **Simulation** only through **Input Frames**.
+_Avoid_: 3D iframe, web view, CSS screen
+
+## Framework
+
+**Framework Config**:
+The validated project-level configuration describing a consumer app's **Levels**, runtime defaults, and optional **Dev Workbench** or **Guardrail Preset** wiring.
+_Avoid_: Game settings, build config
+
+**Dev Workbench**:
+The lazily loaded inspection, spatial-lint, replay, audio, and glTF round-trip panel toggled over a running **Simulation** without bloating the default release bundle.
+_Avoid_: Debug menu, editor app
+
+**Guardrail Preset**:
+A reusable bundle of static analysis, architecture boundary, formatting, and AST rules adopted by a consumer project to keep **Simulation** determinism and package seams intact.
+_Avoid_: Lint config, CI template
+
+**Skill Manifest**:
+The machine-readable index of task-scoped agent instructions shipped with the framework so coding agents can load only the guidance relevant to their current task.
+_Avoid_: Agent docs, prompt dump
 
 ## Assets
 
