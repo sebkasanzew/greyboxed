@@ -12,7 +12,10 @@
     "@gltf-transform/core": "4.5.1",
     "@greyboxed/contracts": "workspace:*",
     "@greyboxed/render-three": "workspace:*",
+    "@greyboxed/runtime": "workspace:*",
     "@greyboxed/sim": "workspace:*",
+    "@greyboxed/ui": "workspace:*",
+    "@greyboxed/workbench": "workspace:*",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/web": "0.1.0-beta.26"
   },

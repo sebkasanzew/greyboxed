@@ -12,11 +12,15 @@ import {
   type Vec3Meters,
 } from "@greyboxed/contracts";
 import type { ReplayGhostViewHandle } from "@greyboxed/render-three";
+import {
+  downloadJsonText,
+  type EntityDelta,
+  KeyboardInputSource,
+  PENDING_REPLAY_STORAGE_KEY,
+  type ReplayTimelineSession,
+} from "@greyboxed/runtime";
 import { RAPIER_PHYSICS_RUNTIME, ReplayRecorder, SimulationWorld } from "@greyboxed/sim";
-import { KeyboardInputSource } from "../src/keyboard-input";
-import { BUILTIN_LEVELS } from "../src/playground-editor-state";
-import { downloadJsonText, PENDING_REPLAY_STORAGE_KEY } from "../src/replay-helpers";
-import type { EntityDelta, ReplayTimelineSession } from "../src/replay-session";
+import { LEVEL_CATALOG_ENTRIES } from "../src/level-catalog";
 
 interface ReplaySpikeState {
   readonly tick: number;
@@ -117,7 +121,7 @@ export function extractPlayerPath(snapshots: readonly SimulationSnapshot[]): Vec
 
 export function resolveLevelForReplay(replay: Replay): LevelConfig {
   return (
-    BUILTIN_LEVELS.find((entry) => entry.id === replay.header.levelId)?.level ??
+    LEVEL_CATALOG_ENTRIES.find((entry) => entry.id === replay.header.levelId)?.level ??
     DEFAULT_LEVEL_CONFIG
   );
 }

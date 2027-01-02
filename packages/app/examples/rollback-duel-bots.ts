@@ -1,10 +1,10 @@
 import { type PlayerIntent, radians, type SimulationSnapshot } from "@greyboxed/contracts";
-import { ARENA_HALF_EXTENT } from "@greyboxed/sim";
 import {
   type RollbackMetrics,
   RollbackSession,
   type RollbackSessionConfig,
-} from "../src/rollback-session";
+} from "@greyboxed/runtime";
+import { ARENA_HALF_EXTENT } from "@greyboxed/sim";
 
 interface BotPositions {
   readonly peerAX: number;

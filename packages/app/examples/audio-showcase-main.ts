@@ -1,6 +1,6 @@
 import { vec3Meters } from "@greyboxed/contracts";
-import type { SpatialCueName } from "../src/audio/procedural-voices";
-import { WebAudioView } from "../src/audio/web-audio-view";
+import type { SpatialCueName } from "@greyboxed/runtime";
+import { WebAudioView } from "@greyboxed/runtime";
 
 const CUE_BUTTONS: readonly (readonly [SpatialCueName, string, number, number])[] = [
   ["jump", "Jump", 0, -2],

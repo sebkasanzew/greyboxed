@@ -3,13 +3,16 @@ import {
   interpolateTransformBuffers,
   TRANSFORM_STRIDE,
 } from "@greyboxed/contracts";
+
+void import("@greyboxed/ui/select-control.css");
+
 import type { InstancedPoolView } from "@greyboxed/render-three";
 import {
   createUiSelect,
   ensureUiSelectRegistered,
   type UiSelectHandle,
   type UiSelectOption,
-} from "../src/ui/select-control";
+} from "@greyboxed/ui";
 import type {
   CrowdWorkerCommand,
   CrowdWorkerEvent,

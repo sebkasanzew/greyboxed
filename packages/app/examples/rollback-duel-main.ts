@@ -1,7 +1,9 @@
 import { FIXED_TIMESTEP_SECONDS, MAX_FRAME_DELTA_SECONDS, tick } from "@greyboxed/contracts";
-import { KeyboardInputSource } from "../src/keyboard-input";
-import { RollbackSession } from "../src/rollback-session";
-import { ensureUiSelectRegistered } from "../src/ui/select-control";
+
+void import("@greyboxed/ui/select-control.css");
+
+import { KeyboardInputSource, RollbackSession } from "@greyboxed/runtime";
+import { ensureUiSelectRegistered } from "@greyboxed/ui";
 import {
   createBoundsTracker,
   extractBotPositions,

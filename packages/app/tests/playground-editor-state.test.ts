@@ -7,19 +7,19 @@ import {
   LevelConfigSchema,
   PLAYER_SPAWN_Y,
 } from "@greyboxed/contracts";
-import { describe, expect, it } from "vitest";
-import { resolveInspectedEntity } from "../src/playground-editor-inspect";
 import {
-  BUILTIN_LEVELS,
   collectOutlinerEntries,
   createInitialEditorState,
   evaluateDraft,
   levelToDraft,
   loadBuiltinLevel,
   parseUploadedLevelJson,
+  resolveInspectedEntity,
   SPAWN_NODE_ID,
   selectEntity,
-} from "../src/playground-editor-state";
+} from "@greyboxed/workbench";
+import { describe, expect, it } from "vitest";
+import { LEVEL_CATALOG_ENTRIES } from "../src/level-catalog";
 
 const FIXTURE_LEVEL: LevelConfig = LevelConfigSchema.parse({
   id: "fixture-all-kinds",
@@ -74,10 +74,10 @@ const FIXTURE_LEVEL: LevelConfig = LevelConfigSchema.parse({
 
 describe("read-only playground editor state & inspector", () => {
   it("loads an initial level and switches across every built-in catalog entry", () => {
-    let state = createInitialEditorState();
+    let state = createInitialEditorState(LEVEL_CATALOG_ENTRIES);
     expect(state.schemaValid).toBe(true);
-    expect(BUILTIN_LEVELS[0]?.id).toBe(DEFAULT_LEVEL_CONFIG.id);
-    const courtyardEntry = BUILTIN_LEVELS.find((entry) => entry.id === "courtyard");
+    expect(LEVEL_CATALOG_ENTRIES[0].id).toBe(DEFAULT_LEVEL_CONFIG.id);
+    const courtyardEntry = LEVEL_CATALOG_ENTRIES.find((entry) => entry.id === "courtyard");
     const expectedInitial = courtyardEntry?.level ?? DEFAULT_LEVEL_CONFIG;
     expect(state.draft.id).toBe(expectedInitial.id);
     expect(state.sourceLabel).toBe(`builtin:${expectedInitial.id}`);
@@ -90,27 +90,27 @@ describe("read-only playground editor state & inspector", () => {
       platformCount: expectedInitial.kinematicPlatforms.length,
       propCount: expectedInitial.props.length,
     });
-    for (const entry of BUILTIN_LEVELS) {
-      state = loadBuiltinLevel(state, entry.id);
+    for (const entry of LEVEL_CATALOG_ENTRIES) {
+      state = loadBuiltinLevel(state, entry.id, LEVEL_CATALOG_ENTRIES);
       expect(state.schemaValid).toBe(true);
       expect(state.draft.id).toBe(entry.id);
       expect(state.sourceLabel).toBe(`builtin:${entry.id}`);
     }
 
-    const obstacle = loadBuiltinLevel(state, "input-obstacle-course");
+    const obstacle = loadBuiltinLevel(state, "input-obstacle-course", LEVEL_CATALOG_ENTRIES);
     expect(obstacle.schemaValid).toBe(true);
     expect(obstacle.lintFindings).toEqual([]);
   });
 
   it("includes replay-gauntlet with platforms, triggers, props, and no lint errors", () => {
-    const state = createInitialEditorState();
-    const gauntlet = BUILTIN_LEVELS.find((entry) => entry.id === "replay-gauntlet");
+    const state = createInitialEditorState(LEVEL_CATALOG_ENTRIES);
+    const gauntlet = LEVEL_CATALOG_ENTRIES.find((entry) => entry.id === "replay-gauntlet");
     expect(gauntlet).toBeDefined();
     expect(gauntlet?.level.kinematicPlatforms.length).toBeGreaterThanOrEqual(1);
     expect(gauntlet?.level.triggerVolumes.length).toBeGreaterThanOrEqual(2);
     expect(gauntlet?.level.props.length).toBeGreaterThanOrEqual(2);
     if (gauntlet !== undefined) {
-      const gauntletState = loadBuiltinLevel(state, gauntlet.id);
+      const gauntletState = loadBuiltinLevel(state, gauntlet.id, LEVEL_CATALOG_ENTRIES);
       expect(gauntletState.lintFindings.filter((f) => f.severity === "error")).toEqual([]);
     }
   });

@@ -20,21 +20,13 @@ interface BrowserSceneDiagnostics {
   } | null;
 }
 
-declare global {
-  interface Window {
-    __GREYBOXED_SCENE_DIAGNOSTICS__?: BrowserSceneDiagnostics;
-    __GREYBOXED_DEV__?: {
-      open(): Promise<void>;
-      close(): void;
-      isOpen(): boolean;
-    };
-  }
-}
-
 const PLAYER_ENTITY_ID = "player-1";
 
 async function readDiagnostics(page: Page): Promise<BrowserSceneDiagnostics | undefined> {
-  return page.evaluate(() => window["__GREYBOXED_SCENE_DIAGNOSTICS__"]);
+  return page.evaluate(
+    () =>
+      Reflect.get(window, "__GREYBOXED_SCENE_DIAGNOSTICS__") as BrowserSceneDiagnostics | undefined,
+  );
 }
 
 function isPlayerGroundedInView(d: BrowserSceneDiagnostics): boolean {
@@ -61,7 +53,10 @@ async function verifyExampleLevelHotkeys(page: Page, tickBeforeSwitch: number): 
   await page.evaluate(() => {
     let minTick = Number.POSITIVE_INFINITY;
     const poll = (): void => {
-      const t = window["__GREYBOXED_SCENE_DIAGNOSTICS__"]?.tick;
+      const raw = Reflect.get(window, "__GREYBOXED_SCENE_DIAGNOSTICS__") as
+        | BrowserSceneDiagnostics
+        | undefined;
+      const t = raw?.tick;
       if (typeof t === "number" && t < minTick) {
         minTick = t;
         document.documentElement.dataset["minTickAfterSwitch"] = String(minTick);

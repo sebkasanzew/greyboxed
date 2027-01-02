@@ -1,5 +1,5 @@
 import type { SimulationEvent, Vec3Meters } from "@greyboxed/contracts";
-import type { EntityDelta, ReplayCacheMetrics } from "../src/replay-session";
+import type { EntityDelta, ReplayCacheMetrics } from "@greyboxed/runtime";
 
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
