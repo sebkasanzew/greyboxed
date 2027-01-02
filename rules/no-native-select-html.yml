@@ -1,8 +1,0 @@
-id: no-native-select-html
-language: html
-severity: error
-message: Raw HTML `<select>` is forbidden (native popups break inside `backdrop-filter` glass surfaces and non-fullscreen Zen/Firefox windows). Use `createUiSelect` (`@ui-sdk/web` `<ui-select>`) from `packages/app/src/ui/select-control.ts` instead.
-files:
-  - packages/app/**/*.html
-rule:
-  pattern: <select $$$>$$$</select>

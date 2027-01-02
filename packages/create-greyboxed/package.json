@@ -1,0 +1,36 @@
+{
+  "name": "@sebkas/create-greyboxed",
+  "version": "0.1.0",
+  "description": "Scaffold a minimal thin consumer @sebkas/greyboxed Web 3D application.",
+  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebkasanzew/greyboxed.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "create-greyboxed": "./dist/index.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@greyboxed/cli": "workspace:*"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "name": "@sebkas/greyboxed",
+  "version": "0.1.0",
+  "description": "Upgradable deterministic Web 3D framework with strict contracts, Rapier3D physics, Three.js WebGPU/WebGL2 rendering, runtime, UI, lazy Dev Workbench, CLI, and guardrails.",
+  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sebkasanzew/greyboxed.git"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./contracts": "./src/contracts.ts",
+    "./sim": "./src/sim.ts",
+    "./render-three": "./src/render-three.ts",
+    "./runtime": "./src/runtime.ts",
+    "./ui": "./src/ui.ts",
+    "./workbench": "./src/workbench.ts",
+    "./testing": "./src/testing.ts",
+    "./vite": "./src/vite.ts"
+  },
+  "dependencies": {
+    "@greyboxed/contracts": "workspace:*",
+    "@greyboxed/render-three": "workspace:*",
+    "@greyboxed/runtime": "workspace:*",
+    "@greyboxed/sim": "workspace:*",
+    "@greyboxed/ui": "workspace:*",
+    "@greyboxed/workbench": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}
