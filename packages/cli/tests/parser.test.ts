@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseCliArgs, parseCreateArgs } from "../src/core/parser.ts";
 
@@ -131,5 +133,20 @@ describe("parseCreateArgs", () => {
     const missingName = parseCreateArgs(["--yes"]);
     expect(missingName.ok).toBe(false);
     if (!missingName.ok) expect(missingName.exitCode).toBe(2);
+  });
+});
+
+describe("CLI bin aliases", () => {
+  it("declares gb as an alias for greyboxed in packages/cli/package.json", () => {
+    const pkgPath = path.resolve(import.meta.dirname, "../package.json");
+    const parsed: unknown = JSON.parse(readFileSync(pkgPath, "utf8"));
+    expect(typeof parsed === "object" && parsed !== null).toBe(true);
+    const bin: unknown =
+      typeof parsed === "object" && parsed !== null ? Reflect.get(parsed, "bin") : undefined;
+    expect(bin).toEqual({
+      greyboxed: "./dist/bin/greyboxed.js",
+      gb: "./dist/bin/greyboxed.js",
+      "create-greyboxed": "./dist/bin/create-greyboxed.js",
+    });
   });
 });

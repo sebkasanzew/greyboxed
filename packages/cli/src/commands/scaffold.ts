@@ -25,6 +25,15 @@ export interface ScaffoldReport {
   readonly writtenCount: number;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 function buildPackageJson(appName: string): string {
   return `${JSON.stringify(
     {
@@ -174,7 +183,7 @@ function buildBaseFiles(appName: string, pm: PackageManager): ScaffoldFile[] {
         "  <head>",
         '    <meta charset="UTF-8" />',
         '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
-        `    <title>${appName}</title>`,
+        `    <title>${escapeHtml(appName)}</title>`,
         "  </head>",
         "  <body>",
         '    <main id="app"></main>',

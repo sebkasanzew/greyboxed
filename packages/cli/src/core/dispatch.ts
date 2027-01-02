@@ -1,6 +1,11 @@
 import { handleConsumerCheck } from "../commands/check-consumer.ts";
+import { detectPackageManager } from "../commands/package-manager.ts";
 import { isThinConsumerApp } from "../commands/project-mode.ts";
-import { resolveScriptCommand, type ScriptCommandSpec } from "../commands/script-commands.ts";
+import {
+  resolveConsumerScriptCommand,
+  resolveScriptCommand,
+  type ScriptCommandSpec,
+} from "../commands/script-commands.ts";
 import { handleConsumerVite } from "../commands/vite-consumer.ts";
 import {
   type CliEventSink,
@@ -141,10 +146,20 @@ async function executeConsumerCommand(
   silentLogs: boolean,
 ): Promise<ExitCode | null> {
   if (!isThinConsumerApp(deps.cwd)) return null;
-  if (invocation.kind === "check" && !invocation.dryRun) {
+  if (invocation.kind === "check") {
+    if (invocation.dryRun) {
+      const pm = detectPackageManager(deps.env, deps.cwd);
+      const spec = resolveConsumerScriptCommand("check", pm, { profile: invocation.profile });
+      return executeScript(sink, spec, true, deps, startedAt);
+    }
     return handleConsumerCheck(sink, invocation.profile, deps.cwd, startedAt);
   }
-  if ((invocation.kind === "dev" || invocation.kind === "build") && !invocation.dryRun) {
+  if (invocation.kind === "dev" || invocation.kind === "build") {
+    if (invocation.dryRun) {
+      const pm = detectPackageManager(deps.env, deps.cwd);
+      const spec = resolveConsumerScriptCommand(invocation.kind, pm);
+      return executeScript(sink, spec, true, deps, startedAt);
+    }
     return handleConsumerVite(sink, invocation.kind, deps.cwd, startedAt, silentLogs);
   }
   return null;

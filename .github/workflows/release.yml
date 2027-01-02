@@ -73,6 +73,11 @@ jobs:
           TMP_DIR="$(mktemp -d)"
           trap 'rm -rf "$TMP_DIR"' EXIT
           node scripts/pack-framework-prototype.ts --out "$TMP_DIR"
-          VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/greyboxed/package.json","utf8")).version)')"
-          npm publish "$TMP_DIR/sebkas-greyboxed-${VERSION}.tgz" --access public --provenance
-          npm publish "$TMP_DIR/sebkas-create-greyboxed-${VERSION}.tgz" --access public --provenance
+          GB_VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/greyboxed/package.json","utf8")).version)')"
+          CREATE_VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/create-greyboxed/package.json","utf8")).version)')"
+          if [ "$GB_VERSION" != "$CREATE_VERSION" ]; then
+            echo "Version mismatch: @sebkas/greyboxed=${GB_VERSION}, @sebkas/create-greyboxed=${CREATE_VERSION}" >&2
+            exit 1
+          fi
+          npm publish "$TMP_DIR/sebkas-greyboxed-${GB_VERSION}.tgz" --access public --provenance
+          npm publish "$TMP_DIR/sebkas-create-greyboxed-${CREATE_VERSION}.tgz" --access public --provenance

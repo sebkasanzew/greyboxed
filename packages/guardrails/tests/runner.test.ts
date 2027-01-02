@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import {
   resolvePackagedPresetPaths,
   runGuardrailTier,
 } from "../src/index.js";
+import { runAstGrep } from "../src/runner/checks.js";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../../..");
 const BIN_DIR = join(REPO_ROOT, "node_modules/.bin");
@@ -180,4 +181,29 @@ describe("runGuardrailTier", () => {
       report.diagnostics.some((d) => d.tool === "ast-grep" && d.rule === "no-forbidden-token"),
     ).toBe(true);
   }, 30_000);
+
+  it("fails closed when ast-grep exits non-zero with empty stdout", async () => {
+    const cwd = createBaseConsumer({ "src/main.ts": "export const ok = true;\n" });
+    const fakeBinDir = mkdtempSync(join(tmpdir(), "gb-fake-ast-grep-"));
+    dirs.push(cwd, fakeBinDir);
+    const fakeBin = join(fakeBinDir, "ast-grep");
+    writeFileSync(fakeBin, '#!/bin/sh\necho "sgconfig parse error" >&2\nexit 2\n', "utf8");
+    chmodSync(fakeBin, 0o755);
+
+    const report = await runAstGrep({
+      cwd,
+      binDir: fakeBinDir,
+      config: defineGuardrailsConfig({}),
+    });
+
+    expect(report.status).toBe("fail");
+    expect(report.exitCode).toBe(2);
+    expect(report.diagnosticCount).toBe(1);
+    expect(report.diagnostics[0]).toMatchObject({
+      tool: "ast-grep",
+      rule: "tool-error",
+      severity: "error",
+    });
+    expect(report.diagnostics[0]?.message).toContain("sgconfig parse error");
+  });
 });

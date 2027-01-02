@@ -204,15 +204,25 @@ export async function runAstGrep(ctx: CheckContext): Promise<CheckReport> {
   try {
     const res = await execTool(bin, ["scan", "-c", configPath, "--json=compact"], ctx.cwd);
     const disabled = new Set(ctx.config.disabledRules);
-    const diagnostics = parseAstGrepDiagnostics(res.stdout).filter((d) => !disabled.has(d.rule));
-    const exitCode = diagnostics.length === 0 ? 0 : res.exitCode === 0 ? 1 : res.exitCode;
+    const rawDiagnostics = parseAstGrepDiagnostics(res.stdout);
+    const diagnostics = rawDiagnostics.filter((d) => !disabled.has(d.rule));
+    const allFiltered = rawDiagnostics.length > 0 && diagnostics.length === 0;
+    const exitCode = allFiltered
+      ? 0
+      : diagnostics.length > 0 && res.exitCode === 0
+        ? 1
+        : res.exitCode;
+    const fallbackError = res.stderr.trim() || res.stdout.trim();
     return buildReport(
       "ast-grep",
       exitCode,
       res.durationMs,
       diagnostics,
       "ok",
-      `${diagnostics.length} match(es)`,
+      diagnostics.length > 0
+        ? `${diagnostics.length} match(es)`
+        : fallbackError || `exit ${exitCode}`,
+      fallbackError,
     );
   } finally {
     if (tempDir !== undefined) rmSync(tempDir, { recursive: true, force: true });

@@ -7,12 +7,16 @@ Dual-mode CLI for `greyboxed` (`0.1.0`):
 
 ## Binaries
 
-- `greyboxed dev [--dry-run]`
-- `greyboxed build [--dry-run]`
-- `greyboxed check [--fast|--full|--deep] [--dry-run]`
+Short alias: **`gb`** is equivalent to `greyboxed` for every command (e.g., `gb dev`, `gb check --json`, `gb doctor`).
+
+- `greyboxed dev [--dry-run]` (or `gb dev`)
+- `greyboxed build [--dry-run]` (or `gb build`)
+- `greyboxed check [--fast|--full|--deep] [--dry-run]` (or `gb check`)
 - `greyboxed assets <build|normalize|preview|optimize|validate> [--dry-run]`
 - `greyboxed levels <compile|export> [--dry-run]`
 - `greyboxed doctor [--cwd <path>]`
+- `greyboxed skills <sync|list|status>`
+- `greyboxed upgrade [--apply|--dry-run]`
 - `greyboxed create <app-name> [--dir <path>] [--with-examples] [--yes] [--dry-run]`
 - `create-greyboxed <app-name> [--dir <path>] [--with-examples] [--yes] [--dry-run]`
 

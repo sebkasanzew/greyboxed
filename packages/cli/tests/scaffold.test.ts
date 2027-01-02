@@ -133,4 +133,22 @@ describe("scaffoldApp", () => {
     expect(result.writtenCount).toBe(0);
     expect(existsSync(targetDir)).toBe(false);
   });
+
+  it("escapes HTML entities in index.html title", async () => {
+    const base = await makeTempDir();
+    const targetDir = path.join(base, "escaped-app");
+
+    await scaffoldApp({
+      appName: `<script>alert("x'&")</script>`,
+      targetDir,
+      pm: "npm",
+      withExamples: false,
+      dryRun: false,
+    });
+
+    const html = await readFile(path.join(targetDir, "index.html"), "utf8");
+    expect(html).toContain(
+      "<title>&lt;script&gt;alert(&quot;x&#39;&amp;&quot;)&lt;/script&gt;</title>",
+    );
+  });
 });

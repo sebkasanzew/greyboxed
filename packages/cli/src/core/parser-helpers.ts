@@ -29,7 +29,7 @@ export const HELP_COMMANDS = [
 ] as const;
 
 export const MAIN_USAGE = [
-  "Usage: greyboxed <command> [options]",
+  "Usage: greyboxed <command> [options]  (alias: gb)",
   "",
   "Commands:",
   ...HELP_COMMANDS.map((cmd) => `  ${cmd.name.padEnd(10)} ${cmd.description}`),

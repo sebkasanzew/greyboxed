@@ -81,12 +81,13 @@ npm view @sebkas/greyboxed version dist.tarball repository.url
 npm view @sebkas/create-greyboxed version dist.tarball repository.url
 ```
 
-Test creating a fresh app with any package manager:
+Test creating a fresh app with any package manager (and verify the `gb` short alias for `greyboxed`):
 
 ```bash
 pnpm create @sebkas/greyboxed my-game
 # or: npm create @sebkas/greyboxed@latest my-game
 # or: bun create @sebkas/greyboxed my-game
+cd my-game && pnpm exec gb doctor --json
 ```
 
 Verify on `npmjs.com`:

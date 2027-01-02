@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-import { pathToFileURL } from "node:url";
+import { realpathSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineGuardrailsConfig } from "./config.js";
 import type { GuardrailTier } from "./diagnostics.js";
 import { runGuardrailTier, type TierReport } from "./runner/run-tier.js";
@@ -35,8 +37,16 @@ async function main(argv: readonly string[]): Promise<void> {
   if (!report.ok) process.exitCode = 1;
 }
 
-const isEntrypoint =
-  process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (isEntrypoint) {
+const entryArg = process.argv[1];
+let shouldRun = false;
+if (entryArg !== undefined) {
+  try {
+    shouldRun =
+      realpathSync(path.resolve(entryArg)) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    shouldRun = false;
+  }
+}
+if (shouldRun) {
   await main(process.argv.slice(2));
 }

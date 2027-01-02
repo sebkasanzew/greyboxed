@@ -53,10 +53,12 @@ export async function stageCssExports(repoRoot: string, stageDir: string): Promi
     ),
   ]);
   const distAssets = path.join(stageDir, "dist/assets");
-  const workbenchCssName = (await readdir(distAssets).catch(() => [])).find((f) =>
-    /^workbench-.*\.css$/.test(f),
-  );
-  if (workbenchCssName) {
-    await cp(path.join(distAssets, workbenchCssName), path.join(cssDir, "workbench.css"));
+  const assetFiles = await readdir(distAssets);
+  const workbenchCssName = assetFiles.find((f) => /^workbench-.*\.css$/.test(f));
+  if (workbenchCssName === undefined) {
+    throw new Error(
+      `Missing expected workbench-*.css bundle in ${distAssets} (required for ./workbench/workbench.css export).`,
+    );
   }
+  await cp(path.join(distAssets, workbenchCssName), path.join(cssDir, "workbench.css"));
 }

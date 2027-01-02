@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { type CliEventSink, EXIT_FAILURE, EXIT_OK, type ExitCode } from "../core/events.ts";
@@ -29,10 +30,19 @@ function isViteServerLike(value: unknown): value is ViteServerLike {
   );
 }
 
+function resolveFromConsumer(cwd: string, specifier: string): string | null {
+  const consumerRequire = createRequire(path.join(cwd, "package.json"));
+  try {
+    return consumerRequire.resolve(specifier);
+  } catch {
+    return null;
+  }
+}
+
 async function loadViteApi(cwd: string): Promise<ViteApi> {
-  const viteEntry = path.join(cwd, "node_modules/vite/dist/node/index.js");
-  if (!existsSync(viteEntry)) {
-    throw new Error(`Vite is not installed in ${cwd} (expected ${viteEntry}).`);
+  const viteEntry = resolveFromConsumer(cwd, "vite");
+  if (viteEntry === null) {
+    throw new Error(`Vite is not installed or resolvable from ${cwd}.`);
   }
   const mod: unknown = await import(pathToFileURL(viteEntry).href);
   if (!isRecord(mod)) {
@@ -59,8 +69,8 @@ async function loadViteApi(cwd: string): Promise<ViteApi> {
 }
 
 async function loadDefaultVitePlugin(cwd: string): Promise<unknown[]> {
-  const gbViteEntry = path.join(cwd, "node_modules/@sebkas/greyboxed/dist/vite.js");
-  if (!existsSync(gbViteEntry)) {
+  const gbViteEntry = resolveFromConsumer(cwd, "@sebkas/greyboxed/vite");
+  if (gbViteEntry === null) {
     return [];
   }
   const mod: unknown = await import(pathToFileURL(gbViteEntry).href);

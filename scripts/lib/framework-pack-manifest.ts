@@ -86,6 +86,7 @@ export function buildPublishPackageJson(versions: PublishPackageVersions): Recor
     sideEffects: ["**/*.css"],
     bin: {
       greyboxed: "./dist/bin/greyboxed.js",
+      gb: "./dist/bin/greyboxed.js",
     },
     files: ["dist", "presets", "rules", "sgconfig.yml", "skills", "docs"],
     engines: {
