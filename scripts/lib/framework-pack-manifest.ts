@@ -14,8 +14,8 @@ const FRAMEWORK_SUBPATHS = [
   "vite",
 ] as const;
 
-export const UMBRELLA_PACKAGE_NAME = "@sebkas/greyboxed";
-export const CREATE_PACKAGE_NAME = "@sebkas/create-greyboxed";
+export const UMBRELLA_PACKAGE_NAME = "greyboxed";
+export const CREATE_PACKAGE_NAME = "create-greyboxed";
 export const REPOSITORY_URL = "git+https://github.com/sebkasanzew/greyboxed.git";
 
 export interface PublishPackageVersions {
@@ -124,7 +124,7 @@ export function buildCreatePackageJson(versions: {
   return {
     name: CREATE_PACKAGE_NAME,
     version: versions.version,
-    description: "Scaffold a minimal thin consumer @sebkas/greyboxed Web 3D application.",
+    description: "Scaffold a minimal thin consumer greyboxed Web 3D application.",
     license: "MIT",
     repository: {
       type: "git",

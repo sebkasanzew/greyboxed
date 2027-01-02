@@ -69,7 +69,7 @@ async function loadViteApi(cwd: string): Promise<ViteApi> {
 }
 
 async function loadDefaultVitePlugin(cwd: string): Promise<unknown[]> {
-  const gbViteEntry = resolveFromConsumer(cwd, "@sebkas/greyboxed/vite");
+  const gbViteEntry = resolveFromConsumer(cwd, "greyboxed/vite");
   if (gbViteEntry === null) {
     return [];
   }
@@ -110,7 +110,7 @@ function emitViteFailure(
     status: "fail",
     durationMs: Date.now() - startedAt,
     detail: message.slice(0, 400),
-    remediation: "Ensure vite and @sebkas/greyboxed are installed in node_modules.",
+    remediation: "Ensure vite and greyboxed are installed in node_modules.",
     timestampMs: Date.now(),
   });
   sink.emit({

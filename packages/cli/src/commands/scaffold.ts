@@ -50,7 +50,7 @@ function buildPackageJson(appName: string): string {
         "skills:sync": "greyboxed skills sync",
       },
       dependencies: {
-        "@sebkas/greyboxed": "0.1.0",
+        greyboxed: "0.1.0",
         three: "0.188.0",
         zod: "4.6.7",
       },
@@ -74,10 +74,10 @@ function buildPackageJson(appName: string): string {
 
 function buildMainTs(): string {
   return [
-    'import { bootstrapGreyboxedApp } from "@sebkas/greyboxed/runtime";',
+    'import { bootstrapGreyboxedApp } from "greyboxed/runtime";',
     'import { rollInitialState } from "./sim/rules.ts";',
     "",
-    'void import("@sebkas/greyboxed/runtime/touch-controls.css");',
+    'void import("greyboxed/runtime/touch-controls.css");',
     "",
     'const mount = document.getElementById("app");',
     "if (!mount) {",
@@ -87,8 +87,7 @@ function buildMainTs(): string {
     "const initial = rollInitialState();",
     "await bootstrapGreyboxedApp(mount, {",
     "  seed: initial.seed,",
-    "  loadWorkbench: (host) =>",
-    '    import("@sebkas/greyboxed/workbench").then((mod) => mod.mountDevWorkbench(host)),',
+    '  loadWorkbench: (host) => import("greyboxed/workbench").then((mod) => mod.mountDevWorkbench(host)),',
     "});",
     "",
   ].join("\n");
@@ -96,8 +95,8 @@ function buildMainTs(): string {
 
 function buildSimRulesTs(): string {
   return [
-    'import { DEFAULT_SEED, type Seed, seed } from "@sebkas/greyboxed/contracts";',
-    'import { SeededPrng } from "@sebkas/greyboxed/sim";',
+    'import { DEFAULT_SEED, type Seed, seed } from "greyboxed/contracts";',
+    'import { SeededPrng } from "greyboxed/sim";',
     "",
     "interface InitialRoll {",
     "  readonly seed: Seed;",
@@ -128,7 +127,7 @@ function buildBaseFiles(appName: string, pm: PackageManager): ScaffoldFile[] {
         "allowBuilds:",
         '  "@ast-grep/cli": true',
         "permissions:",
-        '  "@sebkas/greyboxed":',
+        "  greyboxed:",
         "    skills: true",
         "",
       ].join("\n"),
@@ -139,7 +138,7 @@ function buildBaseFiles(appName: string, pm: PackageManager): ScaffoldFile[] {
     {
       relativePath: "greyboxed.config.ts",
       content: [
-        'import { defineConfig } from "@sebkas/greyboxed";',
+        'import { defineConfig } from "greyboxed";',
         "",
         "export default defineConfig({",
         `  id: ${JSON.stringify(appName)},`,
@@ -154,7 +153,7 @@ function buildBaseFiles(appName: string, pm: PackageManager): ScaffoldFile[] {
       relativePath: "tsconfig.json",
       content: `${[
         "{",
-        '  "extends": "@sebkas/greyboxed/guardrails/tsconfig",',
+        '  "extends": "greyboxed/guardrails/tsconfig",',
         '  "compilerOptions": {',
         '    "lib": ["ES2023", "ES2026.TypedArrays", "DOM", "DOM.Iterable"],',
         '    "types": ["node", "vite/client"],',
@@ -169,7 +168,7 @@ function buildBaseFiles(appName: string, pm: PackageManager): ScaffoldFile[] {
       content: `${[
         "{",
         '  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",',
-        '  "extends": ["@sebkas/greyboxed/guardrails/biome"]',
+        '  "extends": ["greyboxed/guardrails/biome"]',
         "}",
       ].join("\n")}\n`,
     },

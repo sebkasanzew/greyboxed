@@ -178,25 +178,9 @@ async function main(): Promise<void> {
   try {
     const frameworkPack = await packFrameworkPrototype(dirs.pack);
     const createPack = await packCreateGreyboxed(dirs.pack);
-    const frameworkCheck = await verifyTarball(
-      frameworkPack,
-      "sebkas-greyboxed",
-      dirs.inspect,
-      repoRoot,
-    );
-    const createCheck = await verifyTarball(
-      createPack,
-      "sebkas-create-greyboxed",
-      dirs.inspect,
-      repoRoot,
-    );
-    const createBin = path.join(
-      dirs.inspect,
-      "sebkas-create-greyboxed",
-      "package",
-      "dist",
-      "index.js",
-    );
+    const frameworkCheck = await verifyTarball(frameworkPack, "greyboxed", dirs.inspect, repoRoot);
+    const createCheck = await verifyTarball(createPack, "create-greyboxed", dirs.inspect, repoRoot);
+    const createBin = path.join(dirs.inspect, "create-greyboxed", "package", "dist", "index.js");
     const pnpmResult = await runPnpmE2e(createBin, frameworkPack.tarballPath, dirs);
     const npmResult = await runNpmSmoke(createBin, frameworkPack.tarballPath, dirs);
     const bunResult = await runBunSmoke(createBin, frameworkPack.tarballPath, dirs);
@@ -206,14 +190,14 @@ async function main(): Promise<void> {
         {
           ok: true,
           tarballs: {
-            "@sebkas/greyboxed": {
+            greyboxed: {
               tarballKb: Number((frameworkPack.tarballBytes / 1024).toFixed(1)),
               unpackedKb: Number((frameworkPack.unpackedBytes / 1024).toFixed(1)),
               fileCount: frameworkPack.fileCount,
               rewrittenDtsFiles: frameworkPack.rewrittenDtsFiles,
               ...frameworkCheck,
             },
-            "@sebkas/create-greyboxed": {
+            "create-greyboxed": {
               tarballKb: Number((createPack.tarballBytes / 1024).toFixed(1)),
               unpackedKb: Number((createPack.unpackedBytes / 1024).toFixed(1)),
               fileCount: createPack.fileCount,

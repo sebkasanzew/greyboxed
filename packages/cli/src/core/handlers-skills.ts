@@ -120,7 +120,7 @@ export async function handleSkills(
       severity: "error",
       code: "skills.source-missing",
       message: report.error,
-      remediation: "Pass --source <dir> or install @sebkas/greyboxed in node_modules.",
+      remediation: "Pass --source <dir> or install greyboxed in node_modules.",
       timestampMs: Date.now(),
     });
     addCount(counts, "fail");

@@ -1,4 +1,4 @@
-# 0014: npm Release Pipeline, `@sebkas/*` Packaging, Release Please, and OIDC Trusted Publishing
+# 0014: npm Release Pipeline, `greyboxed` Org Packaging, Release Please, and OIDC Trusted Publishing
 
 - **Status:** Accepted
 - **Date:** 2027-01-02
@@ -6,10 +6,10 @@
 
 ## Decision
 
-Publish **exactly 2** ESM-only npm packages under the **`@sebkas`** scope on a linked **`0.x`** cadence:
+Publish **exactly 2** unscoped ESM-only npm packages under the free **`greyboxed`** npm org on a linked **`0.x`** cadence:
 
-- **`@sebkas/greyboxed`** (`0.1.0`) — umbrella framework + CLI bin + guardrails + bundled `skills/` + bundled `docs/`
-- **`@sebkas/create-greyboxed`** (`0.1.0`) — standalone thin-consumer scaffolder bin
+- **`greyboxed`** (`0.1.0`) — umbrella framework + CLI bin (`greyboxed` / `gb`) + guardrails + bundled `skills/` + bundled `docs/`
+- **`create-greyboxed`** (`0.1.0`) — standalone thin-consumer scaffolder bin
 
 All internal `@greyboxed/*` workspace packages (`contracts`, `sim`, `render-three`, `ui`, `runtime`, `workbench`, `guardrails`, `cli`, `app`) remain `"private": true` inside `greyboxed-monorepo`.
 
@@ -22,11 +22,11 @@ All internal `@greyboxed/*` workspace packages (`contracts`, `sim`, `render-thre
 ## Considered Options
 
 - **Changesets (`@changesets/cli`):** rejected for `0.1.0` in favor of Release Please driven directly by our already-enforced Conventional Commits hook.
-- **Publishing 6+ individual `@greyboxed/*` packages:** rejected per [ADR 0018](0018-framework-package-topology.md) in favor of the single version-locked `@sebkas/greyboxed` umbrella plus `@sebkas/create-greyboxed`.
+- **Publishing 6+ individual `@greyboxed/*` packages:** rejected per [ADR 0018](0018-framework-package-topology.md) in favor of the single version-locked `greyboxed` umbrella plus `create-greyboxed`.
 - **Long-lived `NPM_TOKEN` secret:** rejected in favor of npm OIDC Trusted Publishing with Sigstore provenance.
 
 ## Consequences
 
-- Downstream apps install and upgrade one framework package (`@sebkas/greyboxed`) with zero version skew.
+- Downstream apps install and upgrade one framework package (`greyboxed`) with zero version skew.
 - `pnpm -r` topological scripts handle monorepo orchestration with no Turborepo overhead.
 - Exact human-only release steps live in [`docs/RELEASE-CHECKLIST.md`](../RELEASE-CHECKLIST.md).

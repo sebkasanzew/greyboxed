@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 describe("scaffoldApp", () => {
-  it("creates a minimal thin consumer app with 10 files for pnpm targeting @sebkas/greyboxed@0.1.0", async () => {
+  it("creates a minimal thin consumer app with 10 files for pnpm targeting greyboxed@0.1.0", async () => {
     const base = await makeTempDir();
     const targetDir = path.join(base, "orbit-runner");
 
@@ -68,7 +68,7 @@ describe("scaffoldApp", () => {
     expect(pkg["name"]).toBe("orbit-runner");
     expect(pkg["type"]).toBe("module");
     const deps = parseObject(JSON.stringify(pkg["dependencies"]));
-    expect(deps["@sebkas/greyboxed"]).toBe("0.1.0");
+    expect(deps["greyboxed"]).toBe("0.1.0");
     expect(deps["three"]).toBe("0.188.0");
     expect(deps["zod"]).toBe("4.6.7");
   });

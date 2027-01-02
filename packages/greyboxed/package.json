@@ -1,5 +1,5 @@
 {
-  "name": "@sebkas/greyboxed",
+  "name": "greyboxed",
   "version": "0.1.0",
   "description": "Upgradable deterministic Web 3D framework with strict contracts, Rapier3D physics, Three.js WebGPU/WebGL2 rendering, runtime, UI, lazy Dev Workbench, CLI, and guardrails.",
   "private": true,

@@ -1,7 +1,7 @@
 {
-  "name": "@sebkas/create-greyboxed",
+  "name": "create-greyboxed",
   "version": "0.1.0",
-  "description": "Scaffold a minimal thin consumer @sebkas/greyboxed Web 3D application.",
+  "description": "Scaffold a minimal thin consumer greyboxed Web 3D application.",
   "private": true,
   "publishConfig": {
     "access": "public"

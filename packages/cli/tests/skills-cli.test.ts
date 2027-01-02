@@ -124,13 +124,9 @@ describe("skills CLI integration", () => {
     expect(tty.output).toContain("guardrails");
   });
 
-  it("resolves node_modules/@sebkas/greyboxed/skills and node_modules/@greyboxed/cli/skills automatically", async () => {
+  it("resolves node_modules/greyboxed/skills and node_modules/@greyboxed/cli/skills automatically", async () => {
     const projectA = await makeTempDir("greyboxed-ws5-nm-a-");
-    await writeSkill(
-      path.join(projectA, "node_modules/@sebkas/greyboxed/skills"),
-      "sim-change",
-      "# A\n",
-    );
+    await writeSkill(path.join(projectA, "node_modules/greyboxed/skills"), "sim-change", "# A\n");
     const outA = createMemoryStream();
     const stderr = createMemoryStream();
     const exitA = await runCli(["skills", "sync", "--cwd", projectA, "--json"], {

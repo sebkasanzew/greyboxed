@@ -1,7 +1,7 @@
 id: no-native-select-ts
 language: typescript
 severity: error
-message: Native `<select>` / `HTMLSelectElement` is forbidden (native popups break inside `backdrop-filter` glass surfaces and non-fullscreen Zen/Firefox windows). Use `createUiSelect` (`@ui-sdk/web` `<ui-select>`) from `@sebkas/greyboxed/ui` / `@greyboxed/ui` instead.
+message: Native `<select>` / `HTMLSelectElement` is forbidden (native popups break inside `backdrop-filter` glass surfaces and non-fullscreen Zen/Firefox windows). Use `createUiSelect` (`@ui-sdk/web` `<ui-select>`) from `greyboxed/ui` / `@greyboxed/ui` instead.
 files:
   - packages/app/src/**/*.ts
   - packages/ui/src/**/*.ts

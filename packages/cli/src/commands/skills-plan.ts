@@ -53,7 +53,7 @@ export async function resolveSkillsSource(
     return { ok: true, sourceDir: resolved, sourceIsSelf: self };
   }
   const candidates = [
-    path.join(cwd, "node_modules/@sebkas/greyboxed/skills"),
+    path.join(cwd, "node_modules/greyboxed/skills"),
     path.join(cwd, "node_modules/@greyboxed/cli/skills"),
     targetDir,
   ];

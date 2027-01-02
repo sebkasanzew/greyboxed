@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   release:
-    name: Build, Verify & Publish (@sebkas)
+    name: Build, Verify & Publish (greyboxed org)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
@@ -76,8 +76,8 @@ jobs:
           GB_VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/greyboxed/package.json","utf8")).version)')"
           CREATE_VERSION="$(node -e 'console.log(JSON.parse(require("node:fs").readFileSync("packages/create-greyboxed/package.json","utf8")).version)')"
           if [ "$GB_VERSION" != "$CREATE_VERSION" ]; then
-            echo "Version mismatch: @sebkas/greyboxed=${GB_VERSION}, @sebkas/create-greyboxed=${CREATE_VERSION}" >&2
+            echo "Version mismatch: greyboxed=${GB_VERSION}, create-greyboxed=${CREATE_VERSION}" >&2
             exit 1
           fi
-          npm publish "$TMP_DIR/sebkas-greyboxed-${GB_VERSION}.tgz" --access public --provenance
-          npm publish "$TMP_DIR/sebkas-create-greyboxed-${CREATE_VERSION}.tgz" --access public --provenance
+          npm publish "$TMP_DIR/greyboxed-${GB_VERSION}.tgz" --access public --provenance
+          npm publish "$TMP_DIR/create-greyboxed-${CREATE_VERSION}.tgz" --access public --provenance

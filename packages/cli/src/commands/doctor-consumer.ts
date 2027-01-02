@@ -8,24 +8,24 @@ export async function checkConsumerGreyboxedDep(
   cwd: string,
   pm: PackageManager = "pnpm",
 ): Promise<DoctorCheckResult> {
-  const pkgPath = path.join(cwd, "node_modules/@sebkas/greyboxed/package.json");
+  const pkgPath = path.join(cwd, "node_modules/greyboxed/package.json");
   const installedPkg = await readJsonFile(pkgPath);
   const installedVersion =
     installedPkg && typeof installedPkg["version"] === "string" ? installedPkg["version"] : null;
   if (!installedVersion) {
     return {
       id: "deps.greyboxed",
-      label: "@sebkas/greyboxed package",
+      label: "greyboxed package",
       status: "fail",
-      detail: "node_modules/@sebkas/greyboxed/package.json not found",
-      remediation: `Run \`${pm} install\` to install @sebkas/greyboxed.`,
+      detail: "node_modules/greyboxed/package.json not found",
+      remediation: `Run \`${pm} install\` to install greyboxed.`,
     };
   }
   return {
     id: "deps.greyboxed",
-    label: "@sebkas/greyboxed package",
+    label: "greyboxed package",
     status: "ok",
-    detail: `@sebkas/greyboxed@${installedVersion} installed`,
+    detail: `greyboxed@${installedVersion} installed`,
   };
 }
 
@@ -35,10 +35,10 @@ export async function checkConsumerGuardrailPresets(
 ): Promise<DoctorCheckResult> {
   const requiredLocal = ["greyboxed.config.ts", "tsconfig.json", "biome.json", ".gitignore"];
   const requiredPackaged = [
-    "node_modules/@sebkas/greyboxed/presets/oxlint.preset.json",
-    "node_modules/@sebkas/greyboxed/presets/biome.preset.json",
-    "node_modules/@sebkas/greyboxed/presets/tsconfig.preset.json",
-    "node_modules/@sebkas/greyboxed/sgconfig.yml",
+    "node_modules/greyboxed/presets/oxlint.preset.json",
+    "node_modules/greyboxed/presets/biome.preset.json",
+    "node_modules/greyboxed/presets/tsconfig.preset.json",
+    "node_modules/greyboxed/sgconfig.yml",
   ];
   const missing = [...requiredLocal, ...requiredPackaged].filter(
     (rel) => !existsSync(path.join(cwd, rel)),
@@ -80,7 +80,7 @@ export async function checkConsumerSkillsAdvisory(
       id: "skills.status",
       label: "Agent skills sync",
       status: "ok",
-      detail: `${status.skills.length} skill(s) synced with @sebkas/greyboxed@${status.frameworkVersion}`,
+      detail: `${status.skills.length} skill(s) synced with greyboxed@${status.frameworkVersion}`,
     };
   }
   const outdated = status.skills.filter(
