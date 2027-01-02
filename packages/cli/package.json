@@ -1,0 +1,32 @@
+{
+  "name": "@greyboxed/cli",
+  "version": "0.1.0",
+  "description": "Dual-mode CLI (React Ink TUI for humans, deterministic zero-ANSI JSON for agents/CI) for greyboxed.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "greyboxed": "./dist/bin/greyboxed.js",
+    "create-greyboxed": "./dist/bin/create-greyboxed.js"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "dependencies": {
+    "ink": "8.0.0",
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4"
+  }
+}

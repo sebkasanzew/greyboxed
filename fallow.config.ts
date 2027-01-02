@@ -103,6 +103,11 @@ export default defineConfig({
           "packages/greyboxed/src/vite.ts",
         ],
       },
+      {
+        name: "cli",
+        patterns: ["packages/cli/src/**"],
+        publicFiles: ["packages/cli/src/index.ts"],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
@@ -120,6 +125,7 @@ export default defineConfig({
         from: "greyboxed",
         allow: ["contracts", "sim", "render-three"],
       },
+      { from: "cli", allow: [] },
     ],
   },
 });

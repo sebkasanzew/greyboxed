@@ -1,0 +1,96 @@
+import { existsSync } from "node:fs";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { scaffoldApp } from "../src/commands/scaffold.ts";
+
+const tempDirs: string[] = [];
+
+async function makeTempDir(): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), "greyboxed-ws3-scaffold-"));
+  tempDirs.push(dir);
+  return dir;
+}
+
+async function listRelativeFiles(root: string, prefix = ""): Promise<string[]> {
+  const entries = await readdir(root, { withFileTypes: true });
+  const nested = await Promise.all(
+    entries.map(async (entry) => {
+      const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const full = path.join(root, entry.name);
+      return entry.isDirectory() ? listRelativeFiles(full, rel) : [rel];
+    }),
+  );
+  return nested.flat().toSorted();
+}
+
+function parseObject(raw: string): Record<string, unknown> {
+  const parsed: unknown = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new Error("Expected JSON object");
+  }
+  return Object.fromEntries(Object.entries(parsed));
+}
+
+afterEach(async () => {
+  await Promise.all(tempDirs.splice(0).map((dir) => rm(dir, { recursive: true, force: true })));
+});
+
+describe("scaffoldApp", () => {
+  it("creates a minimal thin consumer app with fewer than 10 files", async () => {
+    const base = await makeTempDir();
+    const targetDir = path.join(base, "orbit-runner");
+
+    const result = await scaffoldApp({
+      appName: "orbit-runner",
+      targetDir,
+      withExamples: false,
+      dryRun: false,
+    });
+
+    const files = await listRelativeFiles(targetDir);
+    expect(files.length).toBeLessThan(10);
+    expect(result.writtenCount).toBe(files.length);
+    expect(files).toContain("package.json");
+    expect(files).toContain("src/main.ts");
+
+    const pkg = parseObject(await readFile(path.join(targetDir, "package.json"), "utf8"));
+    expect(pkg["name"]).toBe("orbit-runner");
+    expect(pkg["type"]).toBe("module");
+  });
+
+  it("adds starter examples when --with-examples is enabled", async () => {
+    const base = await makeTempDir();
+    const targetDir = path.join(base, "arena-demo");
+
+    const result = await scaffoldApp({
+      appName: "arena-demo",
+      targetDir,
+      withExamples: true,
+      dryRun: false,
+    });
+
+    const files = await listRelativeFiles(targetDir);
+    expect(files.length).toBeGreaterThanOrEqual(10);
+    expect(files).toContain("src/examples/courtyard.ts");
+    expect(files).toContain("src/examples/hud.ts");
+    expect(result.writtenCount).toBe(files.length);
+  });
+
+  it("writes nothing when dryRun is true", async () => {
+    const base = await makeTempDir();
+    const targetDir = path.join(base, "dry-app");
+
+    const result = await scaffoldApp({
+      appName: "dry-app",
+      targetDir,
+      withExamples: false,
+      dryRun: true,
+    });
+
+    expect(result.dryRun).toBe(true);
+    expect(result.writtenCount).toBe(0);
+    expect(existsSync(targetDir)).toBe(false);
+  });
+});
