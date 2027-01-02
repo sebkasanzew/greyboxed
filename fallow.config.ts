@@ -1,7 +1,7 @@
 import { defineConfig } from "fallow/config";
 
 export default defineConfig({
-  entry: ["packages/app/src/bridge/simulation.worker.ts", "packages/guardrails/src/cli.ts"],
+  entry: ["packages/app/src/bridge/simulation.worker.ts"],
   supportEntry: [
     "fallow.config.ts",
     "scripts/*.ts",
@@ -44,6 +44,7 @@ export default defineConfig({
     "stryker.config.mjs",
     "packages/app/vite.config.ts",
     "packages/greyboxed/vite.config.ts",
+    "packages/create-greyboxed/vite.config.ts",
   ],
   ignorePatterns: [".stryker-tmp/**", ".worktrees/**"],
   // Invoked as a CLI binary by scripts/verify-packages.ts (`pnpm exec attw`).
@@ -120,6 +121,11 @@ export default defineConfig({
         patterns: ["packages/cli/src/**"],
         publicFiles: ["packages/cli/src/index.ts"],
       },
+      {
+        name: "create-greyboxed",
+        patterns: ["packages/create-greyboxed/src/**"],
+        publicFiles: ["packages/create-greyboxed/src/index.ts"],
+      },
     ],
     rules: [
       { from: "contracts", allow: [] },
@@ -139,6 +145,7 @@ export default defineConfig({
         allow: ["contracts", "sim", "render-three"],
       },
       { from: "cli", allow: [] },
+      { from: "create-greyboxed", allow: ["cli"] },
     ],
   },
 });

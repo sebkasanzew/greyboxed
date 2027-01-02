@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildPublishPackageJson } from "../lib/framework-pack-manifest.ts";
+import {
+  buildCreatePackageJson,
+  buildPublishPackageJson,
+  REPOSITORY_URL,
+} from "../lib/framework-pack-manifest.ts";
 
 function expectRecord(value: unknown, label: string): Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -9,7 +13,7 @@ function expectRecord(value: unknown, label: string): Record<string, unknown> {
 }
 
 describe("buildPublishPackageJson", () => {
-  it("emits Node-compliant exports ordering with types first, default last, and zero workspace:* refs", () => {
+  it("emits Node-compliant umbrella exports, CLI bin, guardrails, provenance metadata, and zero workspace:* refs", () => {
     const pkg = buildPublishPackageJson({
       version: "0.1.0",
       zod: "4.6.7",
@@ -18,15 +22,29 @@ describe("buildPublishPackageJson", () => {
       three: "0.188.0",
       typesThree: "0.188.0",
       viteRange: ">=6.0.0",
+      ink: "8.0.0",
+      react: "19.3.1",
+      guardrailPeers: {
+        "@ast-grep/cli": "0.51.4",
+        "@biomejs/biome": "2.6.12",
+        fallow: "4.1.0",
+        oxlint: "1.100.0",
+        "oxlint-tsgolint": "7.1.2000",
+        typescript: "7.1.2",
+        vitest: "5.1.2",
+      },
     });
 
     expect(JSON.stringify(pkg)).not.toContain("workspace:");
     expect(pkg["name"]).toBe("greyboxed");
     expect(pkg["version"]).toBe("0.1.0");
     expect(pkg["type"]).toBe("module");
+    expect(pkg["license"]).toBe("MIT");
+    expect(expectRecord(pkg["repository"], "repository")["url"]).toBe(REPOSITORY_URL);
+    expect(expectRecord(pkg["bin"], "bin")["greyboxed"]).toBe("./dist/bin/greyboxed.js");
 
     const exportsMap = expectRecord(pkg["exports"], "exports");
-    const expectedSubpaths = [
+    const jsSubpaths = [
       ".",
       "./contracts",
       "./sim",
@@ -34,20 +52,41 @@ describe("buildPublishPackageJson", () => {
       "./workbench",
       "./testing",
       "./vite",
+      "./guardrails",
+      "./guardrails/fallow",
+      "./guardrails/vitest",
     ];
-    expect(Object.keys(exportsMap)).toEqual(expectedSubpaths);
-
-    for (const subpath of expectedSubpaths) {
+    for (const subpath of jsSubpaths) {
       const entry = expectRecord(exportsMap[subpath], `exports[${subpath}]`);
       const keys = Object.keys(entry);
       expect(keys[0]).toBe("types");
       expect(keys.at(-1)).toBe("default");
+      expect(entry["types"]).toMatch(/^\.\/dist\//);
+      expect(entry["default"]).toMatch(/^\.\/dist\//);
     }
+
+    expect(exportsMap["./guardrails/oxlint"]).toBe("./presets/oxlint.preset.json");
+    expect(exportsMap["./guardrails/biome"]).toBe("./presets/biome.preset.json");
+    expect(exportsMap["./guardrails/tsconfig"]).toBe("./presets/tsconfig.preset.json");
+    expect(exportsMap["./guardrails/rules"]).toBe("./sgconfig.yml");
+    expect(exportsMap["./guardrails/rules/*"]).toBe("./rules/*");
 
     const peerDeps = expectRecord(pkg["peerDependencies"], "peerDependencies");
     expect(peerDeps["three"]).toBe("0.188.0");
+    expect(peerDeps["oxlint"]).toBe("1.100.0");
     const deps = expectRecord(pkg["dependencies"], "dependencies");
     expect(deps["@dimforge/rapier3d-deterministic-compat"]).toBe("0.21.0");
+    expect(deps["ink"]).toBe("8.0.0");
+    expect(deps["react"]).toBe("19.3.1");
     expect(deps["three"]).toBeUndefined();
+  });
+
+  it("emits standalone create-greyboxed manifest with zero workspace:* refs", () => {
+    const pkg = buildCreatePackageJson({ version: "0.1.0", ink: "8.0.0", react: "19.3.1" });
+    expect(JSON.stringify(pkg)).not.toContain("workspace:");
+    expect(pkg["name"]).toBe("create-greyboxed");
+    expect(pkg["license"]).toBe("MIT");
+    expect(expectRecord(pkg["repository"], "repository")["url"]).toBe(REPOSITORY_URL);
+    expect(expectRecord(pkg["bin"], "bin")["create-greyboxed"]).toBe("./dist/index.js");
   });
 });

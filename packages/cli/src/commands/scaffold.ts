@@ -34,17 +34,26 @@ function buildFiles(appName: string, withExamples: boolean): readonly ScaffoldFi
           scripts: {
             dev: "vite",
             build: "vite build",
-            preview: "vite preview",
+            check: "greyboxed check --fast",
+            "check:full": "greyboxed check --full",
             typecheck: "tsc --noEmit",
           },
           dependencies: {
-            "@greyboxed/contracts": "0.1.0",
-            "@greyboxed/render-three": "0.1.0",
-            "@greyboxed/sim": "0.1.0",
+            greyboxed: "0.1.0",
+            three: "0.188.0",
+            zod: "4.6.7",
           },
           devDependencies: {
+            "@ast-grep/cli": "0.51.4",
+            "@biomejs/biome": "2.6.12",
+            "@types/node": "26.6.12",
+            "@types/three": "0.188.0",
+            fallow: "4.1.0",
+            oxlint: "1.100.0",
+            "oxlint-tsgolint": "7.1.2000",
             typescript: "7.1.2",
             vite: "8.4.6",
+            vitest: "5.1.2",
           },
         },
         null,
@@ -52,52 +61,55 @@ function buildFiles(appName: string, withExamples: boolean): readonly ScaffoldFi
       )}\n`,
     },
     {
-      relativePath: "tsconfig.json",
-      content: `${JSON.stringify(
-        {
-          compilerOptions: {
-            target: "ES2023",
-            module: "ESNext",
-            moduleResolution: "Bundler",
-            strict: true,
-            noEmit: true,
-            skipLibCheck: true,
-            verbatimModuleSyntax: true,
-            erasableSyntaxOnly: true,
-          },
-          include: ["src/**/*.ts"],
-        },
-        null,
-        2,
-      )}\n`,
+      relativePath: "greyboxed.config.ts",
+      content: `import { defineConfig } from "greyboxed";\n\nexport default defineConfig({\n  id: "${appName}",\n  appName: "${appName}",\n  levels: [{ id: "main", path: "./src/main.ts" }],\n});\n`,
     },
     {
       relativePath: "vite.config.ts",
-      content: `import { defineConfig } from "vite";\n\nexport default defineConfig({\n  build: { target: "es2023" },\n  worker: { format: "es" },\n});\n`,
+      content: `import { greyboxedVitePlugin } from "greyboxed/vite";\nimport { defineConfig } from "vite";\nimport config from "./greyboxed.config.ts";\n\nexport default defineConfig({\n  plugins: [greyboxedVitePlugin({ config })],\n});\n`,
+    },
+    {
+      relativePath: "tsconfig.json",
+      content: `${[
+        "{",
+        '  "extends": "greyboxed/guardrails/tsconfig",',
+        '  "compilerOptions": {',
+        '    "lib": ["ES2023", "ES2026.TypedArrays", "DOM", "DOM.Iterable"],',
+        '    "types": ["node"],',
+        '    "allowImportingTsExtensions": true',
+        "  },",
+        '  "include": ["src/**/*.ts", "greyboxed.config.ts", "vite.config.ts", "fallow.config.ts"]',
+        "}",
+      ].join("\n")}\n`,
+    },
+    {
+      relativePath: "biome.json",
+      content: `${[
+        "{",
+        '  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",',
+        '  "extends": ["greyboxed/guardrails/biome"]',
+        "}",
+      ].join("\n")}\n`,
+    },
+    {
+      relativePath: "fallow.config.ts",
+      content: `import { defineConfig } from "fallow/config";\nimport { createFallowPreset } from "greyboxed/guardrails/fallow";\n\nconst preset = createFallowPreset({\n  entry: ["src/main.ts"],\n  supportEntry: ["vite.config.ts", "greyboxed.config.ts"],\n});\n\nexport default defineConfig({\n  entry: [...preset.entry],\n  supportEntry: [...preset.supportEntry],\n  ignorePatterns: [...preset.ignorePatterns],\n  ignoreDependencies: ["zod"],\n  duplication: preset.duplication,\n  health: preset.health,\n  boundaries: preset.boundaries,\n});\n`,
     },
     {
       relativePath: "index.html",
-      content: `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${appName}</title>\n    <link rel="stylesheet" href="/src/styles.css" />\n  </head>\n  <body>\n    <main id="app"></main>\n    <script type="module" src="/src/main.ts"></script>\n  </body>\n</html>\n`,
-    },
-    {
-      relativePath: "src/main.ts",
-      content: `import { bootGame } from "./game.ts";\n\nconst root = document.getElementById("app");\nif (!root) {\n  throw new Error("Missing #app mount element");\n}\nbootGame(root);\n`,
-    },
-    {
-      relativePath: "src/game.ts",
-      content: `export interface BootHandle {\n  readonly title: string;\n  readonly dispose: () => void;\n}\n\nexport function bootGame(root: HTMLElement): BootHandle {\n  const title = "${appName}";\n  const status = document.createElement("p");\n  status.textContent = \`\${title} ready — wire @greyboxed/sim and @greyboxed/render-three here.\`;\n  root.replaceChildren(status);\n  return {\n    title,\n    dispose: () => {\n      root.replaceChildren();\n    },\n  };\n}\n`,
-    },
-    {
-      relativePath: "src/styles.css",
-      content: `:root {\n  color-scheme: dark;\n  font-family: ui-sans-serif, system-ui, sans-serif;\n}\n\nbody {\n  margin: 0;\n  display: grid;\n  min-height: 100vh;\n  place-items: center;\n  background: #0d1117;\n  color: #e6edf3;\n}\n`,
+      content: `<!doctype html>\n<html lang="en">\n  <head>\n    <meta charset="UTF-8" />\n    <meta name="viewport" content="width=device-width, initial-scale=1.0" />\n    <title>${appName}</title>\n  </head>\n  <body>\n    <main id="app"></main>\n    <script type="module" src="/src/main.ts"></script>\n  </body>\n</html>\n`,
     },
     {
       relativePath: ".gitignore",
       content: "node_modules\ndist\n.env\n.env.*\n",
     },
     {
-      relativePath: "README.md",
-      content: `# ${appName}\n\nScaffolded by \`create-greyboxed\`.\n\n\`\`\`sh\npnpm install\npnpm dev\n\`\`\`\n`,
+      relativePath: "src/sim/rules.ts",
+      content: `import { DEFAULT_SEED, type Seed, seed } from "greyboxed/contracts";\nimport { SeededPrng } from "greyboxed/sim";\n\ninterface InitialRoll {\n  readonly seed: Seed;\n  readonly value: number;\n}\n\nexport function rollInitialState(inputSeed: number = DEFAULT_SEED): InitialRoll {\n  const typedSeed = seed(inputSeed);\n  const prng = new SeededPrng(typedSeed);\n  return {\n    seed: typedSeed,\n    value: prng.nextFloat(),\n  };\n}\n`,
+    },
+    {
+      relativePath: "src/main.ts",
+      content: `import { DEFAULT_LEVEL_CONFIG, FIXED_TIMESTEP_SECONDS, seconds } from "greyboxed/contracts";\nimport { createThreeView } from "greyboxed/render-three";\nimport { createInputFrame, EMPTY_INTENT, SimulationWorld } from "greyboxed/sim";\nimport { rollInitialState } from "./sim/rules.ts";\n\nasync function boot(): Promise<void> {\n  const root = document.getElementById("app");\n  if (!root) {\n    throw new Error("Missing #app mount element");\n  }\n\n  const canvas = document.createElement("canvas");\n  canvas.style.width = "100vw";\n  canvas.style.height = "100vh";\n  canvas.style.display = "block";\n  root.replaceChildren(canvas);\n\n  const initial = rollInitialState();\n  const world = await SimulationWorld.create({ seed: initial.seed });\n  const view = await createThreeView({\n    canvas,\n    level: DEFAULT_LEVEL_CONFIG,\n    backend: "auto",\n  });\n\n  const output = world.step(createInputFrame(world.getSnapshot().tick, EMPTY_INTENT));\n  view.resize(window.innerWidth, window.innerHeight);\n  view.applyFrame({\n    tick: output.snapshot.tick,\n    alpha: 1,\n    dtSeconds: seconds(FIXED_TIMESTEP_SECONDS),\n    entities: output.snapshot.entities,\n    events: output.events,\n  });\n}\n\nvoid boot();\n`,
     },
   ];
 

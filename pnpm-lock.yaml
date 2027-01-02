@@ -311,6 +311,16 @@ importers:
         specifier: 4.6.7
         version: 4.6.7
 
+  packages/create-greyboxed:
+    dependencies:
+      '@greyboxed/cli':
+        specifier: workspace:*
+        version: link:../cli
+    devDependencies:
+      vite:
+        specifier: 8.4.6
+        version: 8.4.6(@types/node@26.6.12)(yaml@2.9.1)
+
   packages/greyboxed:
     dependencies:
       '@greyboxed/contracts':

@@ -1,12 +1,14 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import path from "node:path";
+import { checkConsumerGreyboxedDep, checkConsumerGuardrailPresets } from "./doctor-consumer.ts";
 import {
   checkDependencyAlignment,
   type DoctorCheckResult,
   isRecord,
   readJsonFile,
 } from "./doctor-deps.ts";
+import { isThinConsumerApp } from "./project-mode.ts";
 
 export type { DoctorCheckResult };
 
@@ -182,6 +184,15 @@ async function checkAssetContracts(cwd: string): Promise<DoctorCheckResult> {
 
 export async function runDoctor(input: DoctorInput): Promise<DoctorReport> {
   const rootPkg = await readJsonFile(path.join(input.cwd, "package.json"));
+  if (isThinConsumerApp(input.cwd)) {
+    const checks = await Promise.all([
+      Promise.resolve(checkNodeRuntime(input.nodeVersion ?? process.version)),
+      Promise.resolve(checkPnpmRuntime(rootPkg, input.pnpmVersion)),
+      checkConsumerGreyboxedDep(input.cwd),
+      checkConsumerGuardrailPresets(input.cwd),
+    ]);
+    return { ok: checks.every((check) => check.status !== "fail"), checks };
+  }
   const checks = await Promise.all([
     Promise.resolve(checkNodeRuntime(input.nodeVersion ?? process.version)),
     Promise.resolve(checkPnpmRuntime(rootPkg, input.pnpmVersion)),

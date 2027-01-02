@@ -1,3 +1,5 @@
+import { handleConsumerCheck } from "../commands/check-consumer.ts";
+import { isThinConsumerApp } from "../commands/project-mode.ts";
 import { resolveScriptCommand, type ScriptCommandSpec } from "../commands/script-commands.ts";
 import {
   type CliEventSink,
@@ -138,6 +140,9 @@ async function executeInvocation(
   if (invocation.kind === "version") return handleVersion(sink, startedAt);
   if (invocation.kind === "doctor") return handleDoctor(sink, invocation, deps, startedAt);
   if (invocation.kind === "create") return handleCreate(sink, invocation, deps, startedAt);
+  if (invocation.kind === "check" && !invocation.dryRun && isThinConsumerApp(deps.cwd)) {
+    return handleConsumerCheck(sink, invocation.profile, deps.cwd, startedAt);
+  }
   const spec = resolveInvocationSpec(invocation);
   if (!spec) return EXIT_FAILURE;
   return executeScript(sink, spec, invocation.dryRun, deps, startedAt);

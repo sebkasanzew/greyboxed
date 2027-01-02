@@ -38,7 +38,7 @@ afterEach(async () => {
 });
 
 describe("scaffoldApp", () => {
-  it("creates a minimal thin consumer app with fewer than 10 files", async () => {
+  it("creates a minimal thin consumer app with at most 10 files targeting greyboxed@0.1.0", async () => {
     const base = await makeTempDir();
     const targetDir = path.join(base, "orbit-runner");
 
@@ -50,14 +50,24 @@ describe("scaffoldApp", () => {
     });
 
     const files = await listRelativeFiles(targetDir);
-    expect(files.length).toBeLessThan(10);
+    expect(files.length).toBeLessThanOrEqual(10);
     expect(result.writtenCount).toBe(files.length);
     expect(files).toContain("package.json");
+    expect(files).toContain("greyboxed.config.ts");
+    expect(files).toContain("vite.config.ts");
+    expect(files).toContain("tsconfig.json");
+    expect(files).toContain("biome.json");
+    expect(files).toContain("fallow.config.ts");
+    expect(files).toContain(".gitignore");
     expect(files).toContain("src/main.ts");
+    expect(files).toContain("src/sim/rules.ts");
 
     const pkg = parseObject(await readFile(path.join(targetDir, "package.json"), "utf8"));
     expect(pkg["name"]).toBe("orbit-runner");
     expect(pkg["type"]).toBe("module");
+    const deps = parseObject(JSON.stringify(pkg["dependencies"]));
+    expect(deps["greyboxed"]).toBe("0.1.0");
+    expect(deps["three"]).toBe("0.188.0");
   });
 
   it("adds starter examples when --with-examples is enabled", async () => {

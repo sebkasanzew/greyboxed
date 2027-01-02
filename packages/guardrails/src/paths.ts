@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 export interface PackagedPresetPaths {
@@ -9,8 +10,21 @@ export interface PackagedPresetPaths {
   readonly rulesDir: string;
 }
 
+function findPackageRoot(startDir: string): string {
+  let current = startDir;
+  for (let depth = 0; depth < 4; depth += 1) {
+    if (existsSync(path.join(current, "presets", "oxlint.preset.json"))) {
+      return current;
+    }
+    const parent = path.dirname(current);
+    if (parent === current) break;
+    current = parent;
+  }
+  return path.resolve(startDir, "..");
+}
+
 export function resolvePackagedPresetPaths(): PackagedPresetPaths {
-  const packageRoot = path.resolve(import.meta.dirname, "..");
+  const packageRoot = findPackageRoot(import.meta.dirname);
   return {
     packageRoot,
     oxlintPreset: path.join(packageRoot, "presets", "oxlint.preset.json"),

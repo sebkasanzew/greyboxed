@@ -1,7 +1,9 @@
-import { spawn } from "node:child_process";
+import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { resolvePackagedPresetPaths } from "../paths.js";
+
+const MAX_TOOL_OUTPUT_BYTES = 32 * 1024 * 1024;
 
 export interface ExecResult {
   readonly exitCode: number;
@@ -35,34 +37,29 @@ export function execTool(
 ): Promise<ExecResult> {
   const startedAt = performance.now();
   return new Promise((resolve) => {
-    const child = spawn(command, [...args], {
-      cwd,
-      stdio: ["ignore", "pipe", "pipe"],
-      env: { ...process.env, NO_COLOR: "1" },
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
-    });
-    child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
-    });
-    child.on("error", (error: Error) => {
-      resolve({
-        exitCode: 127,
-        stdout,
-        stderr: stderr + error.message,
-        durationMs: Math.round(performance.now() - startedAt),
-      });
-    });
-    child.on("close", (code) => {
-      resolve({
-        exitCode: code ?? 1,
-        stdout,
-        stderr,
-        durationMs: Math.round(performance.now() - startedAt),
-      });
-    });
+    execFile(
+      command,
+      [...args],
+      {
+        cwd,
+        env: { ...process.env, NO_COLOR: "1" },
+        maxBuffer: MAX_TOOL_OUTPUT_BYTES,
+      },
+      (error, stdout, stderr) => {
+        const durationMs = Math.round(performance.now() - startedAt);
+        if (error === null) {
+          resolve({ exitCode: 0, stdout, stderr, durationMs });
+          return;
+        }
+        const rawCode = Reflect.get(error, "code");
+        const exitCode = typeof rawCode === "number" ? rawCode : rawCode === "ENOENT" ? 127 : 1;
+        resolve({
+          exitCode,
+          stdout,
+          stderr: stderr.length > 0 ? stderr : error.message,
+          durationMs,
+        });
+      },
+    );
   });
 }
